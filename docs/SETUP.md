@@ -50,3 +50,25 @@ VITE_CONTRACT_ID="$CONTRACT" VITE_TOKEN_ID="$TOKEN" node web/scripts/verify.mjs 
 ```
 
 This command reads environment variables from the shell; it does not load `web/.env.local`. It checks that the contract's configured token matches, checks the selected order's arithmetic and status, and compares its remaining amount with the contract token balance. It cannot enumerate all orders or prove aggregate solvency.
+
+For a live order and delivery, inspect their current TTL and obtain the public storage keys before explicitly extending them. The commands below submit two testnet transactions and charge testnet XLM fees; they do not extend the contract instance, code, token, or any other delivery. Replace the IDs and identity with your own testnet values. An archived or unreturned entry requires a separate restoration procedure; do not treat it as unused or try to extend it blindly.
+
+```sh
+TTL_SNAPSHOT=$(VITE_CONTRACT_ID="$CONTRACT" node web/scripts/ttl.mjs "$ORDER" "$DELIVERY")
+ORDER_KEY=$(printf '%s' "$TTL_SNAPSHOT" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{let e=JSON.parse(s).entries.order;if(e.status!=="live")throw Error("order entry not confirmed live");console.log(e.keyXdr)})')
+DELIVERY_KEY=$(printf '%s' "$TTL_SNAPSHOT" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{let e=JSON.parse(s).entries.delivery;if(e.status!=="live")throw Error("delivery entry not confirmed live");console.log(e.keyXdr)})')
+stellar contract extend --id "$CONTRACT" --key-xdr "$ORDER_KEY" --durability persistent --ledgers-to-extend 500000 --source example-buyer --network testnet --config-dir "$FULFILL_STELLAR_CONFIG"
+stellar contract extend --id "$CONTRACT" --key-xdr "$DELIVERY_KEY" --durability persistent --ledgers-to-extend 500000 --source example-buyer --network testnet --config-dir "$FULFILL_STELLAR_CONFIG"
+VITE_CONTRACT_ID="$CONTRACT" node web/scripts/ttl.mjs "$ORDER" "$DELIVERY"
+```
+
+The recorded example's order and delivery were extended and checked as described in [EVIDENCE.md](EVIDENCE.md). The requested lifetime must fit the network's current limits, and the TTL snapshot can change between inspection and submission. Viewing an order in the UI is a simulation and does not commit TTL changes. Archival and restoration on public testnet remain unverified.
+
+The TTL report also reads the Fulfill contract instance and its Wasm code, in separate RPC snapshots. To extend those live entries, use the public Wasm hash reported under `code.wasmHash` and a dedicated testnet fee payer:
+
+```sh
+stellar contract extend --id "$CONTRACT" --ledgers-to-extend 500000 --source example-buyer --network testnet --config-dir "$FULFILL_STELLAR_CONFIG"
+stellar contract extend --wasm-hash YOUR_WASM_HASH --ledgers-to-extend 500000 --source example-buyer --network testnet --config-dir "$FULFILL_STELLAR_CONFIG"
+```
+
+These are separate transactions. Verify the instance and Wasm hash against the deployment before submitting and check the TTL report afterward. The token contract and all other data entries still require independent monitoring.
