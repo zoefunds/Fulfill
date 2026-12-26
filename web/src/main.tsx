@@ -110,6 +110,9 @@ function App() {
   return (
     <>
       <ScrollToTop />
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <header className="header">
         <Link to="/" className="brand" onClick={() => setMenu(false)}>
           <img className="brand-mark" src="/fulfill-mark.svg" alt="" />
@@ -214,7 +217,7 @@ function App() {
         <Route
           path="*"
           element={
-            <main className="section">
+            <main id="main-content" tabIndex={-1} className="section">
               <h1>Page not found.</h1>
               <Link className="button dark" to="/">
                 Back to Fulfill <ArrowRight size={16} />
@@ -316,7 +319,7 @@ function Home() {
     }
   }
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <section className="hero">
         <div className="hanging" aria-hidden="true">
           <span>
@@ -572,7 +575,7 @@ function Home() {
 }
 function Demo() {
   return (
-    <main className="section demo">
+    <main id="main-content" tabIndex={-1} className="section demo">
       <Badge>Guided walkthrough</Badge>
       <h1>
         See settlement
@@ -776,7 +779,7 @@ function Create({ wallet, connect }: { wallet: string; connect: () => void }) {
     }
   }
   return (
-    <main className="section page">
+    <main id="main-content" tabIndex={-1} className="section page">
       <div className="page-intro">
         <Badge>New order</Badge>
         <h1>
@@ -942,7 +945,10 @@ function Create({ wallet, connect }: { wallet: string; connect: () => void }) {
             <div className="review">
               <strong>Review before signing</strong>
               <p>
-                Buyer {short(wallet)} · Supplier {short(supplier)}
+                Buyer: <code>{wallet}</code>
+              </p>
+              <p>
+                Supplier: <code>{supplier}</code>
               </p>
               <p>
                 {quantity} units × {price} {ASSET_CODE} · expires{" "}
@@ -1175,7 +1181,7 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
     ? BigInt(Math.floor(Date.now() / 1000)) >= order.expiry
     : false;
   return (
-    <main className="section detail">
+    <main id="main-content" tabIndex={-1} className="section detail">
       <div className="detail-top">
         <div>
           <Badge>Order details</Badge>
@@ -1196,7 +1202,9 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
         </div>
       )}
       {loading && !order ? (
-        <div className="panel">Loading order from testnet…</div>
+        <div className="panel" role="status">
+          Loading order from testnet…
+        </div>
       ) : (
         order && (
           <>
@@ -1272,6 +1280,7 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                     aria-valuenow={Number(
                       (order.quantity_accepted * 100n) / order.quantity_total,
                     )}
+                    aria-valuetext={`${order.quantity_accepted} of ${order.quantity_total} units accepted`}
                   >
                     <div
                       style={{

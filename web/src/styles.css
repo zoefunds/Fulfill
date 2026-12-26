@@ -51,6 +51,20 @@ input:focus-visible {
   outline: 3px solid #7b9aff;
   outline-offset: 3px;
 }
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 8px;
+  padding: 10px 14px;
+  background: #111;
+  color: #fff;
+  border-radius: 8px;
+  transform: translateY(-150%);
+}
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
 h1,
 h2,
 h3,
