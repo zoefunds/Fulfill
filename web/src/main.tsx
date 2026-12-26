@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { StrKey } from "@stellar/stellar-sdk";
 import type { Order } from "./bindings/src/types";
+import { expiredAtLedger } from "./domain/ledger";
 import {
   formatAmount,
   hexToBytes,
@@ -1004,8 +1005,11 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
   >("idle");
   const eventRequest = useRef(0);
   const [stale, setStale] = useState(false);
+  const [ledgerTime, setLedgerTime] = useState<string | null>(null);
+  const [ledgerSequence, setLedgerSequence] = useState<number | null>(null);
   async function refresh() {
     setLoading(true);
+    setConfirmed(false);
     try {
       await networkCheck();
       const reader = client();
@@ -1013,9 +1017,13 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
         throw Error("Configured asset does not match the deployed contract.");
       const result = await reader.get_order({ id: hexToBytes(id) });
       const fresh = result.result.unwrap();
+      const latestLedger = await server.getLatestLedger();
+      expiredAtLedger(fresh.expiry, latestLedger.closeTime);
       const time = new Date().toLocaleString();
       setOrder(fresh);
       setUpdated(time);
+      setLedgerTime(latestLedger.closeTime);
+      setLedgerSequence(latestLedger.sequence);
       try {
         sessionStorage.setItem(
           `fulfill.order.${CONTRACT}.${id}`,
@@ -1036,6 +1044,8 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
       setEventNotice(
         "Delivery event history is unavailable. Use receipt lookup to verify a delivery ID.",
       );
+      setLedgerTime(null);
+      setLedgerSequence(null);
       setStale(true);
       setError(
         `Unable to refresh from testnet. ${err(e)} Cached data, if shown, is stale and signing is disabled.`,
@@ -1070,6 +1080,9 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
     void refresh();
     const offline = () => {
       setStale(true);
+      setConfirmed(false);
+      setLedgerTime(null);
+      setLedgerSequence(null);
       eventRequest.current += 1;
       setEvents([]);
       setEventState("unavailable");
@@ -1093,6 +1106,14 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
         throw Error("Connect the buyer wallet to sign this action.");
       if (!confirmed) throw Error("Confirm the consequences before signing.");
       await networkCheck();
+      const latestLedger = await server.getLatestLedger();
+      const nowExpired = expiredAtLedger(order.expiry, latestLedger.closeTime);
+      if ((kind === "refund") !== nowExpired) {
+        await refresh();
+        throw Error(
+          "The ledger has crossed the expiry boundary. Review the refreshed order before signing.",
+        );
+      }
       const c = client(wallet);
       if ((await c.token()).result !== TOKEN)
         throw Error("Configured asset does not match the deployed contract.");
@@ -1216,9 +1237,8 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
   const remaining = order
     ? order.deposited - order.released - order.refunded
     : 0n;
-  const expired = order
-    ? BigInt(Math.floor(Date.now() / 1000)) >= order.expiry
-    : false;
+  const expired =
+    !!order && ledgerTime !== null && expiredAtLedger(order.expiry, ledgerTime);
   return (
     <main id="main-content" tabIndex={-1} className="section detail">
       <div className="detail-top">
@@ -1256,7 +1276,11 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                   Order <code>{short(id)}</code>
                 </h2>
                 <p className="muted">
-                  Updated {updated || "unknown"} ·{" "}
+                  Updated {updated || "unknown"}
+                  {ledgerSequence !== null
+                    ? ` · ledger ${ledgerSequence}`
+                    : ""}{" "}
+                  ·{" "}
                   <button className="link-button" onClick={refresh}>
                     Refresh
                   </button>{" "}
@@ -1559,7 +1583,11 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                       <button
                         className="button blue-button wide"
                         disabled={
-                          busy || !!pending() || stale || !navigator.onLine
+                          busy ||
+                          loading ||
+                          !!pending() ||
+                          stale ||
+                          !navigator.onLine
                         }
                         onClick={() => act(expired ? "refund" : "accept")}
                       >
@@ -1588,8 +1616,10 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                     again.
                   </p>
                   <p>
-                    Expiry is determined by ledger time. A completed or refunded
-                    order cannot be changed.
+                    Expiry is based on the latest ledger time at refresh.
+                    Refresh again near expiry; the next ledger may cross the
+                    boundary before your transaction executes. A completed or
+                    refunded order cannot be changed.
                   </p>
                 </div>
                 <div className="panel small-panel">
