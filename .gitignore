@@ -1,0 +1,9 @@
+/target/
+/node_modules/
+/web/node_modules/
+/web/dist/
+.env
+.env.local
+.stellar/
+test_snapshots/
+.DS_Store

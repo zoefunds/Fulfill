@@ -1,0 +1,380 @@
+use super::*;
+use soroban_sdk::{
+    testutils::{Address as _, Ledger as _, MockAuth, MockAuthInvoke},
+    token, IntoVal,
+};
+
+struct Fixture {
+    env: Env,
+    id: Address,
+    token: Address,
+    admin: Address,
+    buyer: Address,
+    supplier: Address,
+}
+impl Fixture {
+    fn new() -> Self {
+        let env = Env::default();
+        env.ledger().set_timestamp(10);
+        let admin = Address::generate(&env);
+        let asset = env.register_stellar_asset_contract_v2(admin.clone());
+        asset
+            .issuer()
+            .set_flag(soroban_sdk::testutils::IssuerFlags::RevocableFlag);
+        let token = asset.address();
+        let id = env.register(Fulfill, (token.clone(),));
+        let buyer = Address::generate(&env);
+        let supplier = Address::generate(&env);
+        let f = Self {
+            env,
+            id,
+            token,
+            admin,
+            buyer,
+            supplier,
+        };
+        f.mint(5_000);
+        f
+    }
+    fn hash(&self, n: u8) -> BytesN<32> {
+        BytesN::from_array(&self.env, &[n; 32])
+    }
+    fn mint(&self, amount: i128) {
+        token::StellarAssetClient::new(&self.env, &self.token)
+            .mock_auths(&[MockAuth {
+                address: &self.admin,
+                invoke: &MockAuthInvoke {
+                    contract: &self.token,
+                    fn_name: "mint",
+                    args: (&self.buyer, amount).into_val(&self.env),
+                    sub_invokes: &[],
+                },
+            }])
+            .mint(&self.buyer, &amount);
+    }
+    fn create(&self, n: u8, qty: u64, price: i128, expiry: u64) -> Order {
+        let id = self.hash(n);
+        let amount = (qty as i128) * price;
+        let transfer_args = (&self.buyer, &self.id, amount).into_val(&self.env);
+        FulfillClient::new(&self.env, &self.id)
+            .mock_auths(&[MockAuth {
+                address: &self.buyer,
+                invoke: &MockAuthInvoke {
+                    contract: &self.id,
+                    fn_name: "create_order",
+                    args: (&id, &self.buyer, &self.supplier, qty, price, expiry)
+                        .into_val(&self.env),
+                    sub_invokes: &[MockAuthInvoke {
+                        contract: &self.token,
+                        fn_name: "transfer",
+                        args: transfer_args,
+                        sub_invokes: &[],
+                    }],
+                },
+            }])
+            .create_order(&id, &self.buyer, &self.supplier, &qty, &price, &expiry)
+    }
+    fn try_create(
+        &self,
+        n: u8,
+        qty: u64,
+        price: i128,
+        expiry: u64,
+        supplier: &Address,
+    ) -> Result<Result<Order, soroban_sdk::ConversionError>, Result<Error, soroban_sdk::InvokeError>>
+    {
+        let id = self.hash(n);
+        let amount = (qty as i128).checked_mul(price).unwrap_or(0);
+        FulfillClient::new(&self.env, &self.id)
+            .mock_auths(&[MockAuth {
+                address: &self.buyer,
+                invoke: &MockAuthInvoke {
+                    contract: &self.id,
+                    fn_name: "create_order",
+                    args: (&id, &self.buyer, supplier, qty, price, expiry).into_val(&self.env),
+                    sub_invokes: &[MockAuthInvoke {
+                        contract: &self.token,
+                        fn_name: "transfer",
+                        args: (&self.buyer, &self.id, amount).into_val(&self.env),
+                        sub_invokes: &[],
+                    }],
+                },
+            }])
+            .try_create_order(&id, &self.buyer, supplier, &qty, &price, &expiry)
+    }
+    fn accept(&self, n: u8, d: u8, qty: u64) -> Order {
+        let id = self.hash(n);
+        let delivery = self.hash(d);
+        FulfillClient::new(&self.env, &self.id)
+            .mock_auths(&[MockAuth {
+                address: &self.buyer,
+                invoke: &MockAuthInvoke {
+                    contract: &self.id,
+                    fn_name: "accept_delivery",
+                    args: (&id, &delivery, qty).into_val(&self.env),
+                    sub_invokes: &[],
+                },
+            }])
+            .accept_delivery(&id, &delivery, &qty)
+    }
+    fn try_accept(
+        &self,
+        n: u8,
+        d: u8,
+        qty: u64,
+    ) -> Result<Result<Order, soroban_sdk::ConversionError>, Result<Error, soroban_sdk::InvokeError>>
+    {
+        let id = self.hash(n);
+        let delivery = self.hash(d);
+        FulfillClient::new(&self.env, &self.id)
+            .mock_auths(&[MockAuth {
+                address: &self.buyer,
+                invoke: &MockAuthInvoke {
+                    contract: &self.id,
+                    fn_name: "accept_delivery",
+                    args: (&id, &delivery, qty).into_val(&self.env),
+                    sub_invokes: &[],
+                },
+            }])
+            .try_accept_delivery(&id, &delivery, &qty)
+    }
+    fn try_refund(
+        &self,
+        n: u8,
+    ) -> Result<Result<Order, soroban_sdk::ConversionError>, Result<Error, soroban_sdk::InvokeError>>
+    {
+        let id = self.hash(n);
+        FulfillClient::new(&self.env, &self.id)
+            .mock_auths(&[MockAuth {
+                address: &self.buyer,
+                invoke: &MockAuthInvoke {
+                    contract: &self.id,
+                    fn_name: "refund_expired",
+                    args: (&id,).into_val(&self.env),
+                    sub_invokes: &[],
+                },
+            }])
+            .try_refund_expired(&id)
+    }
+    fn refund(&self, n: u8) -> Order {
+        let id = self.hash(n);
+        FulfillClient::new(&self.env, &self.id)
+            .mock_auths(&[MockAuth {
+                address: &self.buyer,
+                invoke: &MockAuthInvoke {
+                    contract: &self.id,
+                    fn_name: "refund_expired",
+                    args: (&id,).into_val(&self.env),
+                    sub_invokes: &[],
+                },
+            }])
+            .refund_expired(&id)
+    }
+    fn bal(&self, a: &Address) -> i128 {
+        token::Client::new(&self.env, &self.token).balance(a)
+    }
+}
+
+#[test]
+fn partial_completion_and_replay() {
+    let f = Fixture::new();
+    let client = FulfillClient::new(&f.env, &f.id);
+    let o = f.create(1, 100, 10, 100);
+    assert_eq!(
+        (o.deposited, f.bal(&f.id), f.bal(&f.buyer)),
+        (1000, 1000, 4000)
+    );
+    let o = f.accept(1, 2, 70);
+    assert_eq!(
+        (
+            o.quantity_accepted,
+            o.released,
+            f.bal(&f.supplier),
+            f.bal(&f.id)
+        ),
+        (70, 700, 700, 300)
+    );
+    let id = f.hash(1);
+    let d = f.hash(2);
+    let auth = MockAuth {
+        address: &f.buyer,
+        invoke: &MockAuthInvoke {
+            contract: &f.id,
+            fn_name: "accept_delivery",
+            args: (&id, &d, 70u64).into_val(&f.env),
+            sub_invokes: &[],
+        },
+    };
+    assert_eq!(
+        client.mock_auths(&[auth]).try_accept_delivery(&id, &d, &70),
+        Err(Ok(Error::DeliveryExists))
+    );
+    assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (700, 300));
+    let o = f.accept(1, 3, 30);
+    assert_eq!(
+        (o.status, o.released, f.bal(&f.id)),
+        (Status::Completed, 1000, 0)
+    );
+}
+
+#[test]
+fn expiration_refunds_only_remainder() {
+    let f = Fixture::new();
+    f.create(1, 100, 10, 100);
+    f.accept(1, 2, 70);
+    f.env.ledger().set_timestamp(100);
+    let o = f.refund(1);
+    assert_eq!(
+        (
+            o.status,
+            o.refunded,
+            o.released,
+            f.bal(&f.buyer),
+            f.bal(&f.supplier),
+            f.bal(&f.id)
+        ),
+        (Status::Refunded, 300, 700, 4300, 700, 0)
+    );
+}
+
+#[test]
+fn missing_authorization_rejects_acceptance() {
+    let f = Fixture::new();
+    f.create(1, 100, 10, 100);
+    let id = f.hash(1);
+    let delivery = f.hash(2);
+    let result = FulfillClient::new(&f.env, &f.id)
+        .mock_auths(&[])
+        .try_accept_delivery(&id, &delivery, &70);
+    assert!(result.is_err());
+    assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (0, 1000));
+}
+
+#[test]
+fn boundaries_and_isolation() {
+    let f = Fixture::new();
+    f.create(1, 100, 10, 100);
+    f.create(2, 100, 10, 100);
+    f.accept(1, 5, 70);
+    assert_eq!(f.try_accept(1, 6, 31), Err(Ok(Error::ExcessQuantity)));
+    assert_eq!(f.try_refund(1), Err(Ok(Error::NotExpired)));
+    f.accept(2, 5, 10); // Delivery IDs are scoped to the order.
+    assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (800, 1200));
+    f.env.ledger().set_timestamp(100);
+    assert_eq!(f.try_accept(1, 7, 1), Err(Ok(Error::Expired)));
+    f.refund(1);
+    assert_eq!(f.try_refund(1), Err(Ok(Error::NotOpen)));
+    assert_eq!(f.try_accept(1, 8, 1), Err(Ok(Error::NotOpen)));
+    let second = FulfillClient::new(&f.env, &f.id).get_order(&f.hash(2));
+    assert_eq!(
+        (second.quantity_accepted, second.released, second.status),
+        (10, 100, Status::Open)
+    );
+}
+
+#[test]
+fn refund_requires_buyer_auth() {
+    let f = Fixture::new();
+    f.create(1, 100, 10, 100);
+    f.env.ledger().set_timestamp(100);
+    assert!(FulfillClient::new(&f.env, &f.id)
+        .mock_auths(&[])
+        .try_refund_expired(&f.hash(1))
+        .is_err());
+    assert_eq!((f.bal(&f.id), f.bal(&f.buyer)), (1000, 4000));
+}
+
+#[test]
+fn invalid_inputs_and_failed_funding_leave_no_order() {
+    let f = Fixture::new();
+    for result in [
+        f.try_create(1, 0, 10, 100, &f.supplier),
+        f.try_create(1, 1, 0, 100, &f.supplier),
+        f.try_create(1, 1, -1, 100, &f.supplier),
+        f.try_create(1, 1, 10, 10, &f.supplier),
+        f.try_create(1, 1, 10, 100, &f.buyer),
+    ] {
+        assert_eq!(result, Err(Ok(Error::InvalidInput)));
+    }
+    assert_eq!(
+        f.try_create(1, u64::MAX, i128::MAX, 100, &f.supplier),
+        Err(Ok(Error::Overflow))
+    );
+    assert!(f.try_create(1, 600, 10, 100, &f.supplier).is_err());
+    assert!(FulfillClient::new(&f.env, &f.id)
+        .try_get_order(&f.hash(1))
+        .is_err());
+    assert_eq!((f.bal(&f.buyer), f.bal(&f.id)), (5000, 0));
+    f.create(1, 100, 10, 100);
+    assert_eq!(
+        f.try_create(1, 100, 10, 100, &f.supplier),
+        Err(Ok(Error::OrderExists))
+    );
+    assert_eq!((f.bal(&f.buyer), f.bal(&f.id)), (4000, 1000));
+}
+
+#[test]
+fn acceptance_sequences_preserve_accounting() {
+    for seed in 1..=20u8 {
+        let f = Fixture::new();
+        f.create(1, 100, 10, 100);
+        let mut total = 0u64;
+        for d in 2..=12u8 {
+            let quantity = u64::from((seed.wrapping_mul(d) % 13) + 1).min(100 - total);
+            if quantity == 0 {
+                break;
+            }
+            let o = f.accept(1, d, quantity);
+            total += quantity;
+            assert_eq!(o.released, i128::from(total) * 10);
+            assert_eq!(o.deposited, o.released + o.refunded + f.bal(&f.id));
+            assert_eq!(f.bal(&f.supplier), o.released);
+            if total == 100 {
+                break;
+            }
+        }
+        if total < 100 {
+            f.env.ledger().set_timestamp(100);
+            let o = f.refund(1);
+            assert_eq!(o.deposited, o.released + o.refunded);
+            assert_eq!(f.bal(&f.id), 0);
+        }
+    }
+}
+
+#[test]
+fn failed_token_transfer_rolls_back_delivery() {
+    let f = Fixture::new();
+    f.create(1, 100, 10, 100);
+    token::StellarAssetClient::new(&f.env, &f.token)
+        .mock_auths(&[MockAuth {
+            address: &f.admin,
+            invoke: &MockAuthInvoke {
+                contract: &f.token,
+                fn_name: "set_authorized",
+                args: (&f.supplier, false).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        }])
+        .set_authorized(&f.supplier, &false);
+    assert!(f.try_accept(1, 2, 70).is_err());
+    let client = FulfillClient::new(&f.env, &f.id);
+    let order = client.get_order(&f.hash(1));
+    assert_eq!(
+        (order.quantity_accepted, order.released, f.bal(&f.id)),
+        (0, 0, 1000)
+    );
+    assert!(client.try_get_delivery(&f.hash(1), &f.hash(2)).is_err());
+    token::StellarAssetClient::new(&f.env, &f.token)
+        .mock_auths(&[MockAuth {
+            address: &f.admin,
+            invoke: &MockAuthInvoke {
+                contract: &f.token,
+                fn_name: "set_authorized",
+                args: (&f.supplier, true).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        }])
+        .set_authorized(&f.supplier, &true);
+    assert_eq!(f.accept(1, 2, 70).released, 700);
+}
