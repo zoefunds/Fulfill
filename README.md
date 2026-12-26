@@ -28,6 +28,7 @@ npm run test:live --prefix web
 cargo test -p fulfill-contract --locked
 stellar contract build --package fulfill-contract --locked
 node web/scripts/verify.mjs
+node web/scripts/ttl.mjs
 ```
 
 `test:live` is an optional, read-only jsdom integration check against the recorded testnet order and requires network access. It does not exercise a real browser or wallet. It uses the default contract configuration; a testnet reset or different `web/.env.local` can make the recorded order unavailable. The normal `test` command skips this network-dependent check.
@@ -41,6 +42,8 @@ FULFILL_SOURCE=your-testnet-identity FULFILL_TOKEN=YOUR_TESTNET_SAC_ID scripts/d
 Set `FULFILL_STELLAR_CONFIG` if the identity is in a non-default CLI configuration directory. This script only targets testnet. Update the public frontend configuration to the new contract and matching asset; the built-in demo IDs refer to the recorded deployment.
 
 The read-only verification script checks the contract's token, simulates `get_order` and token `balance`, checks the selected order's arithmetic and status, and compares its remainder to the contract balance. It does **not** enumerate or audit aggregate liabilities. Pass a 64-character order ID as its first argument to inspect a different order; for another deployment set `VITE_CONTRACT_ID` and `VITE_TOKEN_ID` in the shell as shown in [setup](docs/SETUP.md).
+
+The read-only TTL script reports ledger lifetime snapshots for the recorded order and delivery. Pass an order ID and delivery ID to inspect another pair, and set `VITE_CONTRACT_ID` in the shell for another contract. It does not extend or restore entries or check contract code, instance, token, or other records; an omitted entry is not proof that it was never created.
 
 ## Architecture and evidence
 
