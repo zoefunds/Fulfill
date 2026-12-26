@@ -11,3 +11,6 @@ test_snapshots/
 .vercel
 
 *.tsbuildinfo
+
+__pycache__/
+*.pyc

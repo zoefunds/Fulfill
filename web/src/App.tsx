@@ -3,7 +3,6 @@ import {
   Link,
   Route,
   Routes,
-  useNavigate,
   useParams,
   useLocation,
 } from "react-router-dom";
@@ -51,6 +50,7 @@ import {
   server,
   submit,
 } from "./stellar/client";
+import { loadPage } from "./navigation";
 import "./styles.css";
 
 const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-6)}`;
@@ -113,18 +113,18 @@ export function App() {
         Skip to main content
       </a>
       <header className="header">
-        <Link to="/" className="brand" onClick={() => setMenu(false)}>
+        <Link reloadDocument to="/" className="brand" onClick={() => setMenu(false)}>
           <img className="brand-mark" src="/fulfill-mark.svg" alt="" />
           <span>fulfill</span>
         </Link>
         <nav className={menu ? "nav open" : "nav"} aria-label="Main navigation">
-          <Link onClick={() => setMenu(false)} to="/">
+          <Link reloadDocument onClick={() => setMenu(false)} to="/">
             Overview
           </Link>
           <a onClick={() => setMenu(false)} href="/#how-it-works">
             How it works
           </a>
-          <Link onClick={() => setMenu(false)} to="/demo">
+          <Link reloadDocument onClick={() => setMenu(false)} to="/demo">
             Testnet demo
           </Link>
           <a
@@ -194,7 +194,7 @@ export function App() {
             >
               View transaction <ExternalLink size={14} />
             </a>
-            <Link to={`/orders/${pendingTransaction.orderId}`}>
+            <Link reloadDocument to={`/orders/${pendingTransaction.orderId}`}>
               View order <ArrowRight size={14} />
             </Link>
           </div>
@@ -218,7 +218,7 @@ export function App() {
           element={
             <main id="main-content" tabIndex={-1} className="section">
               <h1>Page not found.</h1>
-              <Link className="button dark" to="/">
+              <Link reloadDocument className="button dark" to="/">
                 Back to Fulfill <ArrowRight size={16} />
               </Link>
             </main>
@@ -243,12 +243,12 @@ export function App() {
             </h2>
             <p>Quantity-aware settlement, made clear.</p>
           </div>
-          <Link className="button light" to="/orders/new">
+          <Link reloadDocument className="button light" to="/orders/new">
             Create an order <ArrowRight size={16} />
           </Link>
         </div>
         <div className="footer-bottom">
-          <Link to="/" className="brand">
+          <Link reloadDocument to="/" className="brand">
             <img className="brand-mark" src="/fulfill-mark.svg" alt="" />{" "}
             fulfill
           </Link>
@@ -307,12 +307,11 @@ function Questions({
 function Home() {
   const [id, setId] = useState("");
   const [error, setError] = useState("");
-  const nav = useNavigate();
   function find(e: React.FormEvent) {
     e.preventDefault();
     try {
       hexToBytes(id);
-      nav(`/orders/${id.toLowerCase()}`);
+      loadPage(`/orders/${id.toLowerCase()}`);
     } catch (e) {
       setError(err(e));
     }
@@ -351,10 +350,10 @@ function Home() {
           they’re accepted.
         </p>
         <div className="actions">
-          <Link className="button dark" to="/orders/new">
+          <Link reloadDocument className="button dark" to="/orders/new">
             Create an order <ArrowRight size={16} />
           </Link>
-          <Link className="button soft" to="/demo">
+          <Link reloadDocument className="button soft" to="/demo">
             Explore the demo <ArrowRight size={16} />
           </Link>
         </div>
@@ -405,7 +404,7 @@ function Home() {
               {error}
             </p>
           )}
-          <Link className="text-link" to={`/orders/${DEMO_ORDER}`}>
+          <Link reloadDocument className="text-link" to={`/orders/${DEMO_ORDER}`}>
             View the testnet example <ArrowUpRight size={15} />
           </Link>
         </form>
@@ -486,7 +485,7 @@ function Home() {
           </div>
           <p>
             Fulfill keeps a simple, shared record of the terms and each payment.
-            The contract—not the page—enforces the calculation.
+            The contract enforces the calculation.
           </p>
         </div>
         <div className="detail-cards">
@@ -595,7 +594,7 @@ function Demo() {
             100 units funded at 10 FULUSD each. The buyer accepted 70; 700 was
             released and 300 remained.
           </p>
-          <Link className="button dark" to={`/orders/${DEMO_ORDER}`}>
+          <Link reloadDocument className="button dark" to={`/orders/${DEMO_ORDER}`}>
             Inspect order <ArrowRight size={16} />
           </Link>
         </article>
@@ -608,7 +607,7 @@ function Demo() {
             A separate partially fulfilled order shows the remaining funds and
             its expiry outcome.
           </p>
-          <Link className="button soft" to={`/orders/${DEMO_REFUND}`}>
+          <Link reloadDocument className="button soft" to={`/orders/${DEMO_REFUND}`}>
             Inspect order <ArrowRight size={16} />
           </Link>
         </article>
@@ -659,7 +658,7 @@ function Demo() {
               The supplier receives 700 FULUSD and 300 remains in the order. The
               order remains open until completion or expiry.
             </p>
-            <Link className="text-link" to={`/orders/${DEMO_ORDER}`}>
+            <Link reloadDocument className="text-link" to={`/orders/${DEMO_ORDER}`}>
               Open the order and delivery timeline <ArrowRight size={14} />
             </Link>
           </li>
@@ -691,7 +690,7 @@ function Demo() {
               A separate order demonstrates the buyer-signed refund of its
               remaining 300 after expiry.
             </p>
-            <Link className="text-link" to={`/orders/${DEMO_REFUND}`}>
+            <Link reloadDocument className="text-link" to={`/orders/${DEMO_REFUND}`}>
               Open the refunded order <ArrowRight size={14} />
             </Link>
           </li>
@@ -701,7 +700,7 @@ function Demo() {
         <h2>
           What the demo
           <br />
-          <em>does—and doesn't—prove.</em>
+          <em>does and does not prove.</em>
         </h2>
         <Questions
           items={[
@@ -742,7 +741,6 @@ export function Create({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState(false);
-  const nav = useNavigate();
   let total: bigint | undefined;
   try {
     if (quantity && price) total = BigInt(quantity) * parseAmount(price);
@@ -812,7 +810,7 @@ export function Create({
         expiry: BigInt(t),
       });
       const hash = await submit(tx, { orderId: id, kind: "create" });
-      nav(`/orders/${id}?tx=${hash}`);
+      loadPage(`/orders/${id}?tx=${hash}`);
     } catch (e) {
       setError(err(e));
     } finally {
@@ -883,6 +881,7 @@ export function Create({
         </div>
         <p className="muted">
           All amounts use {ASSET_CODE}, a test-only asset with 7 decimal places.
+          Each page loads separately; reconnect your wallet on a new page before signing.
         </p>
         <label htmlFor="supplier">Supplier address</label>
         <input
@@ -943,7 +942,7 @@ export function Create({
         <div className="summary-row">
           <span>Total to fund</span>
           <strong>
-            {total !== undefined ? formatAmount(total) : "—"}{" "}
+            {total !== undefined ? formatAmount(total) : "Not available"}{" "}
             <small>{ASSET_CODE}</small>
           </strong>
         </div>
@@ -1318,7 +1317,7 @@ export function Detail({
           </h1>
           <p>Settlement state read from Stellar testnet.</p>
         </div>
-        <Link className="button soft" to="/">
+        <Link reloadDocument className="button soft" to="/">
           <ArrowLeft size={16} /> Back to overview
         </Link>
       </div>
@@ -1353,7 +1352,7 @@ export function Detail({
                   </button>{" "}
                   ·{" "}
                   {stale || !navigator.onLine
-                    ? "Stale — refresh before signing"
+                    ? "Stale: refresh before signing"
                     : "Online"}
                 </p>
               </div>
@@ -1571,6 +1570,9 @@ export function Detail({
                         ? "After expiry, the buyer can sign to return the unspent amount. This does not happen automatically."
                         : "Each acceptance is irreversible and pays the supplier immediately."}
                   </p>
+                  {!wallet && order.status.tag === "Open" && (
+                    <p className="hint">Pages load separately. Connect your wallet here to review and sign a buyer action.</p>
+                  )}
                   {order.status.tag !== "Open" ? null : !wallet ? (
                     <button className="button dark wide" onClick={connect}>
                       Connect wallet <ArrowRight size={16} />
@@ -1615,7 +1617,7 @@ export function Detail({
                             <strong>
                               {/^\d+$/.test(qty)
                                 ? formatAmount(BigInt(qty) * order.unit_price)
-                                : "—"}{" "}
+                                : "Not available"}{" "}
                               <small>{ASSET_CODE}</small>
                             </strong>
                           </div>

@@ -25,7 +25,9 @@ const mocks = vi.hoisted(() => ({
   refundExpired: vi.fn(),
   submit: vi.fn(),
   checkPending: vi.fn(),
+  loadPage: vi.fn(),
 }));
+vi.mock("./navigation", () => ({ loadPage: mocks.loadPage }));
 vi.mock("./stellar/client", async (importOriginal) => {
   const original = await importOriginal<typeof import("./stellar/client")>();
   return {
@@ -145,12 +147,7 @@ describe("public navigation", () => {
     );
     fireEvent.change(input, { target: { value: id.toUpperCase() } });
     fireEvent.submit(input.closest("form")!);
-    expect(
-      await screen.findByRole("heading", { name: "Order terms" }),
-    ).toBeTruthy();
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
-      "70",
-    );
+    expect(mocks.loadPage).toHaveBeenCalledWith(`/orders/${id}`);
   });
   it("opens and closes navigation when moving to the demo", () => {
     render(
@@ -167,22 +164,11 @@ describe("public navigation", () => {
     const navigation = screen.getByRole("navigation", {
       name: "Main navigation",
     });
-    fireEvent.click(
-      within(navigation).getByRole("link", { name: "Testnet demo" }),
-    );
-    expect(
-      screen.getByRole("heading", { name: /See settlement/ }),
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("button", { name: "Open navigation" })
-        .getAttribute("aria-expanded"),
-    ).toBe("false");
-    expect(
-      screen
-        .getByRole("link", { name: /View failed duplicate transaction/i })
-        .getAttribute("href"),
-    ).toContain("08d60dc9");
+    const link = within(navigation).getByRole("link", { name: "Testnet demo" });
+    expect(link.getAttribute("href")).toBe("/demo");
+    link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+    fireEvent.click(link);
+    expect(screen.getByRole("button", { name: "Open navigation" }).getAttribute("aria-expanded")).toBe("false");
   });
 });
 
@@ -310,7 +296,7 @@ describe("order detail actions", () => {
     await waitFor(() => expect(mocks.getOrder).toHaveBeenCalledTimes(2));
     fireEvent(window, new Event("offline"));
     await act(async () => finishOld({ result: { unwrap: () => original } }));
-    expect(screen.getByText(/Stale — refresh before signing/)).toBeTruthy();
+    expect(screen.getByText(/Stale: refresh before signing/)).toBeTruthy();
     expect(
       (
         screen.getByRole("button", {
