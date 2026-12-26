@@ -519,3 +519,209 @@ fn stale_sequence_is_rejected_even_with_a_new_delivery_id() {
     assert_eq!(result, Err(Ok(Error::InvalidSequence)));
     assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (200, 800));
 }
+
+impl Fixture {
+    fn create_with_oracle(&self, n: u8, oracle: &Address) -> Order {
+        let id = self.hash(n);
+        let quantity = 100u64;
+        let price = 10i128;
+        let expiry = 100u64;
+        FulfillClient::new(&self.env, &self.id)
+            .mock_auths(&[MockAuth {
+                address: &self.buyer,
+                invoke: &MockAuthInvoke {
+                    contract: &self.id,
+                    fn_name: "create_order_with_oracle",
+                    args: (
+                        &id,
+                        &self.buyer,
+                        &self.supplier,
+                        quantity,
+                        price,
+                        expiry,
+                        oracle,
+                    )
+                        .into_val(&self.env),
+                    sub_invokes: &[MockAuthInvoke {
+                        contract: &self.token,
+                        fn_name: "transfer",
+                        args: (&self.buyer, &self.id, 1000i128).into_val(&self.env),
+                        sub_invokes: &[],
+                    }],
+                },
+            }])
+            .create_order_with_oracle(
+                &id,
+                &self.buyer,
+                &self.supplier,
+                &quantity,
+                &price,
+                &expiry,
+                oracle,
+            )
+    }
+    fn try_oracle(
+        &self,
+        oracle: &Address,
+        n: u8,
+        delivery: u8,
+        sequence: u64,
+        quantity: u64,
+        verdict: u8,
+    ) -> Result<Result<Order, soroban_sdk::ConversionError>, Result<Error, soroban_sdk::InvokeError>>
+    {
+        let id = self.hash(n);
+        let delivery = self.hash(delivery);
+        let verdict = self.hash(verdict);
+        FulfillClient::new(&self.env, &self.id)
+            .mock_auths(&[MockAuth {
+                address: oracle,
+                invoke: &MockAuthInvoke {
+                    contract: &self.id,
+                    fn_name: "accept_oracle_delivery",
+                    args: (&id, &delivery, sequence, quantity, &verdict).into_val(&self.env),
+                    sub_invokes: &[],
+                },
+            }])
+            .try_accept_oracle_delivery(&id, &delivery, &sequence, &quantity, &verdict)
+    }
+}
+
+#[test]
+fn oracle_opt_in_preserves_accounting_and_prevents_verdict_replay() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    f.create_with_oracle(1, &oracle);
+    f.create_with_oracle(2, &oracle);
+    let client = FulfillClient::new(&f.env, &f.id);
+    assert_eq!(client.get_oracle(&f.hash(1)), Some(oracle.clone()));
+    let order = f.try_oracle(&oracle, 1, 3, 0, 70, 4).unwrap().unwrap();
+    assert_eq!((order.quantity_accepted, order.released), (70, 700));
+    assert_eq!(
+        client.get_oracle_receipt(&f.hash(4)),
+        Some(OracleReceipt {
+            order_id: f.hash(1),
+            delivery_id: f.hash(3),
+            sequence: 0,
+            quantity: 70,
+        })
+    );
+    assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (700, 1300));
+    assert_eq!(
+        f.try_oracle(&oracle, 2, 5, 0, 10, 4),
+        Err(Ok(Error::VerdictUsed))
+    );
+    assert_eq!(
+        f.try_oracle(&oracle, 1, 3, 1, 10, 6),
+        Err(Ok(Error::DeliveryExists))
+    );
+    assert_eq!(
+        f.try_oracle(&oracle, 1, 7, 0, 10, 6),
+        Err(Ok(Error::InvalidSequence))
+    );
+    assert_eq!(
+        f.try_oracle(&oracle, 1, 7, 1, 31, 6),
+        Err(Ok(Error::ExcessQuantity))
+    );
+    let complete = f.try_oracle(&oracle, 1, 7, 1, 30, 6).unwrap().unwrap();
+    assert_eq!(
+        (complete.status, complete.released),
+        (Status::Completed, 1000)
+    );
+    assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (1000, 1000));
+}
+
+#[test]
+fn oracle_authorization_and_opt_in_are_required() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    let other = Address::generate(&f.env);
+    f.create(1, 100, 10, 100);
+    assert_eq!(
+        f.try_oracle(&oracle, 1, 2, 0, 70, 3),
+        Err(Ok(Error::OracleNotEnabled))
+    );
+    f.create_with_oracle(4, &oracle);
+    let client = FulfillClient::new(&f.env, &f.id);
+    assert!(client
+        .mock_auths(&[])
+        .try_accept_oracle_delivery(&f.hash(4), &f.hash(5), &0, &70, &f.hash(6))
+        .is_err());
+    assert!(f.try_oracle(&other, 4, 5, 0, 70, 6).is_err());
+    assert_eq!(client.get_order(&f.hash(4)).released, 0);
+    assert_eq!(f.bal(&f.supplier), 0);
+}
+
+#[test]
+fn oracle_cannot_settle_after_expiry_and_buyer_can_refund() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    f.create_with_oracle(1, &oracle);
+    f.try_oracle(&oracle, 1, 2, 0, 70, 3).unwrap().unwrap();
+    f.env.ledger().set_timestamp(100);
+    assert_eq!(
+        f.try_oracle(&oracle, 1, 4, 1, 30, 5),
+        Err(Ok(Error::Expired))
+    );
+    let o = f.refund(1);
+    assert_eq!(
+        (o.released, o.refunded, f.bal(&f.supplier), f.bal(&f.id)),
+        (700, 300, 700, 0)
+    );
+}
+
+#[test]
+fn oracle_transfer_failure_rolls_back_verdict_and_order() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    f.create_with_oracle(1, &oracle);
+    token::StellarAssetClient::new(&f.env, &f.token)
+        .mock_auths(&[MockAuth {
+            address: &f.admin,
+            invoke: &MockAuthInvoke {
+                contract: &f.token,
+                fn_name: "set_authorized",
+                args: (&f.supplier, false).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        }])
+        .set_authorized(&f.supplier, &false);
+    assert!(f.try_oracle(&oracle, 1, 2, 0, 70, 3).is_err());
+    let client = FulfillClient::new(&f.env, &f.id);
+    assert_eq!(client.get_order(&f.hash(1)).released, 0);
+    assert_eq!(client.get_oracle_receipt(&f.hash(3)), None);
+    assert!(client.try_get_delivery(&f.hash(1), &f.hash(2)).is_err());
+    assert_eq!(f.bal(&f.id), 1000);
+    token::StellarAssetClient::new(&f.env, &f.token)
+        .mock_auths(&[MockAuth {
+            address: &f.admin,
+            invoke: &MockAuthInvoke {
+                contract: &f.token,
+                fn_name: "set_authorized",
+                args: (&f.supplier, true).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        }])
+        .set_authorized(&f.supplier, &true);
+    assert_eq!(
+        f.try_oracle(&oracle, 1, 2, 0, 70, 3)
+            .unwrap()
+            .unwrap()
+            .released,
+        700
+    );
+}
+
+#[test]
+fn oracle_order_creation_requires_buyer_authorization() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    let client = FulfillClient::new(&f.env, &f.id);
+    assert!(client
+        .mock_auths(&[])
+        .try_create_order_with_oracle(&f.hash(1), &f.buyer, &f.supplier, &100, &10, &100, &oracle,)
+        .is_err());
+    assert!(client.try_get_order(&f.hash(1)).is_err());
+    assert_eq!(client.get_oracle(&f.hash(1)), None);
+    assert_eq!((f.bal(&f.buyer), f.bal(&f.id)), (5000, 0));
+}

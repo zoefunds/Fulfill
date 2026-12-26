@@ -12,13 +12,13 @@ if ((process.argv[2] && !process.argv[3]) || process.argv.length > 4)
   );
 const contractId =
   process.env.VITE_CONTRACT_ID ||
-  "CD2NBDIA3QRU3TE6ET33YALSMO3T3HNBQUSNX2FUEPQ6YWHNQZ45D3VX";
+  "CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL";
 const orderId =
   process.argv[2] ||
-  "69aad16017165c1eeb108f82e4308c777d60c35c94cf8b7ae914a7526400f919";
+  "4ee3cdd73b90a653f5a8cd313eae9574a1f93b3f0723e0c5b63a280d91479697";
 const deliveryId =
   process.argv[3] ||
-  "c0dcf2f5a0963711d4968a4e15ef4e63c765e1e6650c4ec952b1284c7b92a5a7";
+  "6b55c9b2b200a2c2fe1227aec56f1f459522250872f4d675898576b1514eada7";
 for (const [label, id] of [
   ["order", orderId],
   ["delivery", deliveryId],

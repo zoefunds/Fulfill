@@ -1,6 +1,6 @@
 # Testnet setup and redeployment
 
-The hosted demo's asset is controlled by a dedicated local issuer and is not a public faucet. Anyone can inspect existing orders without a wallet. To create and fund new orders independently, use a dedicated testnet asset and a new contract instance as below. These are testnet-only steps; FULUSD or any locally issued token is not real money. Do not use personal keys or commit the CLI configuration. Never paste a secret into a webpage or shell history.
+New hosted orders use Circle testnet USDC. Open the hosted `/faucet` page to obtain testnet XLM, establish a USDC trustline and visit Circle Faucet. Both buyer and supplier need a USDC trustline; the buyer needs testnet USDC. Anyone can inspect existing orders without a wallet. The alternate self-issued asset procedure below is optional. These are testnet-only steps; testnet USDC and locally issued tokens are not real money. Do not use personal keys or commit the CLI configuration. Never paste a secret into a webpage or shell history.
 
 Prerequisites: Node >=22.12, npm, Rust, `wasm32v1-none`, Stellar CLI 30.0.1, OpenSSL, and network access to Stellar testnet/Friendbot. The commands below follow the same CLI operations exercised for the recorded deployment; account creation and signing use new local credentials. Choose unique identity names and a private local configuration directory. `stellar keys generate` must not use `--overwrite` unless you intend to replace an existing identity.
 

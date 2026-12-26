@@ -43,6 +43,9 @@ import {
   ASSET_CODE,
   TOKEN,
   checkPending,
+  testnetFunds,
+  fundTestnetXlm,
+  addUsdcTrustline,
   client,
   connectWallet,
   networkCheck,
@@ -124,6 +127,7 @@ export function App() {
           <a onClick={() => setMenu(false)} href="/#how-it-works">
             How it works
           </a>
+          <Link reloadDocument onClick={() => setMenu(false)} to="/faucet">Get test funds</Link>
           <Link reloadDocument onClick={() => setMenu(false)} to="/demo">
             Testnet demo
           </Link>
@@ -173,9 +177,9 @@ export function App() {
           <p className="pending-identifier">
             Transaction: <code>{pendingTransaction.hash}</code>
           </p>
-          <p className="pending-identifier">
+          {pendingTransaction.orderId && <p className="pending-identifier">
             Order: <code>{pendingTransaction.orderId}</code>
-          </p>
+          </p>}
           {pendingTransaction.deliveryId && (
             <p className="pending-identifier">
               Delivery: <code>{pendingTransaction.deliveryId}</code>
@@ -194,9 +198,9 @@ export function App() {
             >
               View transaction <ExternalLink size={14} />
             </a>
-            <Link reloadDocument to={`/orders/${pendingTransaction.orderId}`}>
+            {pendingTransaction.orderId && <Link reloadDocument to={`/orders/${pendingTransaction.orderId}`}>
               View order <ArrowRight size={14} />
-            </Link>
+            </Link>}
           </div>
         </div>
       )}
@@ -213,6 +217,7 @@ export function App() {
           }
         />
         <Route path="/demo" element={<Demo />} />
+        <Route path="/faucet" element={<Faucet wallet={wallet} connect={connect} />} />
         <Route
           path="*"
           element={
@@ -558,7 +563,7 @@ function Home() {
             {
               question: "Is this real money?",
               answer:
-                "No. This deployment is on Stellar testnet and uses a locally issued FULUSD test asset with no real-world value. Testnet can reset.",
+                "No. Orders use testnet USDC with no real-world value. Testnet can reset.",
             },
             {
               question: "Can I inspect an order without a wallet?",
@@ -571,6 +576,81 @@ function Home() {
     </main>
   );
 }
+function Faucet({ wallet, connect }: { wallet: string; connect: () => void }) {
+  const [state, setState] = useState<{active: boolean; xlm: string; usdc: string | null} | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState("");
+  const request = useRef(0);
+  async function refresh() {
+    if (!wallet) return;
+    const current = ++request.current;
+    try {
+      const next = await testnetFunds(wallet);
+      if (current === request.current) { setState(next); setFailure(""); }
+    } catch (error) {
+      if (current === request.current) { setState(null); setFailure(err(error)); }
+    }
+  }
+  useEffect(() => {
+    setState(null);
+    if (wallet) void refresh();
+    return () => { request.current++; };
+  }, [wallet]);
+  async function copyAddress() {
+    try { await navigator.clipboard.writeText(wallet); setMessage("Wallet address copied. Paste it into Circle Faucet."); setFailure(""); }
+    catch { setFailure("Could not copy the address. Select and copy it from this page."); }
+  }
+  async function act(action: "xlm" | "trust") {
+    setBusy(true); setFailure(""); setMessage("");
+    try {
+      if (action === "xlm") {
+        await fundTestnetXlm(wallet);
+        setMessage("Friendbot sent testnet XLM. Refresh your balance if it is not visible yet.");
+      } else {
+        const hash = await addUsdcTrustline(wallet);
+        setMessage(`USDC trustline submitted: ${hash}. You can now request USDC from Circle.`);
+      }
+      await refresh();
+    } catch (error) { setFailure(err(error)); }
+    finally { setBusy(false); }
+  }
+  return <main id="main-content" tabIndex={-1} className="section">
+    <span className="eyebrow">TESTNET SETUP</span>
+    <h1>Get ready to <em>try Fulfill.</em></h1>
+    <p className="muted">Use a dedicated Stellar testnet wallet. Testnet XLM and USDC have no real-world value.</p>
+    <div className="detail-cards faucet-cards">
+      <section className="panel small-panel">
+        <h2>1. Connect your wallet</h2>
+        <p>Connect Varial on Stellar testnet. Each page loads separately, so reconnect here before signing.</p>
+        {wallet ? <p>Connected account: <code>{wallet}</code></p> : <button className="button dark" onClick={connect}>Connect wallet <ArrowRight size={16} /></button>}
+        {wallet && <div className="faucet-actions"><button className="button soft" onClick={() => void copyAddress()}>Copy wallet address <Copy size={16} /></button><button className="button soft" disabled={busy} onClick={() => void refresh()}>Refresh balances <RefreshCcw size={16} /></button></div>}
+        {state && <p>Account: {state.active ? "active" : "not active"} · XLM: {state.xlm} · USDC: {state.usdc ?? "trustline not established"}</p>}
+      </section>
+      <section className="panel small-panel">
+        <h2>2. Get testnet XLM</h2>
+        <p>Friendbot funds accounts with test XLM for reserves and transaction fees. Friendbot does not issue USDC and may rate-limit requests.</p>
+        <button className="button dark" disabled={!wallet || busy} onClick={() => void act("xlm")}>Request XLM from Friendbot <ArrowRight size={16} /></button>
+      </section>
+      <section className="panel small-panel">
+        <h2>3. Add the USDC trustline</h2>
+        <p>A Stellar trustline lets this account hold Circle testnet USDC. Your wallet will show the transaction for approval, and it requires XLM for the reserve and network fee.</p>
+        <p>Issuer: <code>{ISSUER}</code></p>
+        <button className="button dark" disabled={!wallet || busy || !state?.active || state.usdc !== null || !!pending()} onClick={() => void act("trust")}>Sign USDC trustline <ArrowRight size={16} /></button>
+      </section>
+      <section className="panel small-panel">
+        <h2>4. Request testnet USDC</h2>
+        <p>Open Circle Faucet, choose Stellar Testnet and USDC, enter the same public wallet address, and complete Circle's verification. Circle controls availability, request limits, and delivery.</p>
+        <a className="button dark" href="https://faucet.circle.com/" target="_blank" rel="noreferrer">Open Circle Faucet <ExternalLink size={16} /></a>
+        <p>After funds arrive, return here and refresh. Both buyer and supplier need the USDC trustline; the buyer needs enough USDC to fund the order.</p>
+      </section>
+    </div>
+    {failure && <p className="error" role="alert">{failure}</p>}
+    {message && <p className="notice" role="status">{message}</p>}
+    <p><Link reloadDocument className="button soft" to="/orders/new">Create an order <ArrowRight size={16} /></Link></p>
+  </main>;
+}
+
 function Demo() {
   return (
     <main id="main-content" tabIndex={-1} className="section demo">
@@ -580,23 +660,13 @@ function Demo() {
         <br />
         <em>in action.</em>
       </h1>
-      <p>
-        These are real Stellar testnet orders using a locally issued test asset.
-        They are not real dollars.
-      </p>
+      <p>These are real Stellar testnet USDC orders. Testnet USDC has no real-world value.</p>
       <div className="demo-grid">
         <article className="panel">
-          <span className="card-icon blue">
-            <PackageCheck />
-          </span>
-          <h3>Partial delivery</h3>
-          <p>
-            100 units funded at 10 FULUSD each. The buyer accepted 70; 700 was
-            released and 300 remained.
-          </p>
-          <Link reloadDocument className="button dark" to={`/orders/${DEMO_ORDER}`}>
-            Inspect order <ArrowRight size={16} />
-          </Link>
+          <span className="card-icon blue"><PackageCheck /></span>
+          <h3>Testnet USDC order</h3>
+          <p>Ten units were funded at 1 USDC each. Seven were accepted, releasing 7 USDC and leaving 3 in escrow at the time of the test.</p>
+          <Link reloadDocument className="button dark" to="/orders/4ee3cdd73b90a653f5a8cd313eae9574a1f93b3f0723e0c5b63a280d91479697">Inspect USDC order <ArrowRight size={16} /></Link>
         </article>
         <article className="panel">
           <span className="card-icon lime">
@@ -604,8 +674,7 @@ function Demo() {
           </span>
           <h3>Expiry and refund</h3>
           <p>
-            A separate partially fulfilled order shows the remaining funds and
-            its expiry outcome.
+            A separate expired order shows the buyer-signed return of 2 testnet USDC.
           </p>
           <Link reloadDocument className="button soft" to={`/orders/${DEMO_REFUND}`}>
             Inspect order <ArrowRight size={16} />
@@ -639,12 +708,12 @@ function Demo() {
         <ol>
           <li>
             <strong>Fund the order</strong>
-            <p>100 units at 10 FULUSD creates a deposit of 1,000 test units.</p>
+            <p>Ten units at 1 USDC each create a deposit of 10 testnet USDC.</p>
             <a
               className="text-link"
               href={explorer(
                 "tx",
-                "6c966b177e08eb3bd9b8add4e8189216383edb139d84ccba425f0fdf11e37e95",
+                "0691c1c77a5b856feed0c5b49a420de538c8ce2faa501ed652b105e2394e62db",
               )}
               target="_blank"
               rel="noreferrer"
@@ -653,9 +722,9 @@ function Demo() {
             </a>
           </li>
           <li>
-            <strong>Accept 70 units</strong>
+            <strong>Accept seven units</strong>
             <p>
-              The supplier receives 700 FULUSD and 300 remains in the order. The
+              The supplier receives 7 USDC and 3 USDC remains in the order. The
               order remains open until completion or expiry.
             </p>
             <Link reloadDocument className="text-link" to={`/orders/${DEMO_ORDER}`}>
@@ -668,27 +737,12 @@ function Demo() {
               A duplicate delivery ID is refused in simulation. A simulation is
               not a submitted or confirmed transaction.
             </p>
-            <p>
-              A separate order also has a submitted duplicate that failed on
-              testnet with <code>DeliveryExists</code>.
-            </p>
-            <a
-              className="text-link"
-              href={explorer(
-                "tx",
-                "08d60dc9d69ba703887eb42649352825e379cf03e7ac51edd94bfe906e0daa09",
-              )}
-              target="_blank"
-              rel="noreferrer"
-            >
-              View failed duplicate transaction <ExternalLink size={14} />
-            </a>
           </li>
           <li>
             <strong>Inspect the refund</strong>
             <p>
               A separate order demonstrates the buyer-signed refund of its
-              remaining 300 after expiry.
+              remaining 2 USDC after expiry.
             </p>
             <Link reloadDocument className="text-link" to={`/orders/${DEMO_REFUND}`}>
               Open the refunded order <ArrowRight size={14} />
@@ -707,7 +761,7 @@ function Demo() {
             {
               question: "What is the test asset?",
               answer:
-                "FULUSD is a locally issued asset on Stellar testnet. It has seven decimal places and no real-world value. Its issuer and contract address are shown on each order.",
+                "USDC on Stellar testnet has seven decimal places and no real-world value. Its issuer and contract address are shown on each order.",
             },
             {
               question: "Can I reproduce the calculation?",
@@ -857,8 +911,7 @@ export function Create({
               buyer may then sign a refund.
             </li>
             <li>
-              <strong>Test asset:</strong> both accounts need the appropriate
-              testnet asset setup. Network fees may apply.
+              <strong>Test asset:</strong> both accounts need a testnet USDC trustline, and the buyer needs testnet USDC. Network fees may apply. <Link reloadDocument to="/faucet">Get test funds</Link>.
             </li>
           </ul>
           <p>
@@ -1019,6 +1072,10 @@ export function Detail({
   connect: () => void;
 }) {
   const { id = "" } = useParams();
+  const selectedContract = CONTRACT;
+  const selectedToken = TOKEN;
+  const selectedIssuer = ISSUER;
+  const selectedAsset = ASSET_CODE;
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -1063,8 +1120,8 @@ export function Detail({
     setConfirmed(false);
     try {
       await networkCheck();
-      const reader = client();
-      if ((await reader.token()).result !== TOKEN)
+      const reader = client(undefined, selectedContract);
+      if ((await reader.token()).result !== selectedToken)
         throw Error("Configured asset does not match the deployed contract.");
       const result = await reader.get_order({ id: hexToBytes(id) });
       const fresh = result.result.unwrap();
@@ -1078,7 +1135,7 @@ export function Detail({
       setLedgerSequence(latestLedger.sequence);
       try {
         sessionStorage.setItem(
-          `fulfill.order.${CONTRACT}.${id}`,
+          `fulfill.order.${selectedContract}.${id}`,
           JSON.stringify({ order: fresh, time }, (_key, value) =>
             typeof value === "bigint" ? value.toString() : value,
           ),
@@ -1104,7 +1161,7 @@ export function Detail({
         `Unable to refresh from testnet. ${err(e)} Cached data, if shown, is stale and signing is disabled.`,
       );
       try {
-        const saved = sessionStorage.getItem(`fulfill.order.${CONTRACT}.${id}`);
+        const saved = sessionStorage.getItem(`fulfill.order.${selectedContract}.${id}`);
         if (saved) {
           const cached = JSON.parse(saved);
           const data = cached.order;
@@ -1176,8 +1233,8 @@ export function Detail({
           "The ledger has crossed the expiry boundary. Review the refreshed order before signing.",
         );
       }
-      const c = client(wallet);
-      if ((await c.token()).result !== TOKEN)
+      const c = client(wallet, selectedContract);
+      if ((await c.token()).result !== selectedToken)
         throw Error("Configured asset does not match the deployed contract.");
       let tx;
       if (kind === "accept") {
@@ -1198,6 +1255,7 @@ export function Detail({
       const result = await submit(tx, {
         orderId: id,
         kind,
+        contractId: selectedContract,
         deliveryId: kind === "accept" ? delivery : undefined,
         sequence:
           kind === "accept" ? order.next_sequence.toString() : undefined,
@@ -1219,14 +1277,14 @@ export function Detail({
     setEvents([]);
     setEventNotice("");
     try {
-      const c = client();
+      const c = client(undefined, selectedContract);
       const health = await server.getHealth();
       const response = await server.getEvents({
         startLedger: Math.max(health.oldestLedger, health.latestLedger - 1000),
         filters: [
           {
             type: "contract",
-            contractIds: [CONTRACT],
+            contractIds: [selectedContract],
             topics: [c.acceptedEventFilter({ id: hexToBytes(id) })],
           },
         ],
@@ -1276,14 +1334,14 @@ export function Detail({
       await networkCheck();
       if (request !== receiptRequest.current) return;
       const d = (
-        await client().get_delivery({
+        await client(undefined, selectedContract).get_delivery({
           id: hexToBytes(id),
           delivery_id: hexToBytes(receiptId),
         })
       ).result.unwrap();
       if (request !== receiptRequest.current) return;
       setDeliveryRecord(
-        `${d.quantity} units · ${formatAmount(d.amount)} ${ASSET_CODE}`,
+        `${d.quantity} units · ${formatAmount(d.amount)} ${selectedAsset}`,
       );
     } catch (e) {
       if (request !== receiptRequest.current) return;
@@ -1369,22 +1427,22 @@ export function Detail({
                   <div className="stat">
                     <span>Deposited</span>
                     <strong>{formatAmount(order.deposited)}</strong>
-                    <small>{ASSET_CODE}</small>
+                    <small>{selectedAsset}</small>
                   </div>
                   <div className="stat">
                     <span>Released</span>
                     <strong>{formatAmount(order.released)}</strong>
-                    <small>{ASSET_CODE}</small>
+                    <small>{selectedAsset}</small>
                   </div>
                   <div className="stat">
                     <span>Remaining</span>
                     <strong>{formatAmount(remaining)}</strong>
-                    <small>{ASSET_CODE}</small>
+                    <small>{selectedAsset}</small>
                   </div>
                   <div className="stat">
                     <span>Refunded</span>
                     <strong>{formatAmount(order.refunded)}</strong>
-                    <small>{ASSET_CODE}</small>
+                    <small>{selectedAsset}</small>
                   </div>
                 </div>
                 <div className="panel progress-panel">
@@ -1447,7 +1505,7 @@ export function Detail({
                     <div>
                       <dt>Unit price</dt>
                       <dd>
-                        {formatAmount(order.unit_price)} {ASSET_CODE}
+                        {formatAmount(order.unit_price)} {selectedAsset}
                       </dd>
                     </div>
                     <div>
@@ -1500,7 +1558,7 @@ export function Detail({
                         <div>
                           <strong>
                             {e.quantity.toString()} units accepted ·{" "}
-                            {formatAmount(e.amount)} {ASSET_CODE}
+                            {formatAmount(e.amount)} {selectedAsset}
                           </strong>
                           <p className="hint">
                             {new Date(e.time).toLocaleString()} · ID{" "}
@@ -1618,7 +1676,7 @@ export function Detail({
                               {/^\d+$/.test(qty)
                                 ? formatAmount(BigInt(qty) * order.unit_price)
                                 : "Not available"}{" "}
-                              <small>{ASSET_CODE}</small>
+                              <small>{selectedAsset}</small>
                             </strong>
                           </div>
                         </>
@@ -1639,7 +1697,7 @@ export function Detail({
                             <code>{delivery}</code>
                           </p>
                         )}
-                        <p>Network: Stellar testnet · Asset: {ASSET_CODE}</p>
+                        <p>Network: Stellar testnet · Asset: {selectedAsset}</p>
                       </div>
                       <label className="check">
                         <input
@@ -1649,7 +1707,7 @@ export function Detail({
                         />
                         <span>
                           {expired
-                            ? `I understand ${formatAmount(remaining)} ${ASSET_CODE} will return to the buyer.`
+                            ? `I understand ${formatAmount(remaining)} ${selectedAsset} will return to the buyer.`
                             : "I confirm these units were accepted and this payment is irreversible."}
                         </span>
                       </label>
@@ -1703,7 +1761,7 @@ export function Detail({
                   </p>
                   <a
                     className="text-link"
-                    href={explorer("contract", CONTRACT)}
+                    href={explorer("contract", selectedContract)}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -1720,11 +1778,11 @@ export function Detail({
                     </a>
                   )}
                   <p className="tiny">
-                    {ASSET_CODE} · test asset · 7 decimals
+                    {selectedAsset} · test asset · 7 decimals
                     <br />
-                    Issuer <code>{ISSUER}</code>
+                    Issuer <code>{selectedIssuer}</code>
                     <br />
-                    Token <code>{TOKEN}</code>
+                    Token <code>{selectedToken}</code>
                   </p>
                 </div>
               </aside>

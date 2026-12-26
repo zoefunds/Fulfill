@@ -46,8 +46,8 @@ vi.mock("./stellar/client", async (importOriginal) => {
 
 const buyer = "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I";
 const supplier = "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU";
-const token = "CDTNOGY25O3MGOZIBSPCSVEDAXA5MCRGFWHRZARJZHZYO6YIOAQX5ZUH";
-const id = "69aad16017165c1eeb108f82e4308c777d60c35c94cf8b7ae914a7526400f919";
+const token = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
+const id = "4ee3cdd73b90a653f5a8cd313eae9574a1f93b3f0723e0c5b63a280d91479697";
 const toHex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
@@ -371,10 +371,10 @@ describe("order detail actions", () => {
     const input = await screen.findByLabelText("Delivery ID");
     fireEvent.change(input, { target: { value: "ab".repeat(32) } });
     fireEvent.submit(input.closest("form")!);
-    expect(await screen.findByText("7 units · 7.00 FULUSD")).toBeTruthy();
+    expect(await screen.findByText("7 units · 7.00 USDC")).toBeTruthy();
     expect(mocks.getDelivery).toHaveBeenCalledTimes(1);
     fireEvent.change(input, { target: { value: "cd".repeat(32) } });
-    expect(screen.queryByText("7 units · 7.00 FULUSD")).toBeNull();
+    expect(screen.queryByText("7 units · 7.00 USDC")).toBeNull();
   });
   it("discards a receipt response after the delivery ID changes", async () => {
     let finish!: (value: unknown) => void;
@@ -394,7 +394,7 @@ describe("order detail actions", () => {
         result: { unwrap: () => ({ quantity: 7n, amount: 70000000n }) },
       }),
     );
-    expect(screen.queryByText("7 units · 7.00 FULUSD")).toBeNull();
+    expect(screen.queryByText("7 units · 7.00 USDC")).toBeNull();
     expect(screen.queryByText("Checking delivery…")).toBeNull();
   });
   it("reports a clipboard failure instead of claiming success", async () => {

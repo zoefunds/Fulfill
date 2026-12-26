@@ -2,12 +2,12 @@
 
 **Pay for what arrives. Protect what doesn't.** Fulfill is a testnet-only, quantity-aware purchase-order settlement experiment for buyers and suppliers who receive goods in batches. A buyer funds a fixed-price order; buyer-authorized acceptance pays only for accepted units and uses a monotonic sequence and stable delivery ID. Anyone with an order ID can inspect its state. [Open the demo](https://fulfill-topaz.vercel.app/demo) · [Testnet evidence](docs/EVIDENCE.md) · [Security limitations](docs/SECURITY.md)
 
-This is unaudited prototype software, not a production payment service. FULUSD is a locally issued test asset with no real-world value. Acceptance is an attestation by the buyer, not proof of physical delivery. The buyer can withhold acceptance even if goods arrive; suppliers must agree to the terms before shipping. There is no arbitration or supplier consent handshake.
+This is unaudited prototype software, not a production payment service. New orders use Circle testnet USDC, which has no real-world value. Acceptance is an attestation by the buyer, not proof of physical delivery. The buyer can withhold acceptance even if goods arrive; suppliers must agree to the terms before shipping. There is no arbitration or supplier consent handshake.
 
 ## Try it
 
-1. Open the [live order](https://fulfill-topaz.vercel.app/orders/69aad16017165c1eeb108f82e4308c777d60c35c94cf8b7ae914a7526400f919): 100 funded units, 70 accepted, 700 FULUSD released and 300 remaining at the time of the demonstration.
-2. See the [separate refunded order](https://fulfill-topaz.vercel.app/orders/44906bcb14a88b28ae1fa5c0959a8bb1bc0c2b36b1ed8e86a0e50be183275ba7) and [evidence](docs/EVIDENCE.md) for transaction hashes, the rejected duplicate simulation and balance reconciliation.
+1. Open the [live order](https://fulfill-topaz.vercel.app/orders/4ee3cdd73b90a653f5a8cd313eae9574a1f93b3f0723e0c5b63a280d91479697): 10 funded units, 7 accepted, 7 testnet USDC released and 3 remaining at the time of the demonstration.
+2. See the [separate refunded order](https://fulfill-topaz.vercel.app/orders/3dcbbabf2f7cdb5c11d7ca156e66b852256bdc37689e7c7584ef73d74c06330e) and [evidence](docs/EVIDENCE.md) for transaction hashes, the rejected duplicate simulation and balance reconciliation.
 3. Testnet resets and order expiry may change live results. An expired order needs a signed transaction to refund; it is not automatic.
 
 ## Run locally
@@ -19,7 +19,7 @@ npm ci --prefix web
 npm run dev --prefix web
 ```
 
-Open the local URL printed by Vite. The frontend defaults to the public testnet deployment in `web/src/stellar/client.ts`. A Varial browser extension on Stellar testnet and FULUSD trustlines/balance are required to sign; no wallet is needed to read. The test asset issuer must distribute tokens to a new buyer. To override the public deployment settings, copy `.env.example` to `web/.env.local` and set the matching testnet contract, token, asset code and issuer. The app derives the SAC address from the code and issuer and checks it against the configured token. There is no key in frontend configuration.
+Open the local URL printed by Vite. The frontend defaults to the USDC testnet deployment in `web/src/stellar/client.ts`. A Varial browser extension on Stellar testnet and USDC trustlines are required for buyer and supplier; the buyer also needs testnet USDC. Use the [test funds page](https://fulfill-topaz.vercel.app/faucet) for Friendbot, trustline setup, and Circle Faucet. No wallet is needed to read. To override the public deployment settings, copy `.env.example` to `web/.env.local` and set the matching testnet contract, token, asset code and issuer. The app derives the SAC address from the code and issuer and checks it against the configured token. There is no key in frontend configuration.
 
 ```sh
 npm run build --prefix web
@@ -56,6 +56,10 @@ The Soroban contract stores each order and per-order delivery record in persiste
 | RPC simulation, events and ledger time | [Demo evidence](docs/EVIDENCE.md), [frontend client](web/src/stellar/client.ts) |
 
 See [preflight](docs/PREFLIGHT.md), [research](docs/RESEARCH.md), [design audit](docs/DESIGN.md), [independent testnet setup](docs/SETUP.md), and [demo notes](docs/DEMO.md). A fresh independent CLI setup, asset deployment and partial settlement were exercised using dedicated testnet keys; the newly configured browser wallet path was not verified. Current gaps include public-network archival/restore testing, complete frontend coverage, and an end-to-end Varial extension signing test. Testnet can reset. Do not use mainnet or actual funds.
+
+## Testnet USDC
+
+The [test funds page](https://fulfill-topaz.vercel.app/faucet) guides users through connecting a wallet, obtaining XLM from Friendbot, signing a trustline and requesting USDC from [Circle Faucet](https://faucet.circle.com/). Circle controls faucet availability and verification. The configured USDC issuer is `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` and its testnet asset contract is `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. The new Fulfill contract is `CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL`. [View the tested USDC order](https://fulfill-topaz.vercel.app/orders/4ee3cdd73b90a653f5a8cd313eae9574a1f93b3f0723e0c5b63a280d91479697). No real money is involved.
 
 ## License and assistance
 

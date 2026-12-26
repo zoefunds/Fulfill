@@ -10,6 +10,7 @@ export default defineConfig({
       input: {
         home: page("./index.html"),
         demo: page("./demo/index.html"),
+        faucet: page("./faucet/index.html"),
         newOrder: page("./orders/new/index.html"),
         order: page("./order.html"),
       },

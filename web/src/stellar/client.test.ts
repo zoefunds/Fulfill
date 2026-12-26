@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Networks } from "@stellar/stellar-sdk";
-import { getNetworkDetails } from "@stellar/varial-sdk";
-import { checkPending, pending, server, submit } from "./client";
+import { Networks, Horizon, Account, TransactionBuilder, Operation, BASE_FEE } from "@stellar/stellar-sdk";
+import { getNetworkDetails, signTransaction } from "@stellar/varial-sdk";
+import { checkPending, pending, server, submit, testnetFunds, fundTestnetXlm, addUsdcTrustline } from "./client";
 
 vi.mock("@stellar/varial-sdk", () => ({
   getNetworkDetails: vi.fn(),
@@ -246,5 +246,48 @@ describe("transaction recovery", () => {
       } as Response);
     expect((await checkPending())?.status).toBe("NOT_FOUND");
     expect(pending()?.hash).toBe(hash);
+  });
+});
+
+
+describe("testnet funding onboarding", () => {
+  const account = "GC7UJMSYEH4RUBZOBXMFNLW3FOYT5JJD6URWLME2ADI5M2W2V5AVKVWF";
+  it("recognizes the Circle issuer and ignores assets with the same code from another issuer", async () => {
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce({ok: true, json: async () => ({network_passphrase: Networks.TESTNET})})
+      .mockResolvedValueOnce({ok: true, json: async () => ({balances: [
+        {asset_type: "native", balance: "5.0000000"},
+        {asset_code: "USDC", asset_issuer: "untrusted", balance: "999"},
+        {asset_code: "USDC", asset_issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5", balance: "12.0000000"},
+      ]})}));
+    expect(await testnetFunds(account)).toEqual({active: true, xlm: "5.0000000", usdc: "12.0000000"});
+  });
+  it("refuses a Horizon endpoint reporting the wrong network", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ok: true, json: async () => ({network_passphrase: Networks.PUBLIC})}));
+    await expect(testnetFunds(account)).rejects.toThrow("not on Stellar testnet");
+  });
+  it("rejects a wallet response that changes the prepared trustline transaction", async () => {
+    vi.spyOn(Horizon.Server.prototype, "loadAccount").mockResolvedValue(new Account(account, "1") as never);
+    const changed = new TransactionBuilder(new Account(account, "1"), { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+      .addOperation(Operation.bumpSequence({ bumpTo: "100" })).setTimeout(180).build();
+    vi.mocked(signTransaction).mockResolvedValue({ signedTxXdr: changed.toXDR(), signerAddress: account });
+    const send = vi.spyOn(Horizon.Server.prototype, "submitTransaction");
+    await expect(addUsdcTrustline(account)).rejects.toThrow("different transaction");
+    expect(send).not.toHaveBeenCalled();
+    expect(pending()).toBeNull();
+  });
+  it("records an uncertain trustline submission for recovery", async () => {
+    vi.spyOn(Horizon.Server.prototype, "loadAccount").mockResolvedValue(new Account(account, "1") as never);
+    vi.mocked(signTransaction).mockImplementation(async (xdr) => ({ signedTxXdr: xdr, signerAddress: account }));
+    vi.spyOn(Horizon.Server.prototype, "submitTransaction").mockRejectedValue(new Error("network unavailable"));
+    await expect(addUsdcTrustline(account)).rejects.toThrow("may still be pending");
+    expect(pending()?.kind).toBe("usdc-trustline");
+    expect(pending()?.hash).toMatch(/^[a-f0-9]{64}$/);
+  });
+  it("does not call Friendbot for malformed addresses", async () => {
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    await expect(fundTestnetXlm("not-an-address")).rejects.toThrow("valid Stellar account");
+    expect(request).not.toHaveBeenCalled();
   });
 });

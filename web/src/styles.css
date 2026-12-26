@@ -1357,3 +1357,20 @@ code {
   vertical-align: 1px;
   margin-right: 3px;
 }
+
+.faucet-cards {
+  margin-top: 32px;
+}
+.faucet-cards h2 {
+  font-size: clamp(24px, 2.5vw, 34px);
+  line-height: 1.12;
+  margin: 0 0 16px;
+}
+.faucet-cards p {
+  overflow-wrap: anywhere;
+}
+.faucet-cards .button {
+  margin-top: 16px;
+}
+
+.faucet-actions { display: flex; flex-wrap: wrap; gap: 12px; }

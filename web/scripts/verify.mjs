@@ -11,13 +11,13 @@ import { checkOrderAccounting } from "./accounting.mjs";
 const rpcUrl = "https://soroban-testnet.stellar.org";
 const contractId =
   process.env.VITE_CONTRACT_ID ||
-  "CD2NBDIA3QRU3TE6ET33YALSMO3T3HNBQUSNX2FUEPQ6YWHNQZ45D3VX";
+  "CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL";
 const tokenId =
   process.env.VITE_TOKEN_ID ||
-  "CDTNOGY25O3MGOZIBSPCSVEDAXA5MCRGFWHRZARJZHZYO6YIOAQX5ZUH";
+  "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 const orderId =
   process.argv[2] ||
-  "69aad16017165c1eeb108f82e4308c777d60c35c94cf8b7ae914a7526400f919";
+  "4ee3cdd73b90a653f5a8cd313eae9574a1f93b3f0723e0c5b63a280d91479697";
 if (!/^[a-f0-9]{64}$/i.test(orderId))
   throw Error("Pass a 64-character hexadecimal order ID");
 const server = new rpc.Server(rpcUrl);

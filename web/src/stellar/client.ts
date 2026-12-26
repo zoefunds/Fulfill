@@ -1,4 +1,4 @@
-import { Asset, Networks, rpc } from "@stellar/stellar-sdk";
+import { Asset, Networks, rpc, Horizon, BASE_FEE, Operation, TransactionBuilder, StrKey } from "@stellar/stellar-sdk";
 import {
   getNetworkDetails,
   requestAccess,
@@ -13,18 +13,18 @@ export const RPC = "https://soroban-testnet.stellar.org";
 const HORIZON = "https://horizon-testnet.stellar.org";
 export const CONTRACT =
   import.meta.env.VITE_CONTRACT_ID ||
-  "CD2NBDIA3QRU3TE6ET33YALSMO3T3HNBQUSNX2FUEPQ6YWHNQZ45D3VX";
+  "CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL";
 export const TOKEN =
   import.meta.env.VITE_TOKEN_ID ||
-  "CDTNOGY25O3MGOZIBSPCSVEDAXA5MCRGFWHRZARJZHZYO6YIOAQX5ZUH";
+  "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 export const ISSUER =
   import.meta.env.VITE_ASSET_ISSUER ||
-  "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7";
-export const ASSET_CODE = import.meta.env.VITE_ASSET_CODE || "FULUSD";
+  "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+export const ASSET_CODE = import.meta.env.VITE_ASSET_CODE || "USDC";
 export const DEMO_ORDER =
-  "69aad16017165c1eeb108f82e4308c777d60c35c94cf8b7ae914a7526400f919";
+  "4ee3cdd73b90a653f5a8cd313eae9574a1f93b3f0723e0c5b63a280d91479697";
 export const DEMO_REFUND =
-  "44906bcb14a88b28ae1fa5c0959a8bb1bc0c2b36b1ed8e86a0e50be183275ba7";
+  "3dcbbabf2f7cdb5c11d7ca156e66b852256bdc37689e7c7584ef73d74c06330e";
 export const server = new rpc.Server(RPC);
 export async function networkCheck() {
   if (new Asset(ASSET_CODE, ISSUER).contractId(Networks.TESTNET) !== TOKEN)
@@ -35,9 +35,9 @@ export async function networkCheck() {
   if (n.passphrase !== Networks.TESTNET)
     throw new Error("RPC is not on Stellar testnet.");
 }
-export function client(publicKey?: string) {
+export function client(publicKey?: string, contractId = CONTRACT) {
   return new Client({
-    contractId: CONTRACT,
+    contractId,
     rpcUrl: RPC,
     networkPassphrase: Networks.TESTNET,
     publicKey,
@@ -67,6 +67,7 @@ export type Pending = {
   kind: string;
   deliveryId?: string;
   sequence?: string;
+  contractId?: string;
 };
 export const pendingKey = "fulfill.pending.v1";
 function notifyPendingChange() {
@@ -216,4 +217,67 @@ export async function checkPending() {
     notifyPendingChange();
   }
   return { ...p, status, source };
+}
+
+
+const horizon = new Horizon.Server(HORIZON);
+const TESTNET_USDC = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
+
+/** Read public testnet account state; a missing account is not an error. */
+export async function testnetFunds(address: string) {
+  if (!StrKey.isValidEd25519PublicKey(address)) throw new Error("Enter a valid Stellar account address.");
+  const root = await fetch(`${HORIZON}/`, { credentials: "omit", cache: "no-store" });
+  if (!root.ok || (await root.json()).network_passphrase !== Networks.TESTNET) throw new Error("Horizon is not on Stellar testnet.");
+  const response = await fetch(`${HORIZON}/accounts/${encodeURIComponent(address)}`, { credentials: "omit", cache: "no-store" });
+  if (response.status === 404) return { active: false, xlm: "0", usdc: null as string | null };
+  if (!response.ok) throw new Error("Could not read testnet account. Try again.");
+  const account = await response.json();
+  const balances = Array.isArray(account.balances) ? account.balances : [];
+  const native = balances.find((balance: { asset_type?: string }) => balance.asset_type === "native");
+  const usdc = balances.find((balance: { asset_code?: string; asset_issuer?: string }) => balance.asset_code === "USDC" && balance.asset_issuer === TESTNET_USDC.getIssuer());
+  return { active: true, xlm: String(native?.balance ?? "0"), usdc: usdc ? String(usdc.balance) : null };
+}
+
+/** Friendbot sends only testnet XLM; USDC comes separately from Circle. */
+export async function fundTestnetXlm(address: string) {
+  if (!StrKey.isValidEd25519PublicKey(address)) throw new Error("Enter a valid Stellar account address.");
+  const response = await fetch(`https://friendbot.stellar.org?addr=${encodeURIComponent(address)}`, { credentials: "omit", cache: "no-store" });
+  if (!response.ok) throw new Error("Friendbot could not fund this account. It may already be funded or rate-limited; check the account and try later.");
+}
+
+/** Sign a testnet USDC trustline with the connected wallet. */
+export async function addUsdcTrustline(address: string) {
+  if (signingInThisTab) throw new Error("Another transaction is already being signed in this tab.");
+  signingInThisTab = true;
+  try {
+    const run = async () => {
+      if (pending()) throw new Error("A previous transaction has an unknown status. Check it before submitting another.");
+      await checkWalletNetwork();
+      const account = await horizon.loadAccount(address);
+      const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+        .addOperation(Operation.changeTrust({ asset: TESTNET_USDC }))
+        .setTimeout(180)
+        .build();
+      const signed = await signTransaction(tx.toXDR(), { address, networkPassphrase: Networks.TESTNET });
+      if (signed.error || !signed.signedTxXdr || signed.signerAddress !== address) throw new Error(signed.error?.message || "The connected wallet did not sign for this account.");
+      const returned = TransactionBuilder.fromXDR(signed.signedTxXdr, Networks.TESTNET);
+      const toHex = (bytes: Uint8Array) => Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+      const hash = toHex(tx.hash());
+      if (toHex(returned.hash()) !== hash) throw new Error("The wallet returned a different transaction. Nothing was submitted.");
+      localStorage.setItem(pendingKey, JSON.stringify({ hash, orderId: "", kind: "usdc-trustline" }));
+      notifyPendingChange();
+      try {
+        await horizon.submitTransaction(returned);
+        if (pending()?.hash === hash) { localStorage.removeItem(pendingKey); notifyPendingChange(); }
+        return hash;
+      } catch {
+        throw new Error(`Trustline transaction ${hash} may still be pending. Check its status before retrying.`);
+      }
+    };
+    if (typeof navigator !== "undefined" && navigator.locks) return await navigator.locks.request("fulfill.transaction.v1", { ifAvailable: true }, async lock => {
+      if (!lock) throw new Error("Another Fulfill tab is signing or sending a transaction.");
+      return run();
+    });
+    return await run();
+  } finally { signingInThisTab = false; }
 }
