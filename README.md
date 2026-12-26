@@ -19,7 +19,7 @@ npm ci --prefix web
 npm run dev --prefix web
 ```
 
-Open the local URL printed by Vite. The frontend defaults to the public testnet deployment in `web/src/stellar/client.ts`. A Varial browser extension on Stellar testnet and FULUSD trustlines/balance are required to sign; no wallet is needed to read. The test asset issuer must distribute tokens to a new buyer. `.env.example` contains optional public contract and token overrides. There is no key in frontend configuration.
+Open the local URL printed by Vite. The frontend defaults to the public testnet deployment in `web/src/stellar/client.ts`. A Varial browser extension on Stellar testnet and FULUSD trustlines/balance are required to sign; no wallet is needed to read. The test asset issuer must distribute tokens to a new buyer. To override the public deployment settings, copy `.env.example` to `web/.env.local` and set the matching testnet contract, token, asset code and issuer. The app derives the SAC address from the code and issuer and checks it against the configured token. There is no key in frontend configuration.
 
 ```sh
 npm run build --prefix web
