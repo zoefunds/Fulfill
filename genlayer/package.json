@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0",
+    "genlayer-js": "2.2.1"
+  },
+  "name": "fulfill-genlayer-observer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "observe": "node observe-verdict.mjs"
+  },
+  "overrides": {
+    "@stellar/stellar-sdk": {
+      "axios": "1.23.0"
+    }
+  }
+}
