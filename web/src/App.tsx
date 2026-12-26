@@ -1034,10 +1034,16 @@ export function Detail({
     "idle" | "loading" | "ready" | "unavailable"
   >("idle");
   const eventRequest = useRef(0);
+  const refreshRequest = useRef(0);
   const [stale, setStale] = useState(false);
   const [ledgerTime, setLedgerTime] = useState<string | null>(null);
   const [ledgerSequence, setLedgerSequence] = useState<number | null>(null);
   async function refresh() {
+    const request = ++refreshRequest.current;
+    eventRequest.current += 1;
+    setEvents([]);
+    setEventState("loading");
+    setEventNotice("");
     setLoading(true);
     setConfirmed(false);
     try {
@@ -1049,6 +1055,7 @@ export function Detail({
       const fresh = result.result.unwrap();
       const latestLedger = await server.getLatestLedger();
       expiredAtLedger(fresh.expiry, latestLedger.closeTime);
+      if (request !== refreshRequest.current) return;
       const time = new Date().toLocaleString();
       setOrder(fresh);
       setUpdated(time);
@@ -1068,6 +1075,7 @@ export function Detail({
       setError("");
       void loadEvents();
     } catch (e) {
+      if (request !== refreshRequest.current) return;
       eventRequest.current += 1;
       setEvents([]);
       setEventState("unavailable");
@@ -1103,12 +1111,14 @@ export function Detail({
         /* Ignore corrupt or unavailable cache. */
       }
     } finally {
-      setLoading(false);
+      if (request === refreshRequest.current) setLoading(false);
     }
   }
   useEffect(() => {
     void refresh();
     const offline = () => {
+      refreshRequest.current += 1;
+      setLoading(false);
       setStale(true);
       setConfirmed(false);
       setLedgerTime(null);
@@ -1121,7 +1131,11 @@ export function Detail({
       );
     };
     window.addEventListener("offline", offline);
-    return () => window.removeEventListener("offline", offline);
+    return () => {
+      refreshRequest.current += 1;
+      eventRequest.current += 1;
+      window.removeEventListener("offline", offline);
+    };
   }, [id]);
   async function act(kind: "accept" | "refund") {
     if (!order) return;

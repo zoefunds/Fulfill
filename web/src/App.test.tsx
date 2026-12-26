@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   getHealth: vi.fn(),
   getEvents: vi.fn(),
   getDelivery: vi.fn(),
+  getOrder: vi.fn(),
   acceptDelivery: vi.fn(),
   refundExpired: vi.fn(),
   submit: vi.fn(),
@@ -64,25 +65,26 @@ beforeEach(() => {
   mocks.acceptDelivery.mockResolvedValue({ kind: "accept-tx" });
   mocks.refundExpired.mockResolvedValue({ kind: "refund-tx" });
   mocks.submit.mockResolvedValue("ab".repeat(32));
+  mocks.getOrder.mockResolvedValue({
+    result: {
+      unwrap: () => ({
+        buyer,
+        supplier,
+        quantity_total: 100n,
+        quantity_accepted: 70n,
+        unit_price: 10n,
+        deposited: 1000n,
+        released: 700n,
+        refunded: 0n,
+        next_sequence: 1n,
+        expiry: 2000000000n,
+        status: { tag: "Open", values: undefined },
+      }),
+    },
+  });
   mocks.client.mockReturnValue({
     token: async () => ({ result: token }),
-    get_order: async () => ({
-      result: {
-        unwrap: () => ({
-          buyer,
-          supplier,
-          quantity_total: 100n,
-          quantity_accepted: 70n,
-          unit_price: 10n,
-          deposited: 1000n,
-          released: 700n,
-          refunded: 0n,
-          next_sequence: 1n,
-          expiry: 2000000000n,
-          status: { tag: "Open", values: undefined },
-        }),
-      },
-    }),
+    get_order: mocks.getOrder,
     acceptedEventFilter: () => [],
     parseEvent: vi.fn(),
     get_delivery: mocks.getDelivery,
@@ -157,6 +159,58 @@ describe("order creation review", () => {
 });
 
 describe("order detail actions", () => {
+  it("keeps the newest refresh when an older request resolves later", async () => {
+    renderOrder(buyer);
+    const progress = await screen.findByRole("progressbar");
+    expect(progress.getAttribute("aria-valuenow")).toBe("70");
+    const original = (
+      await mocks.getOrder.mock.results[0].value
+    ).result.unwrap();
+    let finishOld!: (value: unknown) => void;
+    mocks.getOrder.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishOld = resolve;
+      }),
+    );
+    mocks.getOrder.mockResolvedValueOnce({
+      result: {
+        unwrap: () => ({ ...original, quantity_accepted: 80n, released: 800n }),
+      },
+    });
+    const refresh = screen.getByRole("button", { name: "Refresh" });
+    fireEvent.click(refresh);
+    fireEvent.click(refresh);
+    await waitFor(() =>
+      expect(progress.getAttribute("aria-valuenow")).toBe("80"),
+    );
+    await act(async () => finishOld({ result: { unwrap: () => original } }));
+    expect(progress.getAttribute("aria-valuenow")).toBe("80");
+  });
+  it("does not let an in-flight read clear offline stale state", async () => {
+    renderOrder(buyer);
+    await screen.findByRole("progressbar");
+    const original = (
+      await mocks.getOrder.mock.results[0].value
+    ).result.unwrap();
+    let finishOld!: (value: unknown) => void;
+    mocks.getOrder.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishOld = resolve;
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(mocks.getOrder).toHaveBeenCalledTimes(2));
+    fireEvent(window, new Event("offline"));
+    await act(async () => finishOld({ result: { unwrap: () => original } }));
+    expect(screen.getByText(/Stale — refresh before signing/)).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /review and sign acceptance/i,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
   it("submits the accepted quantity, delivery ID, and current sequence", async () => {
     renderOrder(buyer);
     const quantity = await screen.findByLabelText("Units to accept");
