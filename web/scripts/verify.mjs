@@ -7,6 +7,7 @@ import {
   scValToNative,
   rpc,
 } from "@stellar/stellar-sdk";
+import { checkOrderAccounting } from "./accounting.mjs";
 const rpcUrl = "https://soroban-testnet.stellar.org";
 const contractId =
   process.env.VITE_CONTRACT_ID ||
@@ -39,6 +40,9 @@ async function read(id, method, ...args) {
   if (!result.result) throw Error("RPC simulation returned no result");
   return scValToNative(result.result.retval);
 }
+const configuredToken = await read(contractId, "token");
+if (configuredToken !== tokenId)
+  throw Error("Configured token does not match the contract's token");
 const order = await read(
   contractId,
   "get_order",
@@ -49,14 +53,7 @@ const balance = await read(
   "balance",
   nativeToScVal(contractId, { type: "address" }),
 );
-const remaining = order.deposited - order.released - order.refunded;
-if (
-  order.deposited !== order.released + order.refunded + remaining ||
-  remaining < 0n ||
-  order.released !== order.quantity_accepted * order.unit_price ||
-  balance < remaining
-)
-  throw Error("Accounting check failed");
+const remaining = checkOrderAccounting(order, balance);
 console.log(
   JSON.stringify(
     {

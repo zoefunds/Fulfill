@@ -42,3 +42,11 @@ stellar contract invoke --id "$CONTRACT" --source example-buyer --network testne
 ```
 
 The final command is a simulation expected to reject a duplicate; it is not a confirmed transaction. To exercise expiry refund, create a separate order with a future expiry, accept fewer than all units, wait for ledger time to reach expiry, then call `refund_expired --id "$ORDER"` through `stellar contract invoke` signed by its buyer. Do not speed up or fabricate time. Retain real transaction hashes and independently query balances. Restore archived entries when required; the full public-network archival scenario remains unverified.
+
+To check the new order without signing, pass the public contract and token IDs explicitly to the verifier:
+
+```sh
+VITE_CONTRACT_ID="$CONTRACT" VITE_TOKEN_ID="$TOKEN" node web/scripts/verify.mjs "$ORDER"
+```
+
+This command reads environment variables from the shell; it does not load `web/.env.local`. It checks that the contract's configured token matches, checks the selected order's arithmetic and status, and compares its remaining amount with the contract token balance. It cannot enumerate all orders or prove aggregate solvency.
