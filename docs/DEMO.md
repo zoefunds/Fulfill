@@ -1,0 +1,5 @@
+# Demo and submission notes
+
+Use [live demo](https://fulfill-topaz.vercel.app/demo) and [EVIDENCE.md](EVIDENCE.md). Explain that FULUSD is a test-only locally issued asset, and buyer acceptance is an attestation rather than physical verification. Show the primary order and confirmed fund and accept hashes: 100 × 10 funded, 70 accepted, 700 released and 300 remaining. Show the duplicate ID rejection as a **simulation**, not an on-chain transaction. Show the separate order's confirmed expiry refund of 300. Point to the contract and the read-only verifier. Orders may later expire or the testnet may reset; do not present stale figures as current.
+
+Submission checklist: [ ] Confirm entrant eligibility and the official DoraHacks countdown. [ ] Complete missing security/restore, wallet, frontend and fresh-checkout tests. [ ] Reconcile live deployment and README. [ ] Choose a project license and review dependency licenses. [ ] Confirm no secrets or personal data. [ ] User reviews and submits explicitly; do not submit on their behalf.

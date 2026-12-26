@@ -1,0 +1,48 @@
+# Fulfill
+
+**Pay for what arrives. Protect what doesn't.** Fulfill is a testnet-only, quantity-aware purchase-order settlement experiment for buyers and suppliers who receive goods in batches. A buyer funds a fixed-price order; buyer-authorized acceptance pays only for accepted units. Anyone with an order ID can inspect its state. [Open the demo](https://fulfill-topaz.vercel.app/demo) · [Testnet evidence](docs/EVIDENCE.md) · [Security limitations](docs/SECURITY.md)
+
+This is unaudited prototype software, not a production payment service. FULUSD is a locally issued test asset with no real-world value. Acceptance is an attestation by the buyer, not proof of physical delivery. The buyer can withhold acceptance even if goods arrive; suppliers must agree to the terms before shipping. There is no arbitration or supplier consent handshake.
+
+## Try it
+
+1. Open the [live order](https://fulfill-topaz.vercel.app/orders/b1b95d4bf93b3acceb915060a0cea5441919cb9bc10cdfe005ed798b9916ead1): 100 funded units, 70 accepted, 700 FULUSD released and 300 remaining at the time of the demonstration.
+2. See the [separate refunded order](https://fulfill-topaz.vercel.app/orders/b70886a086f20ad455ee927e6a0b6fddb864971da575d7fd5a57f48768eb27bf) and [evidence](docs/EVIDENCE.md) for transaction hashes, the rejected duplicate simulation and balance reconciliation.
+3. Testnet resets and order expiry may change live results. An expired order needs a signed transaction to refund; it is not automatic.
+
+## Run locally
+
+Requires Node.js >=22.12 and npm. From the repository root:
+
+```sh
+npm ci --prefix web
+npm run dev --prefix web
+```
+
+Open the local URL printed by Vite. The frontend defaults to the public testnet deployment in `web/src/stellar/client.ts`. A Varial browser extension on Stellar testnet and FULUSD trustlines/balance are required to sign; no wallet is needed to read. The test asset issuer must distribute tokens to a new buyer. `.env.example` contains optional public contract and token overrides. There is no key in frontend configuration.
+
+```sh
+npm run build --prefix web
+npm run test --prefix web
+cargo test -p fulfill-contract --locked
+stellar contract build --package fulfill-contract --locked
+node web/scripts/verify.mjs
+```
+
+The read-only verification script simulates `get_order` and token `balance`, checks the selected order's arithmetic and compares its remainder to the contract balance. It does **not** enumerate or audit aggregate liabilities. Pass a 64-character order ID as its first argument to inspect a different order.
+
+## Architecture and evidence
+
+The Soroban contract stores each order and per-order delivery record in persistent storage. Buyer authorization gates creation, acceptance and refund; token transfers and state changes execute atomically. React/Vite uses generated typed bindings, Stellar RPC and Varial for simulation, signing and submission. Transaction hashes and uncertain submission status are stored locally to discourage blind retries. Events are supplementary; the contract state is authoritative.
+
+| Stellar integration | Evidence |
+| --- | --- |
+| Soroban contract and authorization | [Contract and tests](contracts/fulfill/src/lib.rs), [testnet transactions](docs/EVIDENCE.md) |
+| Stellar Asset Contract | [Test asset and balance reconciliation](docs/EVIDENCE.md) |
+| RPC simulation, events and ledger time | [Demo evidence](docs/EVIDENCE.md), [frontend client](web/src/stellar/client.ts) |
+
+See [preflight](docs/PREFLIGHT.md), [research](docs/RESEARCH.md), [design audit](docs/DESIGN.md), and [demo notes](docs/DEMO.md). Testnet deployment and asset setup used dedicated local keys; full clean-environment deployment automation remains incomplete. Current gaps include archival/restore testing, complete invariant and frontend coverage, and an end-to-end Varial signing test. Testnet can reset. Do not use mainnet or actual funds.
+
+## License and assistance
+
+Project license not yet selected. Dependencies have their own licenses; `@stellar/stellar-sdk` and `@stellar/varial-sdk` declare Apache-2.0, React MIT, Lucide ISC, and the Stellar logo file from Simple Icons CC0-1.0 subject to the trademark owner's policy. A complete transitive dependency review remains open. Codex AI assisted with research, implementation, testing and documentation; evidence reflects actual commands and transactions rather than AI-generated claims. No submission has been made.

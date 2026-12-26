@@ -7,3 +7,7 @@
 .stellar/
 test_snapshots/
 .DS_Store
+
+.vercel
+
+*.tsbuildinfo
