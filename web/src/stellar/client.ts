@@ -10,6 +10,7 @@ import type { Result } from "@stellar/stellar-sdk/contract";
 import type { Order } from "../bindings/src/types";
 
 export const RPC = "https://soroban-testnet.stellar.org";
+const HORIZON = "https://horizon-testnet.stellar.org";
 export const CONTRACT =
   import.meta.env.VITE_CONTRACT_ID ||
   "CD2NBDIA3QRU3TE6ET33YALSMO3T3HNBQUSNX2FUEPQ6YWHNQZ45D3VX";
@@ -160,12 +161,59 @@ export async function checkPending() {
   if (!p) return null;
   await networkCheck();
   const result = await server.getTransaction(p.hash);
+  let status: "SUCCESS" | "FAILED" | "NOT_FOUND" = result.status;
+  let source = "Stellar RPC";
+  if (status === "NOT_FOUND" && /^[0-9a-f]{64}$/i.test(p.hash)) {
+    // RPC retains a limited transaction history. Horizon may retain a terminal
+    // result longer; a missing or unverifiable response remains unknown.
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const options: RequestInit = {
+          signal: controller.signal,
+          credentials: "omit",
+          redirect: "error",
+          cache: "no-store",
+        };
+        const root = await fetch(`${HORIZON}/`, options);
+        if (
+          !root.ok ||
+          (await root.json()).network_passphrase !== Networks.TESTNET
+        )
+          throw new Error("Horizon testnet network check failed");
+        const response = await fetch(
+          `${HORIZON}/transactions/${p.hash}`,
+          options,
+        );
+        if (response.ok) {
+          const record: unknown = await response.json();
+          if (
+            typeof record === "object" &&
+            record !== null &&
+            "hash" in record &&
+            "successful" in record &&
+            typeof record.hash === "string" &&
+            record.hash.toLowerCase() === p.hash.toLowerCase() &&
+            typeof record.successful === "boolean"
+          ) {
+            status = record.successful ? "SUCCESS" : "FAILED";
+            source = "Stellar Horizon";
+          }
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch {
+      // Never clear an uncertain transaction based on an unavailable source.
+    }
+  }
   if (
-    (result.status === "SUCCESS" || result.status === "FAILED") &&
+    (status === "SUCCESS" || status === "FAILED") &&
     pending()?.hash === p.hash
   ) {
     localStorage.removeItem(pendingKey);
     notifyPendingChange();
   }
-  return { ...p, status: result.status };
+  return { ...p, status, source };
 }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Networks } from "@stellar/stellar-sdk";
 import { getNetworkDetails } from "@stellar/varial-sdk";
 import { checkPending, pending, server, submit } from "./client";
@@ -25,6 +25,7 @@ const intent = {
 beforeEach(() => {
   store.clear();
   vi.restoreAllMocks();
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404 }));
   vi.mocked(getNetworkDetails).mockResolvedValue({
     network: "TESTNET",
     networkUrl: "",
@@ -36,6 +37,7 @@ beforeEach(() => {
     friendbotUrl: "",
   });
 });
+afterEach(() => vi.unstubAllGlobals());
 
 describe("transaction recovery", () => {
   it("does not record a pending transaction when the wallet rejects signing", async () => {
@@ -178,5 +180,50 @@ describe("transaction recovery", () => {
     };
     await expect(submit(tx as never, intent)).resolves.toBe("01".repeat(32));
     expect(pending()?.hash).toBe("02".repeat(32));
+  });
+  it("uses a matching terminal Horizon record when RPC history has expired", async () => {
+    const hash = "03".repeat(32);
+    store.set("fulfill.pending.v1", JSON.stringify({ ...intent, hash }));
+    vi.spyOn(server, "getTransaction").mockResolvedValue({
+      status: "NOT_FOUND",
+    } as never);
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ network_passphrase: Networks.TESTNET }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ hash, successful: true }),
+      } as Response);
+    expect(await checkPending()).toMatchObject({
+      status: "SUCCESS",
+      source: "Stellar Horizon",
+    });
+    expect(pending()).toBeNull();
+  });
+  it("keeps an unknown hash when Horizon is on the wrong network or returns a different hash", async () => {
+    const hash = "03".repeat(32);
+    store.set("fulfill.pending.v1", JSON.stringify({ ...intent, hash }));
+    vi.spyOn(server, "getTransaction").mockResolvedValue({
+      status: "NOT_FOUND",
+    } as never);
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ network_passphrase: Networks.PUBLIC }),
+    } as Response);
+    expect((await checkPending())?.status).toBe("NOT_FOUND");
+    expect(pending()?.hash).toBe(hash);
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ network_passphrase: Networks.TESTNET }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ hash: "04".repeat(32), successful: false }),
+      } as Response);
+    expect((await checkPending())?.status).toBe("NOT_FOUND");
+    expect(pending()?.hash).toBe(hash);
   });
 });

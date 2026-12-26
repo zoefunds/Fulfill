@@ -97,7 +97,7 @@ export function App() {
       const p = await checkPending();
       setMessage(
         p
-          ? `Transaction ${short(p.hash)}: ${p.status}. ${p.status === "NOT_FOUND" ? "Its status is unknown; do not resubmit. Refresh later." : "Refresh the order to confirm its state."}`
+          ? `Transaction ${short(p.hash)}: ${p.status} (${p.source}). ${p.status === "NOT_FOUND" ? "Its status is unknown; do not resubmit. Refresh later." : "Refresh the order to confirm its state."}`
           : "No pending transaction stored in this browser.",
       );
     } catch (e) {
