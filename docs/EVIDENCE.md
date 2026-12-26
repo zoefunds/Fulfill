@@ -79,4 +79,6 @@ React component tests were added using jsdom and mocked RPC responses. They exer
 
 Additional jsdom component tests submit the receipt lookup form, check clipboard failure feedback, and verify that refreshing at expiry clears the previous acceptance confirmation. The frontend build and 23 tests passed. These use mocks and do not replace real-browser interaction testing.
 
+Further component tests check acceptance arguments and intent, reject a quantity above the remaining units, and require confirmation before preparing an expired-order refund. The frontend build and 26 tests passed; client and wallet submission are mocked in these component tests.
+
 Fresh clone of `4b6831c` passed `npm ci --prefix web` (zero reported npm audit vulnerabilities at install), `npm run build --prefix web`, `npm run test --prefix web` (10 passed), `node web/scripts/third-party-notices.mjs` with no diff to the committed notice, and `cargo test -p fulfill-contract --locked` (14 passed). This clone reused a previously populated Cargo target directory; the independent target-directory build at `8f22031` is recorded above. The frontend bundle-size warning remains. These checks do not replace the outstanding browser and network tests.

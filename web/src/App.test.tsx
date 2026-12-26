@@ -19,6 +19,9 @@ const mocks = vi.hoisted(() => ({
   getHealth: vi.fn(),
   getEvents: vi.fn(),
   getDelivery: vi.fn(),
+  acceptDelivery: vi.fn(),
+  refundExpired: vi.fn(),
+  submit: vi.fn(),
 }));
 vi.mock("./stellar/client", async (importOriginal) => {
   const original = await importOriginal<typeof import("./stellar/client")>();
@@ -26,6 +29,7 @@ vi.mock("./stellar/client", async (importOriginal) => {
     ...original,
     networkCheck: mocks.networkCheck,
     client: mocks.client,
+    submit: mocks.submit,
     server: {
       getLatestLedger: mocks.getLatestLedger,
       getHealth: mocks.getHealth,
@@ -38,6 +42,8 @@ const buyer = "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I";
 const supplier = "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU";
 const token = "CDTNOGY25O3MGOZIBSPCSVEDAXA5MCRGFWHRZARJZHZYO6YIOAQX5ZUH";
 const id = "69aad16017165c1eeb108f82e4308c777d60c35c94cf8b7ae914a7526400f919";
+const toHex = (bytes: Uint8Array) =>
+  Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -55,6 +61,9 @@ beforeEach(() => {
   mocks.getDelivery.mockResolvedValue({
     result: { unwrap: () => ({ quantity: 7n, amount: 70000000n }) },
   });
+  mocks.acceptDelivery.mockResolvedValue({ kind: "accept-tx" });
+  mocks.refundExpired.mockResolvedValue({ kind: "refund-tx" });
+  mocks.submit.mockResolvedValue("ab".repeat(32));
   mocks.client.mockReturnValue({
     token: async () => ({ result: token }),
     get_order: async () => ({
@@ -77,6 +86,8 @@ beforeEach(() => {
     acceptedEventFilter: () => [],
     parseEvent: vi.fn(),
     get_delivery: mocks.getDelivery,
+    accept_delivery: mocks.acceptDelivery,
+    refund_expired: mocks.refundExpired,
   });
 });
 afterEach(() => {
@@ -146,6 +157,67 @@ describe("order creation review", () => {
 });
 
 describe("order detail actions", () => {
+  it("submits the accepted quantity, delivery ID, and current sequence", async () => {
+    renderOrder(buyer);
+    const quantity = await screen.findByLabelText("Units to accept");
+    fireEvent.change(quantity, { target: { value: "10" } });
+    const delivery = screen.getByLabelText(
+      "Stable delivery ID",
+    ) as HTMLInputElement;
+    const deliveryId = delivery.value;
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /review and sign acceptance/i }),
+    );
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(1));
+    const args = mocks.acceptDelivery.mock.calls[0][0];
+    expect(args.quantity).toBe(10n);
+    expect(args.sequence).toBe(1n);
+    expect(toHex(args.id)).toBe(id);
+    expect(toHex(args.delivery_id)).toBe(deliveryId);
+    expect(mocks.submit.mock.calls[0][1]).toMatchObject({
+      kind: "accept",
+      orderId: id,
+      deliveryId,
+      sequence: "1",
+    });
+  });
+  it("rejects an acceptance exceeding the remaining units", async () => {
+    renderOrder(buyer);
+    fireEvent.change(await screen.findByLabelText("Units to accept"), {
+      target: { value: "31" },
+    });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /review and sign acceptance/i }),
+    );
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "within the remaining units",
+    );
+    expect(mocks.acceptDelivery).not.toHaveBeenCalled();
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
+  it("prepares a refund only after expiry and confirmation", async () => {
+    mocks.getLatestLedger.mockResolvedValue({
+      sequence: 124,
+      closeTime: "2000000000",
+    });
+    renderOrder(buyer);
+    const refund = await screen.findByRole("button", { name: /sign refund/i });
+    fireEvent.click(refund);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Confirm the consequences",
+    );
+    expect(mocks.refundExpired).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(refund);
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(1));
+    expect(toHex(mocks.refundExpired.mock.calls[0][0].id)).toBe(id);
+    expect(mocks.submit.mock.calls[0][1]).toMatchObject({
+      kind: "refund",
+      orderId: id,
+    });
+  });
   it("looks up a receipt when its form is submitted", async () => {
     renderOrder();
     const input = await screen.findByLabelText("Delivery ID");
