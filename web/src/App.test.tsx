@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   acceptDelivery: vi.fn(),
   refundExpired: vi.fn(),
   submit: vi.fn(),
+  checkPending: vi.fn(),
 }));
 vi.mock("./stellar/client", async (importOriginal) => {
   const original = await importOriginal<typeof import("./stellar/client")>();
@@ -32,6 +33,7 @@ vi.mock("./stellar/client", async (importOriginal) => {
     networkCheck: mocks.networkCheck,
     client: mocks.client,
     submit: mocks.submit,
+    checkPending: mocks.checkPending,
     server: {
       getLatestLedger: mocks.getLatestLedger,
       getHealth: mocks.getHealth,
@@ -181,6 +183,53 @@ describe("public navigation", () => {
         .getByRole("link", { name: /View failed duplicate transaction/i })
         .getAttribute("href"),
     ).toContain("08d60dc9");
+  });
+});
+
+describe("pending transaction banner", () => {
+  const pendingRecord = {
+    hash: "ab".repeat(32),
+    orderId: id,
+    kind: "accept",
+    deliveryId: "cd".repeat(32),
+    sequence: "1",
+  };
+  it("keeps recovery controls visible when status remains unknown", async () => {
+    localStorage.setItem("fulfill.pending.v1", JSON.stringify(pendingRecord));
+    mocks.checkPending.mockResolvedValue({
+      ...pendingRecord,
+      status: "NOT_FOUND",
+      source: "Stellar RPC",
+    });
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByLabelText("Unconfirmed transaction").textContent,
+    ).toContain(pendingRecord.deliveryId);
+    fireEvent.click(screen.getByRole("button", { name: "Check status" }));
+    expect(
+      await screen.findByText(/Its status is unknown; do not resubmit/),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Unconfirmed transaction")).toBeTruthy();
+  });
+  it("shows a confirmed failure and removes the resolved banner", async () => {
+    localStorage.setItem("fulfill.pending.v1", JSON.stringify(pendingRecord));
+    mocks.checkPending.mockImplementation(async () => {
+      localStorage.removeItem("fulfill.pending.v1");
+      window.dispatchEvent(new Event("fulfill:pending"));
+      return { ...pendingRecord, status: "FAILED", source: "Stellar Horizon" };
+    });
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Check status" }));
+    expect(await screen.findByText(/FAILED \(Stellar Horizon\)/)).toBeTruthy();
+    expect(screen.queryByLabelText("Unconfirmed transaction")).toBeNull();
   });
 });
 

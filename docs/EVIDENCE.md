@@ -93,6 +93,8 @@ For a pending hash that RPC reports as `NOT_FOUND`, the frontend now queries tes
 
 A second temporary live Horizon check recovered the submitted failed duplicate transaction `08d60dc9d69ba703887eb42649352825e379cf03e7ac51edd94bfe906e0daa09` as `FAILED` when RPC was mocked to return `NOT_FOUND`. A permanent mocked unit test covers that failed-status branch; the frontend build and 35 tests passed. This still does not verify the browser UI or prove Horizon retains every transaction indefinitely.
 
+Simulated-DOM component tests now check that an unknown transaction keeps its recovery banner and that a confirmed Horizon failure displays its source and removes the resolved banner. The frontend build and 37 tests passed. The tests mock status retrieval and browser storage; real-browser recovery remains unverified.
+
 The demo now links the separate submitted duplicate failure as well as describing the main order's duplicate simulation. Component tests cover invalid and valid public order lookup and the navigation menu's demo route. The build and 34 tests passed; these are simulated-DOM tests rather than a real-browser navigation audit.
 
 Fresh clone of `4b6831c` passed `npm ci --prefix web` (zero reported npm audit vulnerabilities at install), `npm run build --prefix web`, `npm run test --prefix web` (10 passed), `node web/scripts/third-party-notices.mjs` with no diff to the committed notice, and `cargo test -p fulfill-contract --locked` (14 passed). This clone reused a previously populated Cargo target directory; the independent target-directory build at `8f22031` is recorded above. The frontend bundle-size warning remains. These checks do not replace the outstanding browser and network tests.
