@@ -279,6 +279,29 @@ describe("order detail actions", () => {
     fireEvent.submit(input.closest("form")!);
     expect(await screen.findByText("7 units · 7.00 FULUSD")).toBeTruthy();
     expect(mocks.getDelivery).toHaveBeenCalledTimes(1);
+    fireEvent.change(input, { target: { value: "cd".repeat(32) } });
+    expect(screen.queryByText("7 units · 7.00 FULUSD")).toBeNull();
+  });
+  it("discards a receipt response after the delivery ID changes", async () => {
+    let finish!: (value: unknown) => void;
+    mocks.getDelivery.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    renderOrder();
+    const input = await screen.findByLabelText("Delivery ID");
+    fireEvent.change(input, { target: { value: "ab".repeat(32) } });
+    fireEvent.submit(input.closest("form")!);
+    await waitFor(() => expect(mocks.getDelivery).toHaveBeenCalledTimes(1));
+    fireEvent.change(input, { target: { value: "cd".repeat(32) } });
+    await act(async () =>
+      finish({
+        result: { unwrap: () => ({ quantity: 7n, amount: 70000000n }) },
+      }),
+    );
+    expect(screen.queryByText("7 units · 7.00 FULUSD")).toBeNull();
+    expect(screen.queryByText("Checking delivery…")).toBeNull();
   });
   it("reports a clipboard failure instead of claiming success", async () => {
     Object.defineProperty(navigator, "clipboard", {

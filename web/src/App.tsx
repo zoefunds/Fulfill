@@ -1020,6 +1020,7 @@ export function Detail({
   const [copyMessage, setCopyMessage] = useState("");
   const [deliveryRecord, setDeliveryRecord] = useState("");
   const [receiptId, setReceiptId] = useState("");
+  const receiptRequest = useRef(0);
   const [events, setEvents] = useState<
     {
       id: string;
@@ -1118,6 +1119,8 @@ export function Detail({
     void refresh();
     const offline = () => {
       refreshRequest.current += 1;
+      receiptRequest.current += 1;
+      setDeliveryRecord("Delivery lookup is unavailable while offline.");
       setLoading(false);
       setStale(true);
       setConfirmed(false);
@@ -1134,6 +1137,7 @@ export function Detail({
     return () => {
       refreshRequest.current += 1;
       eventRequest.current += 1;
+      receiptRequest.current += 1;
       window.removeEventListener("offline", offline);
     };
   }, [id]);
@@ -1252,19 +1256,23 @@ export function Detail({
     }
   }
   async function checkDelivery() {
-    setDeliveryRecord("");
+    const request = ++receiptRequest.current;
+    setDeliveryRecord("Checking delivery…");
     try {
       await networkCheck();
+      if (request !== receiptRequest.current) return;
       const d = (
         await client().get_delivery({
           id: hexToBytes(id),
           delivery_id: hexToBytes(receiptId),
         })
       ).result.unwrap();
+      if (request !== receiptRequest.current) return;
       setDeliveryRecord(
         `${d.quantity} units · ${formatAmount(d.amount)} ${ASSET_CODE}`,
       );
     } catch (e) {
+      if (request !== receiptRequest.current) return;
       setDeliveryRecord(err(e));
     }
   }
@@ -1513,7 +1521,11 @@ export function Detail({
                     <input
                       aria-label="Delivery ID"
                       value={receiptId}
-                      onChange={(e) => setReceiptId(e.target.value)}
+                      onChange={(e) => {
+                        receiptRequest.current += 1;
+                        setDeliveryRecord("");
+                        setReceiptId(e.target.value);
+                      }}
                       placeholder="Enter delivery ID"
                     />
                     <button type="submit" aria-label="Find delivery">

@@ -83,4 +83,6 @@ Further component tests check acceptance arguments and intent, reject a quantity
 
 Order refreshes now discard superseded responses and invalidate in-flight reads on offline or unmount. Two component tests cover an older response arriving after a newer one and an in-flight response arriving after an offline event. The frontend build and 28 tests passed. These are simulated DOM/RPC conditions, not a real-browser network-disconnection test.
 
+Receipt lookup now clears results when the delivery ID changes and discards superseded or offline in-flight responses. A component test covers a delayed response after an ID edit. The frontend build and 29 tests passed; actual browser behavior remains to be checked.
+
 Fresh clone of `4b6831c` passed `npm ci --prefix web` (zero reported npm audit vulnerabilities at install), `npm run build --prefix web`, `npm run test --prefix web` (10 passed), `node web/scripts/third-party-notices.mjs` with no diff to the committed notice, and `cargo test -p fulfill-contract --locked` (14 passed). This clone reused a previously populated Cargo target directory; the independent target-directory build at `8f22031` is recorded above. The frontend bundle-size warning remains. These checks do not replace the outstanding browser and network tests.
