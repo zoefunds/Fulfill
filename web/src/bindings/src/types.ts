@@ -13,7 +13,8 @@ export const Error = {
   7 : { message: "NotOpen" },
   8 : { message: "Expired" },
   9 : { message: "NotExpired" },
-  10 : { message: "ExcessQuantity" }
+  10 : { message: "ExcessQuantity" },
+  11 : { message: "InvalidSequence" }
 }
 
 /**
@@ -23,6 +24,7 @@ export interface Order {
   buyer: string;
   deposited: bigint;
   expiry: bigint;
+  next_sequence: bigint;
   quantity_accepted: bigint;
   quantity_total: bigint;
   refunded: bigint;

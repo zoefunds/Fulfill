@@ -10,13 +10,13 @@ import {
 const rpcUrl = "https://soroban-testnet.stellar.org";
 const contractId =
   process.env.VITE_CONTRACT_ID ||
-  "CBNT5PMKH7BBWENZXE6SJPUAKSQQAAGMSNT4NQQERQH4YFLQEZIZZDJU";
+  "CD2NBDIA3QRU3TE6ET33YALSMO3T3HNBQUSNX2FUEPQ6YWHNQZ45D3VX";
 const tokenId =
   process.env.VITE_TOKEN_ID ||
   "CDTNOGY25O3MGOZIBSPCSVEDAXA5MCRGFWHRZARJZHZYO6YIOAQX5ZUH";
 const orderId =
   process.argv[2] ||
-  "b1b95d4bf93b3acceb915060a0cea5441919cb9bc10cdfe005ed798b9916ead1";
+  "69aad16017165c1eeb108f82e4308c777d60c35c94cf8b7ae914a7526400f919";
 if (!/^[a-f0-9]{64}$/i.test(orderId))
   throw Error("Pass a 64-character hexadecimal order ID");
 const server = new rpc.Server(rpcUrl);

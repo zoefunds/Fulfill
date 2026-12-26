@@ -12,7 +12,7 @@ import type { Order } from "../bindings/src/types";
 export const RPC = "https://soroban-testnet.stellar.org";
 export const CONTRACT =
   import.meta.env.VITE_CONTRACT_ID ||
-  "CBNT5PMKH7BBWENZXE6SJPUAKSQQAAGMSNT4NQQERQH4YFLQEZIZZDJU";
+  "CD2NBDIA3QRU3TE6ET33YALSMO3T3HNBQUSNX2FUEPQ6YWHNQZ45D3VX";
 export const TOKEN =
   import.meta.env.VITE_TOKEN_ID ||
   "CDTNOGY25O3MGOZIBSPCSVEDAXA5MCRGFWHRZARJZHZYO6YIOAQX5ZUH";
@@ -21,9 +21,9 @@ export const ISSUER =
   "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7";
 export const ASSET_CODE = import.meta.env.VITE_ASSET_CODE || "FULUSD";
 export const DEMO_ORDER =
-  "b1b95d4bf93b3acceb915060a0cea5441919cb9bc10cdfe005ed798b9916ead1";
+  "69aad16017165c1eeb108f82e4308c777d60c35c94cf8b7ae914a7526400f919";
 export const DEMO_REFUND =
-  "b70886a086f20ad455ee927e6a0b6fddb864971da575d7fd5a57f48768eb27bf";
+  "44906bcb14a88b28ae1fa5c0959a8bb1bc0c2b36b1ed8e86a0e50be183275ba7";
 export const server = new rpc.Server(RPC);
 export async function networkCheck() {
   if (new Asset(ASSET_CODE, ISSUER).contractId(Networks.TESTNET) !== TOKEN)
@@ -65,6 +65,7 @@ export type Pending = {
   orderId: string;
   kind: string;
   deliveryId?: string;
+  sequence?: string;
 };
 export const pendingKey = "fulfill.pending.v1";
 export function pending(): Pending | null {

@@ -11,6 +11,7 @@ import {
 } from "react-router-dom";
 import {
   ArrowDownRight,
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -19,6 +20,7 @@ import {
   ExternalLink,
   Menu,
   PackageCheck,
+  Plus,
   ShieldCheck,
   X,
   Boxes,
@@ -234,6 +236,28 @@ function Badge({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+function Questions({
+  items,
+}: {
+  items: { question: string; answer: string }[];
+}) {
+  return (
+    <div className="questions">
+      {items.map((item) => (
+        <details key={item.question}>
+          <summary>
+            {item.question}
+            <span aria-hidden="true">
+              <Plus size={18} />
+            </span>
+          </summary>
+          <p>{item.answer}</p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
 function Home() {
   const [id, setId] = useState("");
   const [error, setError] = useState("");
@@ -402,6 +426,103 @@ function Home() {
           </p>
         </div>
       </section>
+      <section className="section explainer">
+        <div className="section-head">
+          <div>
+            <span className="eyebrow">
+              <span>03</span> SETTLEMENT RULES
+            </span>
+            <h2>
+              The agreement,
+              <br />
+              <em>made visible.</em>
+            </h2>
+          </div>
+          <p>
+            Fulfill keeps a simple, shared record of the terms and each payment.
+            The contract—not the page—enforces the calculation.
+          </p>
+        </div>
+        <div className="detail-cards">
+          <article>
+            <h3>Fixed from the start</h3>
+            <p>
+              Each order has one buyer, one supplier, a fixed quantity and a
+              fixed price per unit. Funding transfers the full order value in
+              the same transaction.
+            </p>
+          </article>
+          <article>
+            <h3>Incremental acceptance</h3>
+            <p>
+              The buyer may accept only units still outstanding. Each successful
+              acceptance creates a delivery record and releases quantity
+              multiplied by unit price.
+            </p>
+          </article>
+          <article>
+            <h3>What stays locked</h3>
+            <p>
+              Unaccepted value remains in the contract until another acceptance
+              or a buyer-signed refund after expiry. Expiry itself does not move
+              funds.
+            </p>
+          </article>
+          <article>
+            <h3>Public and verifiable</h3>
+            <p>
+              Anyone can use the order ID to read terms and balances. A delivery
+              ID can be checked independently; recent events link to
+              transactions.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section className="section faq-section">
+        <div>
+          <span className="eyebrow">
+            <span>04</span> QUESTIONS
+          </span>
+          <h2>
+            Know before
+            <br />
+            <em>you start.</em>
+          </h2>
+          <p>
+            Understand the responsibilities and limits before agreeing to an
+            order.
+          </p>
+        </div>
+        <Questions
+          items={[
+            {
+              question: "Who decides whether a delivery is accepted?",
+              answer:
+                "The buyer's authorized address signs acceptance. Fulfill cannot tell whether goods arrived or resolve a disagreement, and the buyer may withhold acceptance.",
+            },
+            {
+              question: "What happens if a delivery is submitted twice?",
+              answer:
+                "A previously used delivery ID is rejected for the same order. Each acceptance also uses the order's next sequence so a stale signed intent cannot be applied again.",
+            },
+            {
+              question: "What happens when the order expires?",
+              answer:
+                "Acceptance stops at the expiry ledger time. The buyer may then sign a refund transaction for the unspent amount; the refund is not automatic.",
+            },
+            {
+              question: "Is this real money?",
+              answer:
+                "No. This deployment is on Stellar testnet and uses a locally issued FULUSD test asset with no real-world value. Testnet can reset.",
+            },
+            {
+              question: "Can I inspect an order without a wallet?",
+              answer:
+                "Yes. Use the order ID to read its contract state and look up a delivery record. A wallet is needed only for authorized transactions.",
+            },
+          ]}
+        />
+      </section>
     </main>
   );
 }
@@ -453,6 +574,93 @@ function Demo() {
           Check transaction links and the latest order state rather than
           treating this text as a live balance.
         </p>
+      </div>
+      <div className="walkthrough">
+        <div>
+          <span className="eyebrow">
+            <span>01</span> FOLLOW THE EVIDENCE
+          </span>
+          <h2>
+            From order
+            <br />
+            <em>to outcome.</em>
+          </h2>
+          <p>
+            Explore each state and reconcile the arithmetic yourself.
+            Transactions below are confirmed on testnet; the duplicate check is
+            a simulation.
+          </p>
+        </div>
+        <ol>
+          <li>
+            <strong>Fund the order</strong>
+            <p>100 units at 10 FULUSD creates a deposit of 1,000 test units.</p>
+            <a
+              className="text-link"
+              href={explorer(
+                "tx",
+                "6c966b177e08eb3bd9b8add4e8189216383edb139d84ccba425f0fdf11e37e95",
+              )}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View funding transaction <ExternalLink size={14} />
+            </a>
+          </li>
+          <li>
+            <strong>Accept 70 units</strong>
+            <p>
+              The supplier receives 700 FULUSD and 300 remains in the order. The
+              order remains open until completion or expiry.
+            </p>
+            <Link className="text-link" to={`/orders/${DEMO_ORDER}`}>
+              Open the order and delivery timeline <ArrowRight size={14} />
+            </Link>
+          </li>
+          <li>
+            <strong>Attempt the same delivery again</strong>
+            <p>
+              A duplicate delivery ID is refused in simulation. A simulation is
+              not a submitted or confirmed transaction.
+            </p>
+          </li>
+          <li>
+            <strong>Inspect the refund</strong>
+            <p>
+              A separate order demonstrates the buyer-signed refund of its
+              remaining 300 after expiry.
+            </p>
+            <Link className="text-link" to={`/orders/${DEMO_REFUND}`}>
+              Open the refunded order <ArrowRight size={14} />
+            </Link>
+          </li>
+        </ol>
+      </div>
+      <div className="demo-faq">
+        <h2>
+          What the demo
+          <br />
+          <em>does—and doesn't—prove.</em>
+        </h2>
+        <Questions
+          items={[
+            {
+              question: "What is the test asset?",
+              answer:
+                "FULUSD is a locally issued asset on Stellar testnet. It has seven decimal places and no real-world value. Its issuer and contract address are shown on each order.",
+            },
+            {
+              question: "Can I reproduce the calculation?",
+              answer:
+                "Yes. Open the contract state and verify that accepted quantity times unit price equals released amount. Deposit equals released plus refunded plus remaining.",
+            },
+            {
+              question: "Does Fulfill verify the shipment?",
+              answer:
+                "No. The buyer attests acceptance. The contract verifies the authorization and settlement rules, not physical delivery.",
+            },
+          ]}
+        />
       </div>
     </main>
   );
@@ -544,6 +752,34 @@ function Create({ wallet, connect }: { wallet: string; connect: () => void }) {
             verification is provided.
           </p>
         </div>
+        <div className="terms-guide">
+          <h3>Before you fund</h3>
+          <p>
+            Check the commercial agreement with the supplier. The following
+            details cannot be changed after the order is created.
+          </p>
+          <ul>
+            <li>
+              <strong>Supplier:</strong> receives payouts for accepted units.
+            </li>
+            <li>
+              <strong>Quantity and price:</strong> determine the full deposit
+              and every release.
+            </li>
+            <li>
+              <strong>Expiry:</strong> acceptance ends at the ledger time; the
+              buyer may then sign a refund.
+            </li>
+            <li>
+              <strong>Test asset:</strong> both accounts need the appropriate
+              testnet asset setup. Network fees may apply.
+            </li>
+          </ul>
+          <p>
+            No personal names, invoices, delivery addresses or medical details
+            should be placed on chain.
+          </p>
+        </div>
       </div>
       <div className="panel form-panel">
         <div className="form-heading">
@@ -553,7 +789,9 @@ function Create({ wallet, connect }: { wallet: string; connect: () => void }) {
             </span>
             <h2>Set up an order</h2>
           </div>
-          <span className="network-pill">● Testnet</span>
+          <span className="network-pill">
+            <span className="status-dot" /> Testnet
+          </span>
         </div>
         <p className="muted">
           All amounts use {ASSET_CODE}, a test-only asset with 7 decimal places.
@@ -746,6 +984,7 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
             "deposited",
             "expiry",
             "quantity_accepted",
+            "next_sequence",
             "quantity_total",
             "refunded",
             "released",
@@ -796,6 +1035,7 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
         tx = await c.accept_delivery({
           id: hexToBytes(id),
           delivery_id: hexToBytes(delivery),
+          sequence: order.next_sequence,
           quantity: BigInt(qty),
         });
       } else tx = await c.refund_expired({ id: hexToBytes(id) });
@@ -803,6 +1043,8 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
         orderId: id,
         kind,
         deliveryId: kind === "accept" ? delivery : undefined,
+        sequence:
+          kind === "accept" ? order.next_sequence.toString() : undefined,
       });
       setHash(result);
       setConfirmed(false);
@@ -898,7 +1140,7 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
           <p>Settlement state read from Stellar testnet.</p>
         </div>
         <Link className="button soft" to="/">
-          ← Back to overview
+          <ArrowLeft size={16} /> Back to overview
         </Link>
       </div>
       {error && (
@@ -1020,6 +1262,10 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                       <dd>
                         {formatAmount(order.unit_price)} {ASSET_CODE}
                       </dd>
+                    </div>
+                    <div>
+                      <dt>Next sequence</dt>
+                      <dd>{order.next_sequence.toString()}</dd>
                     </div>
                     <div>
                       <dt>Expiry</dt>
@@ -1162,6 +1408,24 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                           </div>
                         </>
                       )}
+                      <div className="review">
+                        <strong>Transaction review</strong>
+                        <p>
+                          Signer: <code>{order.buyer}</code>
+                        </p>
+                        <p>
+                          {expired ? "Refund recipient" : "Payout recipient"}:{" "}
+                          <code>{expired ? order.buyer : order.supplier}</code>
+                        </p>
+                        {!expired && (
+                          <p>
+                            Acceptance sequence:{" "}
+                            {order.next_sequence.toString()} · delivery ID:{" "}
+                            <code>{delivery}</code>
+                          </p>
+                        )}
+                        <p>Network: Stellar testnet · Asset: {ASSET_CODE}</p>
+                      </div>
                       <label className="check">
                         <input
                           type="checkbox"
@@ -1190,6 +1454,25 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                       </button>
                     </>
                   )}
+                </div>
+                <div className="panel small-panel">
+                  <h3>How to read this order</h3>
+                  <p>
+                    Deposited is the original funded value. Released is the
+                    value of accepted units. Refunded is the amount returned
+                    after expiry. Remaining is deposited minus released and
+                    refunded.
+                  </p>
+                  <p>
+                    Order and delivery IDs are public. A sequence number
+                    protects against stale acceptance attempts; if a transaction
+                    is uncertain, check its hash and order state before trying
+                    again.
+                  </p>
+                  <p>
+                    Expiry is determined by ledger time. A completed or refunded
+                    order cannot be changed.
+                  </p>
                 </div>
                 <div className="panel small-panel">
                   <h3>Verify independently</h3>

@@ -1,13 +1,13 @@
 # Fulfill
 
-**Pay for what arrives. Protect what doesn't.** Fulfill is a testnet-only, quantity-aware purchase-order settlement experiment for buyers and suppliers who receive goods in batches. A buyer funds a fixed-price order; buyer-authorized acceptance pays only for accepted units. Anyone with an order ID can inspect its state. [Open the demo](https://fulfill-topaz.vercel.app/demo) · [Testnet evidence](docs/EVIDENCE.md) · [Security limitations](docs/SECURITY.md)
+**Pay for what arrives. Protect what doesn't.** Fulfill is a testnet-only, quantity-aware purchase-order settlement experiment for buyers and suppliers who receive goods in batches. A buyer funds a fixed-price order; buyer-authorized acceptance pays only for accepted units and uses a monotonic sequence and stable delivery ID. Anyone with an order ID can inspect its state. [Open the demo](https://fulfill-topaz.vercel.app/demo) · [Testnet evidence](docs/EVIDENCE.md) · [Security limitations](docs/SECURITY.md)
 
 This is unaudited prototype software, not a production payment service. FULUSD is a locally issued test asset with no real-world value. Acceptance is an attestation by the buyer, not proof of physical delivery. The buyer can withhold acceptance even if goods arrive; suppliers must agree to the terms before shipping. There is no arbitration or supplier consent handshake.
 
 ## Try it
 
-1. Open the [live order](https://fulfill-topaz.vercel.app/orders/b1b95d4bf93b3acceb915060a0cea5441919cb9bc10cdfe005ed798b9916ead1): 100 funded units, 70 accepted, 700 FULUSD released and 300 remaining at the time of the demonstration.
-2. See the [separate refunded order](https://fulfill-topaz.vercel.app/orders/b70886a086f20ad455ee927e6a0b6fddb864971da575d7fd5a57f48768eb27bf) and [evidence](docs/EVIDENCE.md) for transaction hashes, the rejected duplicate simulation and balance reconciliation.
+1. Open the [live order](https://fulfill-topaz.vercel.app/orders/69aad16017165c1eeb108f82e4308c777d60c35c94cf8b7ae914a7526400f919): 100 funded units, 70 accepted, 700 FULUSD released and 300 remaining at the time of the demonstration.
+2. See the [separate refunded order](https://fulfill-topaz.vercel.app/orders/44906bcb14a88b28ae1fa5c0959a8bb1bc0c2b36b1ed8e86a0e50be183275ba7) and [evidence](docs/EVIDENCE.md) for transaction hashes, the rejected duplicate simulation and balance reconciliation.
 3. Testnet resets and order expiry may change live results. An expired order needs a signed transaction to refund; it is not automatic.
 
 ## Run locally
@@ -29,6 +29,14 @@ stellar contract build --package fulfill-contract --locked
 node web/scripts/verify.mjs
 ```
 
+To deploy a new instance after preparing a dedicated funded testnet CLI identity and an issued testnet SAC:
+
+```sh
+FULFILL_SOURCE=your-testnet-identity FULFILL_TOKEN=YOUR_TESTNET_SAC_ID scripts/deploy-testnet.sh
+```
+
+Set `FULFILL_STELLAR_CONFIG` if the identity is in a non-default CLI configuration directory. This script only targets testnet. Update the public frontend configuration to the new contract and matching asset; the built-in demo IDs refer to the recorded deployment.
+
 The read-only verification script simulates `get_order` and token `balance`, checks the selected order's arithmetic and compares its remainder to the contract balance. It does **not** enumerate or audit aggregate liabilities. Pass a 64-character order ID as its first argument to inspect a different order.
 
 ## Architecture and evidence
@@ -41,7 +49,7 @@ The Soroban contract stores each order and per-order delivery record in persiste
 | Stellar Asset Contract | [Test asset and balance reconciliation](docs/EVIDENCE.md) |
 | RPC simulation, events and ledger time | [Demo evidence](docs/EVIDENCE.md), [frontend client](web/src/stellar/client.ts) |
 
-See [preflight](docs/PREFLIGHT.md), [research](docs/RESEARCH.md), [design audit](docs/DESIGN.md), and [demo notes](docs/DEMO.md). Testnet deployment and asset setup used dedicated local keys; full clean-environment contract deployment automation remains incomplete. Current gaps include archival/restore testing, complete archival/restore and frontend coverage, and an end-to-end Varial extension signing test. Testnet can reset. Do not use mainnet or actual funds.
+See [preflight](docs/PREFLIGHT.md), [research](docs/RESEARCH.md), [design audit](docs/DESIGN.md), [independent testnet setup](docs/SETUP.md), and [demo notes](docs/DEMO.md). Testnet deployment and asset setup used dedicated local keys; full clean-environment contract deployment automation remains incomplete. Current gaps include archival/restore testing, complete archival/restore and frontend coverage, and an end-to-end Varial extension signing test. Testnet can reset. Do not use mainnet or actual funds.
 
 ## License and assistance
 
