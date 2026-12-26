@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -999,6 +999,10 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
     }[]
   >([]);
   const [eventNotice, setEventNotice] = useState("");
+  const [eventState, setEventState] = useState<
+    "idle" | "loading" | "ready" | "unavailable"
+  >("idle");
+  const eventRequest = useRef(0);
   const [stale, setStale] = useState(false);
   async function refresh() {
     setLoading(true);
@@ -1026,6 +1030,12 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
       setError("");
       void loadEvents();
     } catch (e) {
+      eventRequest.current += 1;
+      setEvents([]);
+      setEventState("unavailable");
+      setEventNotice(
+        "Delivery event history is unavailable. Use receipt lookup to verify a delivery ID.",
+      );
       setStale(true);
       setError(
         `Unable to refresh from testnet. ${err(e)} Cached data, if shown, is stale and signing is disabled.`,
@@ -1058,7 +1068,15 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
   }
   useEffect(() => {
     void refresh();
-    const offline = () => setStale(true);
+    const offline = () => {
+      setStale(true);
+      eventRequest.current += 1;
+      setEvents([]);
+      setEventState("unavailable");
+      setEventNotice(
+        "Delivery event history is unavailable while offline. Refresh when connected.",
+      );
+    };
     window.addEventListener("offline", offline);
     return () => window.removeEventListener("offline", offline);
   }, [id]);
@@ -1113,6 +1131,10 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
     }
   }
   async function loadEvents() {
+    const request = ++eventRequest.current;
+    setEventState("loading");
+    setEvents([]);
+    setEventNotice("");
     try {
       const c = client();
       const health = await server.getHealth();
@@ -1127,6 +1149,7 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
         ],
         limit: 100,
       });
+      if (request !== eventRequest.current) return;
       setEvents(
         response.events.flatMap((e) => {
           const parsed = c.parseEvent(e.topic, e.value);
@@ -1151,9 +1174,13 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
         }),
       );
       setEventNotice(
-        "Events from the last 1,000 ledgers, subject to RPC availability. Older history may be missing; contract state is authoritative.",
+        `Events from the last 1,000 ledgers, subject to RPC availability. ${response.events.length >= 100 ? "The 100-event limit was reached; additional results may be missing. " : ""}Older history may be missing; contract state is authoritative.`,
       );
+      setEventState("ready");
     } catch {
+      if (request !== eventRequest.current) return;
+      setEvents([]);
+      setEventState("unavailable");
       setEventNotice(
         "Delivery event history is unavailable. Use receipt lookup to verify a delivery ID.",
       );
@@ -1367,10 +1394,14 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                 </div>
                 <div className="panel">
                   <h3>Delivery timeline</h3>
-                  <p className="hint">{eventNotice}</p>
-                  {events.length === 0 ? (
+                  <p className="hint" role="status">
+                    {eventState === "loading"
+                      ? "Loading recent delivery events…"
+                      : eventNotice}
+                  </p>
+                  {eventState === "ready" && events.length === 0 ? (
                     <p className="muted">No recent delivery events found.</p>
-                  ) : (
+                  ) : eventState === "ready" ? (
                     events.map((e) => (
                       <div className="timeline-row" key={e.hash + e.id}>
                         <span className="timeline-dot">
@@ -1396,7 +1427,7 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                         </a>
                       </div>
                     ))
-                  )}
+                  ) : null}
                 </div>
                 <div className="panel">
                   <h3>Delivery receipt lookup</h3>
