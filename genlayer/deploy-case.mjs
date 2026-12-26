@@ -1,0 +1,23 @@
+/** Submit one explicitly requested testnet case. No Stellar payout is made. */
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { studioDevnet } from 'genlayer-js/chains';
+import { genlayerChainId, stellarSnapshot, PINNED_CODE_SHA256 } from './observe-verdict.mjs';
+import { prepareCase } from './case-input.mjs';
+import { signerClient } from './devnet-signer.mjs';
+
+try {
+  let input = '';
+  for await (const chunk of process.stdin) { input += chunk; if (input.length > 20000) throw Error('Input too large'); }
+  const {expected, links, allowedHosts} = JSON.parse(input);
+  const [chain, stellar, source] = await Promise.all([genlayerChainId(), stellarSnapshot(expected), readFile(new URL('./delivery_evidence.py', import.meta.url), 'utf8')]);
+  if (chain !== 61997 || studioDevnet.id !== 61997 || createHash('sha256').update(source).digest('hex') !== PINNED_CODE_SHA256) throw Error('Unexpected network or contract source');
+  const args = prepareCase(expected, links, allowedHosts, stellar);
+  const client = await signerClient();
+  const estimate = await client.estimateTransactionFees({leaderTimeunitsAllocation: 300n, validatorTimeunitsAllocation: 300n});
+  const hash = await client.deployContract({code: source, args, fees: {distribution: estimate.distribution, feeValue: estimate.feeValue}});
+  console.log(JSON.stringify({network: 'studio-dev', deploymentHash: hash, note: 'Submitted, not necessarily finalized. Verify the transaction before assessment.'}));
+} catch (error) {
+  console.error('Case deployment failed. Check the public inputs, network and local key permissions before retrying; the transaction may have been submitted.');
+  process.exitCode = 1;
+}

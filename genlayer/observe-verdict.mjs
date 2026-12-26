@@ -10,14 +10,14 @@ const STELLAR_RPC = 'https://soroban-testnet.stellar.org';
 // Updated only when the assessed contract source is deliberately reviewed.
 export const PINNED_CODE_SHA256 = '6ada52d228bbe4f380d403f373685ec997a189ed977a1db56c0e576cc0c52328';
 
-function decodeTransaction(tx) {
+export function decodeTransaction(tx) {
   if (typeof tx.tx_data !== 'string' || !/^(0x)?[0-9a-f]+$/i.test(tx.tx_data)) throw Error('GenLayer transaction has no valid encoded input');
   const decoded = decodeInputData(`0x${tx.tx_data.replace(/^0x/, '')}`, tx.recipient);
   if (!decoded) throw Error('Could not decode GenLayer transaction input');
   return decoded;
 }
 
-async function genlayerChainId() {
+export async function genlayerChainId() {
   const response = await fetch(GENLAYER_RPC, {
     method: 'POST', headers: {'content-type': 'application/json'}, signal: AbortSignal.timeout(15000),
     body: JSON.stringify({jsonrpc: '2.0', method: 'eth_chainId', params: [], id: 1}),
@@ -28,7 +28,7 @@ async function genlayerChainId() {
   return 61997;
 }
 
-async function stellarSnapshot(expected) {
+export async function stellarSnapshot(expected) {
   if (!StrKey.isValidContract(expected.stellarContract) || !StrKey.isValidEd25519PublicKey(expected.oracle) || !/^[a-f0-9]{64}$/.test(expected.orderId)) throw Error('Invalid Stellar contract, oracle or order ID');
   const server = new rpc.Server(STELLAR_RPC);
   const network = await server.getNetwork();

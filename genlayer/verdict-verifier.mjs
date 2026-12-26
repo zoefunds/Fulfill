@@ -16,7 +16,7 @@ export function caseReference({ stellarContract, orderId, sequence, expiry }) {
   return JSON.stringify({ network: "stellar-testnet", contract: stellarContract, order: orderId, sequence, expiry });
 }
 
-function finalizedSuccess(transaction, decoded, type, expectedHash) {
+export function finalizedSuccess(transaction, decoded, type, expectedHash) {
   if (!transaction || transaction.hash?.toLowerCase() !== expectedHash || transaction.statusName !== "FINALIZED" ||
       transaction.lifecycle?.state !== "finalized" || transaction.lifecycle?.outcome !== "accepted" ||
       transaction.txExecutionResultName !== "FINISHED_WITH_RETURN" ||
