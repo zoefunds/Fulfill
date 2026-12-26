@@ -8,4 +8,4 @@ Persistent entries and contract code can be archived. Simulation and restoration
 
 Signing is serialized within a tab and, when the browser supports Web Locks, across cooperating Fulfill tabs on the same origin. Browsers without Web Locks have only the same-tab guard; use one tab for signing. Separate browser profiles, devices, other clients, and storage isolation are not coordinated. The contract's sequence, authorization and accounting checks remain the security boundary; client coordination is not a substitute for them.
 
-Local tests do not establish security. Archival and restoration, concurrent network transactions, full property coverage, realistic account/trustline failure cases and actual Varial wallet interactions remain unverified. Testnet may reset. No secrets should be committed.
+Local tests do not establish security. One competing-acceptance test on testnet is documented in [EVIDENCE.md](EVIDENCE.md), but it does not establish correctness for every race. Archival and restoration, full property coverage, broader account/trustline failure cases and actual Varial wallet interactions remain unverified. Testnet may reset. No secrets should be committed.
