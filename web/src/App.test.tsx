@@ -11,7 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { App, Create, Detail } from "./App";
+import { App, Create, Detail, Faucet } from "./App";
 
 const mocks = vi.hoisted(() => ({
   networkCheck: vi.fn(),
@@ -26,6 +26,9 @@ const mocks = vi.hoisted(() => ({
   submit: vi.fn(),
   checkPending: vi.fn(),
   loadPage: vi.fn(),
+  testnetFunds: vi.fn(),
+  fundTestnetXlm: vi.fn(),
+  addUsdcTrustline: vi.fn(),
 }));
 vi.mock("./navigation", () => ({ loadPage: mocks.loadPage }));
 vi.mock("./stellar/client", async (importOriginal) => {
@@ -36,6 +39,9 @@ vi.mock("./stellar/client", async (importOriginal) => {
     client: mocks.client,
     submit: mocks.submit,
     checkPending: mocks.checkPending,
+    testnetFunds: mocks.testnetFunds,
+    fundTestnetXlm: mocks.fundTestnetXlm,
+    addUsdcTrustline: mocks.addUsdcTrustline,
     server: {
       getLatestLedger: mocks.getLatestLedger,
       getHealth: mocks.getHealth,
@@ -467,5 +473,27 @@ describe("delivery timeline", () => {
     });
     renderOrder();
     expect(await screen.findByText(/100-event limit was reached/)).toBeTruthy();
+  });
+});
+
+
+describe("testnet funds page", () => {
+  it("offers trustline signing only after the connected account is active and lacks a trustline", async () => {
+    mocks.testnetFunds.mockResolvedValue({active: true, xlm: "10", usdc: null});
+    render(<MemoryRouter><Faucet wallet={buyer} connect={() => {}} /></MemoryRouter>);
+    const trust = screen.getByRole("button", {name: "Sign USDC trustline"}) as HTMLButtonElement;
+    await waitFor(() => expect(trust.disabled).toBe(false));
+    mocks.addUsdcTrustline.mockResolvedValue("ab".repeat(32));
+    mocks.testnetFunds.mockResolvedValue({active: true, xlm: "10", usdc: "0.0000000"});
+    fireEvent.click(trust);
+    await waitFor(() => expect(mocks.addUsdcTrustline).toHaveBeenCalledWith(buyer));
+    await waitFor(() => expect(trust.disabled).toBe(true));
+    expect(screen.getByRole("status").textContent).toContain("USDC trustline submitted");
+  });
+  it("does not offer trustline signing for an unfunded account", async () => {
+    mocks.testnetFunds.mockResolvedValue({active: false, xlm: "0", usdc: null});
+    render(<MemoryRouter><Faucet wallet={buyer} connect={() => {}} /></MemoryRouter>);
+    await screen.findByText(/Account: not active/);
+    expect((screen.getByRole("button", {name: "Sign USDC trustline"}) as HTMLButtonElement).disabled).toBe(true);
   });
 });

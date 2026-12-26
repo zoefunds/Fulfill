@@ -576,7 +576,7 @@ function Home() {
     </main>
   );
 }
-function Faucet({ wallet, connect }: { wallet: string; connect: () => void }) {
+export function Faucet({ wallet, connect }: { wallet: string; connect: () => void }) {
   const [state, setState] = useState<{active: boolean; xlm: string; usdc: string | null} | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
