@@ -201,10 +201,11 @@ export function Evidence({
       </div>
       <div className="risk-note">
         <p>
-          <strong>Testnet experiment.</strong> The relayer is operated manually
-          and may not process a claim. It has authority to release funds and can
-          be wrong or compromised. A model verdict does not prove physical
-          delivery. Do not use real funds or private information.
+          <strong>Testnet experiment.</strong> The relayer requires an
+          operator-run local worker and may not process a claim. It has
+          authority to release funds and can be wrong or compromised. A model
+          verdict does not prove physical delivery. Do not use real funds or
+          private information.
         </p>
       </div>
       <div className="detail-grid evidence-layout">
