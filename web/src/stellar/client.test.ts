@@ -46,6 +46,7 @@ describe("transaction recovery", () => {
   it("retains the hash after an uncertain submission and refuses a second write", async () => {
     const tx = {
       sign: vi.fn().mockResolvedValue(undefined),
+      built: { hash: () => new Uint8Array(32).fill(7) },
       signed: { hash: () => new Uint8Array(32).fill(7) },
       send: vi.fn().mockRejectedValue(new Error("timeout")),
     };
@@ -87,6 +88,7 @@ describe("transaction recovery", () => {
     );
     const tx = {
       sign: vi.fn().mockResolvedValue(undefined),
+      built: { hash: () => new Uint8Array(32).fill(8) },
       signed: { hash: () => new Uint8Array(32).fill(8) },
       send: vi.fn().mockResolvedValue({ result: { unwrap: () => undefined } }),
     };
@@ -104,6 +106,7 @@ describe("transaction recovery", () => {
     });
     const tx = {
       sign: vi.fn().mockReturnValue(signing),
+      built: { hash: () => new Uint8Array(32).fill(9) },
       signed: { hash: () => new Uint8Array(32).fill(9) },
       send: vi.fn().mockResolvedValue({ result: { unwrap: () => undefined } }),
     };
@@ -131,6 +134,19 @@ describe("transaction recovery", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+  it("refuses a wallet-modified transaction before sending", async () => {
+    const tx = {
+      sign: vi.fn().mockResolvedValue(undefined),
+      built: { hash: () => new Uint8Array(32).fill(1) },
+      signed: { hash: () => new Uint8Array(32).fill(2) },
+      send: vi.fn(),
+    };
+    await expect(submit(tx as never, intent)).rejects.toThrow(
+      "different transaction",
+    );
+    expect(tx.send).not.toHaveBeenCalled();
+    expect(pending()).toBeNull();
   });
   it("does not clear a newer pending transaction when an older status request returns", async () => {
     store.set(

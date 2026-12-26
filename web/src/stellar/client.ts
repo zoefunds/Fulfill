@@ -122,9 +122,20 @@ async function submitLocked(
   await tx.sign();
   if (!tx.signed)
     throw new Error("Wallet did not return a signed transaction.");
+  if (!tx.built)
+    throw new Error(
+      "The prepared transaction is unavailable for verification.",
+    );
   const hash = Array.from(tx.signed.hash(), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
+  const preparedHash = Array.from(tx.built.hash(), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  if (hash !== preparedHash)
+    throw new Error(
+      "The wallet returned a different transaction. Nothing was submitted.",
+    );
   localStorage.setItem(pendingKey, JSON.stringify({ ...intent, hash }));
   // The storage event only fires in other tabs. Notify this tab immediately so
   // its global recovery banner appears while send() is still in flight.
