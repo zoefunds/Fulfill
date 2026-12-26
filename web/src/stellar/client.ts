@@ -81,7 +81,36 @@ export function pending(): Pending | null {
     return null;
   }
 }
+let signingInThisTab = false;
 export async function submit(
+  tx: AssembledTransaction<Result<Order, Error>>,
+  intent: Omit<Pending, "hash">,
+) {
+  if (signingInThisTab)
+    throw new Error("Another transaction is already being signed in this tab.");
+  signingInThisTab = true;
+  try {
+    // Web Locks coordinate cooperating tabs on this origin before either can
+    // save its signed hash. The contract still enforces its own invariants.
+    if (typeof navigator !== "undefined" && navigator.locks) {
+      return await navigator.locks.request(
+        "fulfill.transaction.v1",
+        { ifAvailable: true },
+        async (lock) => {
+          if (!lock)
+            throw new Error(
+              "Another Fulfill tab is signing or sending a transaction. Wait for it to finish.",
+            );
+          return submitLocked(tx, intent);
+        },
+      );
+    }
+    return await submitLocked(tx, intent);
+  } finally {
+    signingInThisTab = false;
+  }
+}
+async function submitLocked(
   tx: AssembledTransaction<Result<Order, Error>>,
   intent: Omit<Pending, "hash">,
 ) {
@@ -118,7 +147,10 @@ export async function checkPending() {
   if (!p) return null;
   await networkCheck();
   const result = await server.getTransaction(p.hash);
-  if (result.status === "SUCCESS" || result.status === "FAILED") {
+  if (
+    (result.status === "SUCCESS" || result.status === "FAILED") &&
+    pending()?.hash === p.hash
+  ) {
     localStorage.removeItem(pendingKey);
     notifyPendingChange();
   }

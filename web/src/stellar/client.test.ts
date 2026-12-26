@@ -97,4 +97,54 @@ describe("transaction recovery", () => {
       vi.unstubAllGlobals();
     }
   });
+  it("rejects a second signing attempt while the first is in progress", async () => {
+    let release!: () => void;
+    const signing = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const tx = {
+      sign: vi.fn().mockReturnValue(signing),
+      signed: { hash: () => new Uint8Array(32).fill(9) },
+      send: vi.fn().mockResolvedValue({ result: { unwrap: () => undefined } }),
+    };
+    const first = submit(tx as never, intent);
+    await expect(submit(tx as never, intent)).rejects.toThrow(
+      "already being signed",
+    );
+    release();
+    await first;
+    expect(tx.sign).toHaveBeenCalledTimes(1);
+    expect(tx.send).toHaveBeenCalledTimes(1);
+  });
+  it("does not sign when another tab holds the transaction lock", async () => {
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: vi.fn(async (_name, _options, callback) => callback(null)),
+      },
+    });
+    const tx = { sign: vi.fn() };
+    try {
+      await expect(submit(tx as never, intent)).rejects.toThrow(
+        "Another Fulfill tab",
+      );
+      expect(tx.sign).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it("does not clear a newer pending transaction when an older status request returns", async () => {
+    store.set(
+      "fulfill.pending.v1",
+      JSON.stringify({ ...intent, hash: "01".repeat(32) }),
+    );
+    vi.spyOn(server, "getTransaction").mockImplementation(async () => {
+      store.set(
+        "fulfill.pending.v1",
+        JSON.stringify({ ...intent, hash: "02".repeat(32) }),
+      );
+      return { status: "SUCCESS" } as never;
+    });
+    expect((await checkPending())?.status).toBe("SUCCESS");
+    expect(pending()?.hash).toBe("02".repeat(32));
+  });
 });
