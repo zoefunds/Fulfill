@@ -20,6 +20,7 @@ pub struct Order {
     pub quantity_total: u64,
     pub unit_price: i128,
     pub quantity_accepted: u64,
+    pub next_sequence: u64,
     pub deposited: i128,
     pub released: i128,
     pub refunded: i128,
@@ -55,6 +56,7 @@ pub enum Error {
     Expired = 8,
     NotExpired = 9,
     ExcessQuantity = 10,
+    InvalidSequence = 11,
 }
 
 #[contractevent(topics = ["funded", "v1"])]
@@ -157,6 +159,7 @@ impl Fulfill {
             quantity_total: quantity,
             unit_price,
             quantity_accepted: 0,
+            next_sequence: 0,
             deposited: amount,
             released: 0,
             refunded: 0,
@@ -183,6 +186,7 @@ impl Fulfill {
         env: Env,
         id: BytesN<32>,
         delivery_id: BytesN<32>,
+        sequence: u64,
         quantity: u64,
     ) -> Result<Order, Error> {
         let mut o = order(&env, &id)?;
@@ -200,6 +204,9 @@ impl Fulfill {
         if env.storage().persistent().has(&key) {
             return Err(Error::DeliveryExists);
         }
+        if sequence != o.next_sequence {
+            return Err(Error::InvalidSequence);
+        }
         let accepted = o
             .quantity_accepted
             .checked_add(quantity)
@@ -211,6 +218,7 @@ impl Fulfill {
             .checked_mul(o.unit_price)
             .ok_or(Error::Overflow)?;
         o.quantity_accepted = accepted;
+        o.next_sequence = o.next_sequence.checked_add(1).ok_or(Error::Overflow)?;
         o.released = o.released.checked_add(amount).ok_or(Error::Overflow)?;
         if accepted == o.quantity_total {
             o.status = Status::Completed;

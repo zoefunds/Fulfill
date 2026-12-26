@@ -105,17 +105,20 @@ impl Fixture {
     fn accept(&self, n: u8, d: u8, qty: u64) -> Order {
         let id = self.hash(n);
         let delivery = self.hash(d);
+        let sequence = FulfillClient::new(&self.env, &self.id)
+            .get_order(&id)
+            .next_sequence;
         FulfillClient::new(&self.env, &self.id)
             .mock_auths(&[MockAuth {
                 address: &self.buyer,
                 invoke: &MockAuthInvoke {
                     contract: &self.id,
                     fn_name: "accept_delivery",
-                    args: (&id, &delivery, qty).into_val(&self.env),
+                    args: (&id, &delivery, sequence, qty).into_val(&self.env),
                     sub_invokes: &[],
                 },
             }])
-            .accept_delivery(&id, &delivery, &qty)
+            .accept_delivery(&id, &delivery, &sequence, &qty)
     }
     fn try_accept(
         &self,
@@ -126,17 +129,20 @@ impl Fixture {
     {
         let id = self.hash(n);
         let delivery = self.hash(d);
+        let sequence = FulfillClient::new(&self.env, &self.id)
+            .get_order(&id)
+            .next_sequence;
         FulfillClient::new(&self.env, &self.id)
             .mock_auths(&[MockAuth {
                 address: &self.buyer,
                 invoke: &MockAuthInvoke {
                     contract: &self.id,
                     fn_name: "accept_delivery",
-                    args: (&id, &delivery, qty).into_val(&self.env),
+                    args: (&id, &delivery, sequence, qty).into_val(&self.env),
                     sub_invokes: &[],
                 },
             }])
-            .try_accept_delivery(&id, &delivery, &qty)
+            .try_accept_delivery(&id, &delivery, &sequence, &qty)
     }
     fn try_refund(
         &self,
@@ -201,12 +207,14 @@ fn partial_completion_and_replay() {
         invoke: &MockAuthInvoke {
             contract: &f.id,
             fn_name: "accept_delivery",
-            args: (&id, &d, 70u64).into_val(&f.env),
+            args: (&id, &d, 1u64, 70u64).into_val(&f.env),
             sub_invokes: &[],
         },
     };
     assert_eq!(
-        client.mock_auths(&[auth]).try_accept_delivery(&id, &d, &70),
+        client
+            .mock_auths(&[auth])
+            .try_accept_delivery(&id, &d, &1, &70),
         Err(Ok(Error::DeliveryExists))
     );
     assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (700, 300));
@@ -245,7 +253,7 @@ fn missing_authorization_rejects_acceptance() {
     let delivery = f.hash(2);
     let result = FulfillClient::new(&f.env, &f.id)
         .mock_auths(&[])
-        .try_accept_delivery(&id, &delivery, &70);
+        .try_accept_delivery(&id, &delivery, &0, &70);
     assert!(result.is_err());
     assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (0, 1000));
 }
@@ -411,7 +419,7 @@ fn archived_delivery_cannot_be_replayed_without_restoration() {
     f.create(1, 100, 10, 100);
     f.accept(1, 2, 70);
     f.env.ledger().set_sequence_number(TTL_EXTEND_TO + 1);
-    assert!(f.try_accept(1, 2, 70).is_err());
+    assert_eq!(f.try_accept(1, 2, 70), Err(Ok(Error::DeliveryExists)));
 }
 
 #[test]
@@ -422,4 +430,92 @@ fn competing_stale_acceptances_cannot_over_release() {
     f.accept(1, 3, 30);
     assert_eq!(f.try_accept(1, 4, 30), Err(Ok(Error::NotOpen)));
     assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (1000, 0));
+}
+
+#[test]
+fn unsolicited_surplus_is_not_credited_to_orders() {
+    let f = Fixture::new();
+    f.create(1, 100, 10, 100);
+    token::StellarAssetClient::new(&f.env, &f.token)
+        .mock_auths(&[MockAuth {
+            address: &f.admin,
+            invoke: &MockAuthInvoke {
+                contract: &f.token,
+                fn_name: "mint",
+                args: (&f.id, 50i128).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        }])
+        .mint(&f.id, &50);
+    f.accept(1, 2, 70);
+    f.env.ledger().set_timestamp(100);
+    let result = f.refund(1);
+    assert_eq!(
+        (result.refunded, result.released, f.bal(&f.id)),
+        (300, 700, 50)
+    );
+}
+
+#[test]
+fn bounded_invalid_and_valid_sequences_preserve_balances() {
+    for seed in 1..=12u8 {
+        let f = Fixture::new();
+        f.create(1, 100, 10, 100);
+        let client = FulfillClient::new(&f.env, &f.id);
+        for step in 0..20u8 {
+            let before = client.get_order(&f.hash(1));
+            let balances = (f.bal(&f.buyer), f.bal(&f.supplier), f.bal(&f.id));
+            let delivery = 2 + (step % 9);
+            let qty = u64::from((seed.wrapping_mul(17).wrapping_add(step.wrapping_mul(11))) % 35);
+            let outcome = f.try_accept(1, delivery, qty);
+            let after = client.get_order(&f.hash(1));
+            if outcome.is_err() {
+                assert_eq!(before, after);
+                assert_eq!(
+                    balances,
+                    (f.bal(&f.buyer), f.bal(&f.supplier), f.bal(&f.id))
+                );
+            }
+            assert!(after.quantity_accepted <= after.quantity_total);
+            assert_eq!(
+                after.released,
+                i128::from(after.quantity_accepted) * after.unit_price
+            );
+            assert_eq!(
+                after.deposited,
+                after.released + after.refunded + f.bal(&f.id)
+            );
+            if after.status == Status::Completed {
+                break;
+            }
+        }
+        if client.get_order(&f.hash(1)).status == Status::Open {
+            f.env.ledger().set_timestamp(100);
+            let after = f.refund(1);
+            assert_eq!(after.deposited, after.released + after.refunded);
+            assert_eq!(f.bal(&f.id), 0);
+        }
+    }
+}
+
+#[test]
+fn stale_sequence_is_rejected_even_with_a_new_delivery_id() {
+    let f = Fixture::new();
+    f.create(1, 100, 10, 100);
+    f.accept(1, 2, 20);
+    let id = f.hash(1);
+    let delivery = f.hash(3);
+    let result = FulfillClient::new(&f.env, &f.id)
+        .mock_auths(&[MockAuth {
+            address: &f.buyer,
+            invoke: &MockAuthInvoke {
+                contract: &f.id,
+                fn_name: "accept_delivery",
+                args: (&id, &delivery, 0u64, 20u64).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        }])
+        .try_accept_delivery(&id, &delivery, &0, &20);
+    assert_eq!(result, Err(Ok(Error::InvalidSequence)));
+    assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (200, 800));
 }
