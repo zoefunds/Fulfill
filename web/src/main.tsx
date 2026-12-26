@@ -749,17 +749,38 @@ function Create({ wallet, connect }: { wallet: string; connect: () => void }) {
         "Enter a positive unit price and total within the contract limit.",
       );
     const t = Math.floor(new Date(expiry).getTime() / 1000);
-    if (!Number.isFinite(t) || t <= Date.now() / 1000)
-      throw Error("Choose an expiry in the future.");
+    if (!Number.isFinite(t) || t <= 0)
+      throw Error("Choose a valid expiry date and time.");
     if (!agree) throw Error("Confirm that both parties understand the terms.");
     return { unit, t };
+  }
+  async function checkExpiry(t: number) {
+    await networkCheck();
+    const ledger = await server.getLatestLedger();
+    if (expiredAtLedger(BigInt(t), ledger.closeTime))
+      throw Error(
+        "Choose an expiry later than the latest testnet ledger time.",
+      );
+  }
+  async function reviewOrder() {
+    setBusy(true);
+    setError("");
+    try {
+      const { t } = validate();
+      await checkExpiry(t);
+      setReview(true);
+    } catch (e) {
+      setError(err(e));
+    } finally {
+      setBusy(false);
+    }
   }
   async function send() {
     setBusy(true);
     setError("");
     try {
       const { unit, t } = validate();
-      await networkCheck();
+      await checkExpiry(t);
       const c = client(wallet);
       if ((await c.token()).result !== TOKEN)
         throw Error("Configured asset does not match the deployed contract.");
@@ -847,6 +868,7 @@ function Create({ wallet, connect }: { wallet: string; connect: () => void }) {
         <label htmlFor="supplier">Supplier address</label>
         <input
           id="supplier"
+          disabled={busy}
           value={supplier}
           onChange={(e) => {
             setSupplier(e.target.value);
@@ -859,6 +881,7 @@ function Create({ wallet, connect }: { wallet: string; connect: () => void }) {
             <label htmlFor="quantity">Quantity</label>
             <input
               id="quantity"
+              disabled={busy}
               inputMode="numeric"
               value={quantity}
               onChange={(e) => {
@@ -872,6 +895,7 @@ function Create({ wallet, connect }: { wallet: string; connect: () => void }) {
             <label htmlFor="price">Price per unit</label>
             <input
               id="price"
+              disabled={busy}
               inputMode="decimal"
               value={price}
               onChange={(e) => {
@@ -885,6 +909,7 @@ function Create({ wallet, connect }: { wallet: string; connect: () => void }) {
         <label htmlFor="expiry">Expiry · local time</label>
         <input
           id="expiry"
+          disabled={busy}
           type="datetime-local"
           value={expiry}
           onChange={(e) => {
@@ -906,6 +931,7 @@ function Create({ wallet, connect }: { wallet: string; connect: () => void }) {
         <label className="check">
           <input
             type="checkbox"
+            disabled={busy}
             checked={agree}
             onChange={(e) => {
               setAgree(e.target.checked);
@@ -929,17 +955,11 @@ function Create({ wallet, connect }: { wallet: string; connect: () => void }) {
         ) : !review ? (
           <button
             className="button dark wide"
-            onClick={() => {
-              try {
-                validate();
-                setError("");
-                setReview(true);
-              } catch (e) {
-                setError(err(e));
-              }
-            }}
+            disabled={busy}
+            onClick={() => void reviewOrder()}
           >
-            Review order <ArrowRight size={16} />
+            {busy ? "Checking testnet…" : "Review order"}{" "}
+            <ArrowRight size={16} />
           </button>
         ) : (
           <>
