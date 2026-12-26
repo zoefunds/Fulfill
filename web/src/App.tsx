@@ -669,6 +669,21 @@ function Demo() {
               A duplicate delivery ID is refused in simulation. A simulation is
               not a submitted or confirmed transaction.
             </p>
+            <p>
+              A separate order also has a submitted duplicate that failed on
+              testnet with <code>DeliveryExists</code>.
+            </p>
+            <a
+              className="text-link"
+              href={explorer(
+                "tx",
+                "08d60dc9d69ba703887eb42649352825e379cf03e7ac51edd94bfe906e0daa09",
+              )}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View failed duplicate transaction <ExternalLink size={14} />
+            </a>
           </li>
           <li>
             <strong>Inspect the refund</strong>

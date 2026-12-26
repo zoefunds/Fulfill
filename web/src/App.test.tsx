@@ -8,9 +8,10 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { Create, Detail } from "./App";
+import { App, Create, Detail } from "./App";
 
 const mocks = vi.hoisted(() => ({
   networkCheck: vi.fn(),
@@ -48,6 +49,7 @@ const toHex = (bytes: Uint8Array) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   sessionStorage.clear();
   const store = new Map<string, string>();
   vi.stubGlobal("localStorage", {
@@ -94,6 +96,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -124,6 +127,62 @@ function renderOrder(wallet = "") {
     </MemoryRouter>,
   );
 }
+
+describe("public navigation", () => {
+  it("validates order IDs and opens a valid public order", async () => {
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+    const input = screen.getByLabelText("Order ID");
+    fireEvent.change(input, { target: { value: "invalid" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "64 hexadecimal characters",
+    );
+    fireEvent.change(input, { target: { value: id.toUpperCase() } });
+    fireEvent.submit(input.closest("form")!);
+    expect(
+      await screen.findByRole("heading", { name: "Order terms" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
+      "70",
+    );
+  });
+  it("opens and closes navigation when moving to the demo", () => {
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+    expect(
+      screen
+        .getByRole("button", { name: "Close navigation" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    const navigation = screen.getByRole("navigation", {
+      name: "Main navigation",
+    });
+    fireEvent.click(
+      within(navigation).getByRole("link", { name: "Testnet demo" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: /See settlement/ }),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: "Open navigation" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+    expect(
+      screen
+        .getByRole("link", { name: /View failed duplicate transaction/i })
+        .getAttribute("href"),
+    ).toContain("08d60dc9");
+  });
+});
 
 describe("order creation review", () => {
   it("uses ledger time and displays the full parties before signing", async () => {
