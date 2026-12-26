@@ -963,7 +963,7 @@ export function Create({
                 setQuantity(e.target.value);
                 setReview(false);
               }}
-              placeholder="100"
+              placeholder="e.g. 100"
             />
           </div>
           <div>
@@ -977,10 +977,11 @@ export function Create({
                 setPrice(e.target.value);
                 setReview(false);
               }}
-              placeholder="10.00"
+              placeholder="e.g. 10.00"
             />
           </div>
         </div>
+        <p className="hint">The grey values are examples. Enter your own quantity and price.</p>
         <label htmlFor="expiry">Expiry · local time</label>
         <input
           id="expiry"
@@ -999,8 +1000,7 @@ export function Create({
         <div className="summary-row">
           <span>Total to fund</span>
           <strong>
-            {total !== undefined ? formatAmount(total) : "Not available"}{" "}
-            <small>{ASSET_CODE}</small>
+            {total !== undefined ? <>{formatAmount(total)} <small>{ASSET_CODE}</small></> : "Enter quantity and price"}
           </strong>
         </div>
         <label className="check">
@@ -1679,8 +1679,8 @@ export function Detail({
                             <strong>
                               {/^\d+$/.test(qty)
                                 ? formatAmount(BigInt(qty) * order.unit_price)
-                                : "Not available"}{" "}
-                              <small>{selectedAsset}</small>
+                                : "Enter units"}{" "}
+                              {/^\d+$/.test(qty) && <small>{selectedAsset}</small>}
                             </strong>
                           </div>
                         </>

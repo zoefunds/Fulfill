@@ -477,6 +477,16 @@ describe("delivery timeline", () => {
 });
 
 
+describe("order total", () => {
+  it("explains missing values and calculates a total after entry", () => {
+    render(<MemoryRouter><Create wallet="" connect={() => {}} /></MemoryRouter>);
+    expect(screen.getByText("Enter quantity and price")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Quantity"), {target: {value: "3"}});
+    fireEvent.change(screen.getByLabelText("Price per unit"), {target: {value: "2.50"}});
+    expect(screen.getByText("7.50")).toBeTruthy();
+  });
+});
+
 describe("testnet funds page", () => {
   it("offers trustline signing only after the connected account is active and lacks a trustline", async () => {
     mocks.testnetFunds.mockResolvedValue({active: true, xlm: "10", usdc: null});
