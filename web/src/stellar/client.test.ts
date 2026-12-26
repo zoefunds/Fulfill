@@ -1,0 +1,35 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Networks } from '@stellar/stellar-sdk';
+import { getNetworkDetails } from '@stellar/varial-sdk';
+import { checkPending, pending, server, submit } from './client';
+
+vi.mock('@stellar/varial-sdk', () => ({
+  getNetworkDetails: vi.fn(), requestAccess: vi.fn(), signTransaction: vi.fn(),
+}));
+const store = new Map<string,string>();
+Object.defineProperty(globalThis, 'localStorage', {value: {getItem: (key:string)=>store.get(key) ?? null, setItem:(key:string,value:string)=>store.set(key,value), removeItem:(key:string)=>store.delete(key)}, configurable:true});
+const intent={orderId:'ab'.repeat(32),kind:'accept',deliveryId:'cd'.repeat(32)};
+beforeEach(()=>{store.clear();vi.restoreAllMocks();vi.mocked(getNetworkDetails).mockResolvedValue({network:'TESTNET',networkUrl:'',networkPassphrase:Networks.TESTNET});vi.spyOn(server,'getNetwork').mockResolvedValue({passphrase:Networks.TESTNET,protocolVersion:"30",friendbotUrl:''});});
+
+describe('transaction recovery',()=>{
+  it('does not record a pending transaction when the wallet rejects signing',async()=>{
+    const tx={sign:vi.fn().mockRejectedValue(new Error('User rejected'))};
+    await expect(submit(tx as never,intent)).rejects.toThrow('User rejected');
+    expect(pending()).toBeNull();
+  });
+  it('retains the hash after an uncertain submission and refuses a second write',async()=>{
+    const tx={sign:vi.fn().mockResolvedValue(undefined),signed:{hash:()=>new Uint8Array(32).fill(7)},send:vi.fn().mockRejectedValue(new Error('timeout'))};
+    await expect(submit(tx as never,intent)).rejects.toThrow('may still be pending');
+    expect(pending()?.hash).toBe('07'.repeat(32));
+    await expect(submit(tx as never,intent)).rejects.toThrow('previous transaction');
+    vi.spyOn(server,'getTransaction').mockResolvedValue({status:'NOT_FOUND',latestLedger:1,oldestLedger:1,latestLedgerCloseTime:'0',oldestLedgerCloseTime:'0'} as never);
+    expect((await checkPending())?.status).toBe('NOT_FOUND');
+    expect(pending()).not.toBeNull();
+  });
+  it('refuses a wrong wallet network before signing',async()=>{
+    vi.mocked(getNetworkDetails).mockResolvedValue({network:'PUBLIC',networkUrl:'',networkPassphrase:Networks.PUBLIC});
+    const tx={sign:vi.fn()};
+    await expect(submit(tx as never,intent)).rejects.toThrow('Switch your wallet');
+    expect(tx.sign).not.toHaveBeenCalled();
+  });
+});

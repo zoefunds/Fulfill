@@ -41,7 +41,7 @@ The Soroban contract stores each order and per-order delivery record in persiste
 | Stellar Asset Contract | [Test asset and balance reconciliation](docs/EVIDENCE.md) |
 | RPC simulation, events and ledger time | [Demo evidence](docs/EVIDENCE.md), [frontend client](web/src/stellar/client.ts) |
 
-See [preflight](docs/PREFLIGHT.md), [research](docs/RESEARCH.md), [design audit](docs/DESIGN.md), and [demo notes](docs/DEMO.md). Testnet deployment and asset setup used dedicated local keys; full clean-environment deployment automation remains incomplete. Current gaps include archival/restore testing, complete invariant and frontend coverage, and an end-to-end Varial signing test. Testnet can reset. Do not use mainnet or actual funds.
+See [preflight](docs/PREFLIGHT.md), [research](docs/RESEARCH.md), [design audit](docs/DESIGN.md), and [demo notes](docs/DEMO.md). Testnet deployment and asset setup used dedicated local keys; full clean-environment contract deployment automation remains incomplete. Current gaps include archival/restore testing, complete archival/restore and frontend coverage, and an end-to-end Varial extension signing test. Testnet can reset. Do not use mainnet or actual funds.
 
 ## License and assistance
 

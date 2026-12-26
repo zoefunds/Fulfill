@@ -378,3 +378,48 @@ fn failed_token_transfer_rolls_back_delivery() {
         .set_authorized(&f.supplier, &true);
     assert_eq!(f.accept(1, 2, 70).released, 700);
 }
+
+#[test]
+fn persistent_records_extend_before_expiry_and_still_reject_replay() {
+    use soroban_sdk::testutils::storage::Persistent as _;
+    let f = Fixture::new();
+    f.create(1, 100, 10, 100);
+    f.accept(1, 2, 70);
+    let order_key = Key::Order(f.hash(1));
+    let delivery_key = Key::Delivery(f.hash(1), f.hash(2));
+    let initial = f.env.as_contract(&f.id, || {
+        f.env.storage().persistent().get_ttl(&delivery_key)
+    });
+    assert!(initial >= TTL_EXTEND_TO - 1);
+    f.env.ledger().set_sequence_number(400_100);
+    let client = FulfillClient::new(&f.env, &f.id);
+    client.get_order(&f.hash(1));
+    client.get_delivery(&f.hash(1), &f.hash(2));
+    let (order_ttl, delivery_ttl) = f.env.as_contract(&f.id, || {
+        (
+            f.env.storage().persistent().get_ttl(&order_key),
+            f.env.storage().persistent().get_ttl(&delivery_key),
+        )
+    });
+    assert!(order_ttl >= TTL_EXTEND_TO - 1 && delivery_ttl >= TTL_EXTEND_TO - 1);
+    assert_eq!(f.try_accept(1, 2, 70), Err(Ok(Error::DeliveryExists)));
+}
+
+#[test]
+fn archived_delivery_cannot_be_replayed_without_restoration() {
+    let f = Fixture::new();
+    f.create(1, 100, 10, 100);
+    f.accept(1, 2, 70);
+    f.env.ledger().set_sequence_number(TTL_EXTEND_TO + 1);
+    assert!(f.try_accept(1, 2, 70).is_err());
+}
+
+#[test]
+fn competing_stale_acceptances_cannot_over_release() {
+    let f = Fixture::new();
+    f.create(1, 100, 10, 100);
+    f.accept(1, 2, 70);
+    f.accept(1, 3, 30);
+    assert_eq!(f.try_accept(1, 4, 30), Err(Ok(Error::NotOpen)));
+    assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (1000, 0));
+}
