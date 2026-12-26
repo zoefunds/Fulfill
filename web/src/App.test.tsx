@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   getLatestLedger: vi.fn(),
   getHealth: vi.fn(),
   getEvents: vi.fn(),
+  getDelivery: vi.fn(),
 }));
 vi.mock("./stellar/client", async (importOriginal) => {
   const original = await importOriginal<typeof import("./stellar/client")>();
@@ -51,6 +52,9 @@ beforeEach(() => {
   mocks.getLatestLedger.mockResolvedValue({ sequence: 123, closeTime: "1" });
   mocks.getHealth.mockResolvedValue({ oldestLedger: 1, latestLedger: 123 });
   mocks.getEvents.mockResolvedValue({ events: [] });
+  mocks.getDelivery.mockResolvedValue({
+    result: { unwrap: () => ({ quantity: 7n, amount: 70000000n }) },
+  });
   mocks.client.mockReturnValue({
     token: async () => ({ result: token }),
     get_order: async () => ({
@@ -72,6 +76,7 @@ beforeEach(() => {
     }),
     acceptedEventFilter: () => [],
     parseEvent: vi.fn(),
+    get_delivery: mocks.getDelivery,
   });
 });
 afterEach(() => {
@@ -94,13 +99,13 @@ function fillOrder() {
   });
   fireEvent.click(screen.getByRole("checkbox"));
 }
-function renderOrder() {
+function renderOrder(wallet = "") {
   return render(
     <MemoryRouter initialEntries={[`/orders/${id}`]}>
       <Routes>
         <Route
           path="/orders/:id"
-          element={<Detail wallet="" connect={() => {}} />}
+          element={<Detail wallet={wallet} connect={() => {}} />}
         />
       </Routes>
     </MemoryRouter>,
@@ -137,6 +142,51 @@ describe("order creation review", () => {
       "later than the latest testnet ledger time",
     );
     expect(screen.queryByText("Review before signing")).toBeNull();
+  });
+});
+
+describe("order detail actions", () => {
+  it("looks up a receipt when its form is submitted", async () => {
+    renderOrder();
+    const input = await screen.findByLabelText("Delivery ID");
+    fireEvent.change(input, { target: { value: "ab".repeat(32) } });
+    fireEvent.submit(input.closest("form")!);
+    expect(await screen.findByText("7 units · 7.00 FULUSD")).toBeTruthy();
+    expect(mocks.getDelivery).toHaveBeenCalledTimes(1);
+  });
+  it("reports a clipboard failure instead of claiming success", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+    });
+    try {
+      renderOrder();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Copy order ID" }),
+      );
+      expect(await screen.findByText(/Could not copy/)).toBeTruthy();
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+  it("clears acceptance confirmation when a refreshed ledger reaches expiry", async () => {
+    renderOrder(buyer);
+    const confirmation = (await screen.findByRole(
+      "checkbox",
+    )) as HTMLInputElement;
+    fireEvent.click(confirmation);
+    expect(confirmation.checked).toBe(true);
+    mocks.getLatestLedger.mockResolvedValue({
+      sequence: 124,
+      closeTime: "2000000000",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(
+      await screen.findByRole("button", { name: /sign refund/i }),
+    ).toBeTruthy();
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(
+      false,
+    );
   });
 });
 
