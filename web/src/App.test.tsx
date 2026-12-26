@@ -487,7 +487,8 @@ describe("testnet funds page", () => {
     mocks.testnetFunds.mockResolvedValue({active: true, xlm: "10", usdc: "0.0000000"});
     fireEvent.click(trust);
     await waitFor(() => expect(mocks.addUsdcTrustline).toHaveBeenCalledWith(buyer));
-    await waitFor(() => expect(trust.disabled).toBe(true));
+    await screen.findByText("USDC trustline already active. No signature is needed.");
+    expect(screen.queryByRole("button", { name: "Sign USDC trustline" })).toBeNull();
     expect(screen.getByRole("status").textContent).toContain("USDC trustline submitted");
   });
   it("does not offer trustline signing for an unfunded account", async () => {

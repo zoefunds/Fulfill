@@ -1374,3 +1374,21 @@ code {
 }
 
 .faucet-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.section .faucet-feedback {
+  margin: 22px 0 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #e7efff;
+  color: #172749;
+  overflow-wrap: anywhere;
+}
+.section .faucet-feedback-error { background: #fff0ee; color: #87271e; }
+.faucet-cards .trustline-ready {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  color: #185434;
+  font-weight: 600;
+}

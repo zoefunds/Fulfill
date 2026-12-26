@@ -619,6 +619,8 @@ export function Faucet({ wallet, connect }: { wallet: string; connect: () => voi
     <span className="eyebrow">TESTNET SETUP</span>
     <h1>Get ready to <em>try Fulfill.</em></h1>
     <p className="muted">Use a dedicated Stellar testnet wallet. Testnet XLM and USDC have no real-world value.</p>
+    {failure && <p className="faucet-feedback faucet-feedback-error" role="alert">{failure}</p>}
+    {message && <p className="faucet-feedback" role="status">{message}</p>}
     <div className="detail-cards faucet-cards">
       <section className="panel small-panel">
         <h2>1. Connect your wallet</h2>
@@ -636,7 +638,11 @@ export function Faucet({ wallet, connect }: { wallet: string; connect: () => voi
         <h2>3. Add the USDC trustline</h2>
         <p>A Stellar trustline lets this account hold Circle testnet USDC. Your wallet will show the transaction for approval, and it requires XLM for the reserve and network fee.</p>
         <p>Issuer: <code>{ISSUER}</code></p>
-        <button className="button dark" disabled={!wallet || busy || !state?.active || state.usdc !== null || !!pending()} onClick={() => void act("trust")}>Sign USDC trustline <ArrowRight size={16} /></button>
+        {state?.usdc !== null && state?.usdc !== undefined ? (
+          <p className="trustline-ready"><Check size={18} aria-hidden="true" /> USDC trustline already active. No signature is needed.</p>
+        ) : (
+          <button className="button dark" disabled={!wallet || busy || !state?.active || !!pending()} onClick={() => void act("trust")}>Sign USDC trustline <ArrowRight size={16} /></button>
+        )}
       </section>
       <section className="panel small-panel">
         <h2>4. Request testnet USDC</h2>
@@ -645,8 +651,6 @@ export function Faucet({ wallet, connect }: { wallet: string; connect: () => voi
         <p>After funds arrive, return here and refresh. Both buyer and supplier need the USDC trustline; the buyer needs enough USDC to fund the order.</p>
       </section>
     </div>
-    {failure && <p className="error" role="alert">{failure}</p>}
-    {message && <p className="notice" role="status">{message}</p>}
     <p><Link reloadDocument className="button soft" to="/orders/new">Create an order <ArrowRight size={16} /></Link></p>
   </main>;
 }
