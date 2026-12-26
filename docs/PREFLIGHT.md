@@ -1,12 +1,12 @@
 # Preflight — 2026-12-26 UTC
 
-Status: **in progress; implementation not started**. The initial registry failure has a working package-index/cache path; CLI installation and remaining dependency checks are in progress. Testnet only; no accounts created or funds moved.
+Current status: the initial dependency blocker was resolved, implementation and a testnet demonstration followed, and the current deployment and open verification gaps are recorded in [EVIDENCE.md](EVIDENCE.md) and [SECURITY.md](SECURITY.md). The entries below preserve the preflight chronology; statements that work was pending describe the time of those entries, not the current release status.
 
 ## Ledger and budget
 
 - Workspace initially empty; not a Git repository. No repository AGENTS.md found. BUILD.md read from `/Users/macbook/Downloads/BUILD.md`.
 - Preflight started 2026-12-26 14:52 UTC. The supplied estimate is 45 working hours; actual available working hours and entrant eligibility are unconfirmed. Third-party [Lumen Loop event listing](https://lumenloop.com/events/stellar-hacks-full-orbit) says 2026-12-29 20:00 UTC, about 77 hours after preflight; official [DoraHacks page](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) was inaccessible to the research tool. Entrant must confirm the official countdown and eligibility.
-- Gate: CLI installation and remaining technical and competitor checks are pending. The separate crates.io API hostname remains unresolvable, but package downloads and an offline SDK compile have succeeded. Product, contract tests, deployment, demo and evidence remain undone.
+- Initial gate: CLI installation and remaining technical and competitor checks were pending. The separate crates.io API hostname was unresolvable, but package downloads and an offline SDK compile had succeeded. At that point product implementation, contract tests, deployment and the demo had not yet been completed.
 
 ## Commands and observations
 
@@ -17,11 +17,11 @@ Status: **in progress; implementation not started**. The initial registry failur
 - JSON-RPC `getNetwork` POST to `https://soroban-testnet.stellar.org` returned passphrase `Test SDF Network ; September 2015` and protocolVersion 30; no transaction submitted. GET returned HTTP 405, which is not an RPC health test.
 - [Stellar software versions](https://developers.stellar.org/docs/networks/software-versions) lists testnet protocol 30, Rust SDK 30.0.0, CLI 30.0.1 and JS SDK 17.3.0 for its testnet release; its protocol 30 mainnet table lists JS 17.4.0. Actual package installation and compatibility have not been tested.
 
-## Unresolved technical gate
+## Initial technical gate
 
 The official [storage guidance](https://developers.stellar.org/docs/build/guides/storage/choosing-the-right-storage) describes distinct persistent archival behavior. Replay records, order records, contract instance/code and token storage need an explicit tested restoration and TTL plan; do not treat absent/archived records as unused IDs. Constructor, token transfer auth, exact ledger-time units, wallet, asset ID, event syntax and JS signatures remain to be verified against installed SDK and official examples. No asset availability, wallet integration, SDK compilation or licenses have been validated. No implication of security approval.
 
-## Proposed recovery
+## Initial proposed recovery
 
 Restore DNS/network access to crates.io and the Cargo registry, or supply a verified local Cargo registry/cache and compatible Stellar CLI 30.0.1. Re-run the failed command, install/verify the CLI and pinned dependencies, and complete remaining technical preflight before implementation. Do not use mainnet or real funds. The preflight's competitor coverage is incomplete; see RESEARCH.md.
 
@@ -46,4 +46,4 @@ Implementation started after the above tool checks. `cargo check -p fulfill-cont
 
 ## Replay fallback — 2026-12-26
 
-Delivery records use persistent storage and can archive while an order remains open, so passive TTL renewal cannot guarantee that every replay key remains live for the entire acceptance window. Following BUILD.md's prescribed fallback, each order now stores a monotonically increasing `next_sequence`; an acceptance must supply exactly that number and increments it atomically. Clients retain the same sequence and delivery ID for an uncertain intent, and must refresh before creating a later intent. A repeated old sequence is rejected; reusing a delivery ID with a current sequence still checks the persistent delivery key and is rejected if previously used. An archived persistent entry must be restored before execution or the host rejects the transaction. This fallback does not claim automatic restoration has been verified on the public network, and an unavailable archive/restore path can block progress. A test host advancing beyond TTL still returned `DeliveryExists`; this is not an on-network archival/restore test. The contract interface changed; earlier deployment/evidence remains historical until the updated testnet demonstration is complete.
+Delivery records use persistent storage and can archive while an order remains open, so passive TTL renewal cannot guarantee that every replay key remains live for the entire acceptance window. Following BUILD.md's prescribed fallback, each order now stores a monotonically increasing `next_sequence`; an acceptance must supply exactly that number and increments it atomically. Clients retain the same sequence and delivery ID for an uncertain intent, and must refresh before creating a later intent. A repeated old sequence is rejected; reusing a delivery ID with a current sequence still checks the persistent delivery key and is rejected if previously used. An archived persistent entry must be restored before execution or the host rejects the transaction. This fallback does not claim automatic restoration has been verified on the public network, and an unavailable archive/restore path can block progress. A test host advancing beyond TTL still returned `DeliveryExists`; this is not an on-network archival/restore test. The updated interface was subsequently deployed and demonstrated; see [EVIDENCE.md](EVIDENCE.md). Earlier deployment evidence remains historical.
