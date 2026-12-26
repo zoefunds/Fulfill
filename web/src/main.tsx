@@ -952,7 +952,10 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
     setLoading(true);
     try {
       await networkCheck();
-      const result = await client().get_order({ id: hexToBytes(id) });
+      const reader = client();
+      if ((await reader.token()).result !== TOKEN)
+        throw Error("Configured asset does not match the deployed contract.");
+      const result = await reader.get_order({ id: hexToBytes(id) });
       const fresh = result.result.unwrap();
       const time = new Date().toLocaleString();
       setOrder(fresh);
@@ -1238,7 +1241,9 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                       {(
                         order.quantity_total - order.quantity_accepted
                       ).toString()}{" "}
-                      units remaining
+                      {order.status.tag === "Refunded"
+                        ? "units not accepted"
+                        : "units remaining"}
                     </span>
                   </div>
                 </div>
@@ -1350,13 +1355,23 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                   <span className="eyebrow">
                     <span>03</span> BUYER ACTION
                   </span>
-                  <h3>{expired ? "Refund remainder" : "Accept a delivery"}</h3>
+                  <h3>
+                    {order.status.tag === "Completed"
+                      ? "Order completed"
+                      : order.status.tag === "Refunded"
+                        ? "Order refunded"
+                        : expired
+                          ? "Refund remainder"
+                          : "Accept a delivery"}
+                  </h3>
                   <p className="muted">
-                    {expired
-                      ? "After expiry, the buyer can sign to return the unspent amount. This does not happen automatically."
-                      : "Each acceptance is irreversible and pays the supplier immediately."}
+                    {order.status.tag !== "Open"
+                      ? "This order is in a terminal state and cannot be changed."
+                      : expired
+                        ? "After expiry, the buyer can sign to return the unspent amount. This does not happen automatically."
+                        : "Each acceptance is irreversible and pays the supplier immediately."}
                   </p>
-                  {!wallet ? (
+                  {order.status.tag !== "Open" ? null : !wallet ? (
                     <button className="button dark wide" onClick={connect}>
                       Connect wallet <ArrowRight size={16} />
                     </button>
@@ -1365,8 +1380,6 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                       Connected as {short(wallet)}. Only the buyer may sign
                       actions.
                     </p>
-                  ) : order.status.tag !== "Open" ? (
-                    <p className="hint">This order is in a terminal state.</p>
                   ) : (
                     <>
                       {!expired && (
