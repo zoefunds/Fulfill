@@ -24,10 +24,13 @@ Open the local URL printed by Vite. The frontend defaults to the public testnet 
 ```sh
 npm run build --prefix web
 npm run test --prefix web
+npm run test:live --prefix web
 cargo test -p fulfill-contract --locked
 stellar contract build --package fulfill-contract --locked
 node web/scripts/verify.mjs
 ```
+
+`test:live` is an optional, read-only jsdom integration check against the recorded testnet order and requires network access. It does not exercise a real browser or wallet. It uses the default contract configuration; a testnet reset or different `web/.env.local` can make the recorded order unavailable. The normal `test` command skips this network-dependent check.
 
 To deploy a new instance after preparing a dedicated funded testnet CLI identity and an issued testnet SAC:
 
