@@ -202,6 +202,27 @@ describe("transaction recovery", () => {
     });
     expect(pending()).toBeNull();
   });
+  it("recovers a failed transaction from a matching Horizon record", async () => {
+    const hash = "05".repeat(32);
+    store.set("fulfill.pending.v1", JSON.stringify({ ...intent, hash }));
+    vi.spyOn(server, "getTransaction").mockResolvedValue({
+      status: "NOT_FOUND",
+    } as never);
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ network_passphrase: Networks.TESTNET }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ hash, successful: false }),
+      } as Response);
+    expect(await checkPending()).toMatchObject({
+      status: "FAILED",
+      source: "Stellar Horizon",
+    });
+    expect(pending()).toBeNull();
+  });
   it("keeps an unknown hash when Horizon is on the wrong network or returns a different hash", async () => {
     const hash = "03".repeat(32);
     store.set("fulfill.pending.v1", JSON.stringify({ ...intent, hash }));
