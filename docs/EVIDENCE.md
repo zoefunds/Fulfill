@@ -61,4 +61,6 @@ A subsequent temporary Vitest integration exercised the actual frontend `submit`
 
 The order review now displays full buyer and supplier addresses. A skip-to-content link, loading status announcement and unit-count progress description were added; the frontend build and 13 tests passed. These markup changes have not been verified with a screen reader or a fresh browser session, so they are not a complete accessibility audit.
 
+A later order-page update made receipt lookup submit on Enter, added copy success/failure feedback, and limited URL-supplied transaction links to 64 hexadecimal characters. The frontend build and 13 tests passed; these particular interactions have not yet been exercised in a fresh browser session.
+
 Fresh clone of `4b6831c` passed `npm ci --prefix web` (zero reported npm audit vulnerabilities at install), `npm run build --prefix web`, `npm run test --prefix web` (10 passed), `node web/scripts/third-party-notices.mjs` with no diff to the committed notice, and `cargo test -p fulfill-contract --locked` (14 passed). This clone reused a previously populated Cargo target directory; the independent target-directory build at `8f22031` is recorded above. The frontend bundle-size warning remains. These checks do not replace the outstanding browser and network tests.

@@ -982,9 +982,11 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
   const [delivery, setDelivery] = useState(() => randomId());
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [hash, setHash] = useState(
-    new URLSearchParams(location.search).get("tx") || "",
-  );
+  const [hash, setHash] = useState(() => {
+    const candidate = new URLSearchParams(location.search).get("tx") || "";
+    return /^[0-9a-f]{64}$/i.test(candidate) ? candidate : "";
+  });
+  const [copyMessage, setCopyMessage] = useState("");
   const [deliveryRecord, setDeliveryRecord] = useState("");
   const [receiptId, setReceiptId] = useState("");
   const [events, setEvents] = useState<
@@ -1174,6 +1176,16 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
       setDeliveryRecord(err(e));
     }
   }
+  async function copyOrderId() {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopyMessage("Order ID copied.");
+    } catch {
+      setCopyMessage(
+        "Could not copy. Select the order ID to copy it manually.",
+      );
+    }
+  }
   const remaining = order
     ? order.deposited - order.released - order.refunded
     : 0n;
@@ -1228,7 +1240,7 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                 </p>
               </div>
               <span className="status">
-                ●{" "}
+                <span className="status-dot" aria-hidden="true" />{" "}
                 {order.status.tag === "Open" && expired
                   ? "Expired · refundable"
                   : order.status.tag}
@@ -1342,10 +1354,13 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                         <button
                           className="icon-button"
                           aria-label="Copy order ID"
-                          onClick={() => void navigator.clipboard.writeText(id)}
+                          onClick={() => void copyOrderId()}
                         >
                           <Copy size={15} />
                         </button>
+                        <span className="hint" role="status">
+                          {copyMessage}
+                        </span>
                       </dd>
                     </div>
                   </dl>
@@ -1389,17 +1404,23 @@ function Detail({ wallet, connect }: { wallet: string; connect: () => void }) {
                     Enter a delivery ID to verify its quantity and amount
                     against contract state.
                   </p>
-                  <div className="inline-input">
+                  <form
+                    className="inline-input"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void checkDelivery();
+                    }}
+                  >
                     <input
                       aria-label="Delivery ID"
                       value={receiptId}
                       onChange={(e) => setReceiptId(e.target.value)}
                       placeholder="Enter delivery ID"
                     />
-                    <button onClick={checkDelivery} aria-label="Find delivery">
+                    <button type="submit" aria-label="Find delivery">
                       <ArrowRight size={19} />
                     </button>
-                  </div>
+                  </form>
                   {deliveryRecord && <p role="status">{deliveryRecord}</p>}
                 </div>
               </div>
