@@ -7,23 +7,27 @@ import { prepareCase } from './case-input.mjs';
 import { checkCaseDeployment } from './case-deployment.mjs';
 import { signerClient } from './devnet-signer.mjs';
 
+let submissionStarted = false;
 try {
   let input = '';
   for await (const chunk of process.stdin) { input += chunk; if (input.length > 20000) throw Error('Input too large'); }
-  const {expected, links, allowedHosts, deploymentHash, caseAddress} = JSON.parse(input);
+  const {expected, supplierLinks, buyerLinks, allowedHosts, deploymentHash, caseAddress} = JSON.parse(input);
   if (!/^0x[a-f0-9]{64}$/.test(deploymentHash ?? '') || !/^0x[a-fA-F0-9]{40}$/.test(caseAddress ?? '')) throw Error('Invalid deployment identifiers');
   const [chain, stellar, source] = await Promise.all([genlayerChainId(), stellarSnapshot(expected), readFile(new URL('./delivery_evidence.py', import.meta.url), 'utf8')]);
   if (chain !== 61997 || studioDevnet.id !== 61997 || createHash('sha256').update(source).digest('hex') !== PINNED_CODE_SHA256) throw Error('Unexpected network or contract source');
-  const args = prepareCase(expected, links, allowedHosts, stellar);
+  const args = prepareCase(expected, supplierLinks, buyerLinks, allowedHosts, stellar);
   const client = await signerClient();
   const deployment = await client.getTransaction({hash: deploymentHash});
   checkCaseDeployment({deployment, decoded: decodeTransaction(deployment), deploymentHash, caseAddress, args, pinnedCodeSha256: PINNED_CODE_SHA256});
   const state = await client.readContract({address: caseAddress, functionName: 'get_assessment', args: [], stateStatus: 'finalized'});
   if (state !== '') throw Error('Case has already been assessed');
   const estimate = await client.estimateTransactionFees({leaderTimeunitsAllocation: 300n, validatorTimeunitsAllocation: 300n});
+  submissionStarted = true;
   const hash = await client.writeContract({address: caseAddress, functionName: 'assess', args: [], fees: {distribution: estimate.distribution, feeValue: estimate.feeValue}});
   console.log(JSON.stringify({network: 'studio-dev', assessmentHash: hash, note: 'Submitted, not necessarily finalized. No Stellar transaction was sent.'}));
 } catch {
-  console.error('Assessment submission failed. Check the case, transaction status, network and key permissions before retrying; a transaction may have been submitted.');
+  console.error(submissionStarted
+    ? 'Assessment submission could not be confirmed. Check case history before retrying; a transaction may have been submitted.'
+    : 'Assessment was not submitted: the case, transaction status, network or key checks did not pass.');
   process.exitCode = 1;
 }

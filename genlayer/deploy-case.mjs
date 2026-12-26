@@ -9,10 +9,10 @@ import { signerClient } from './devnet-signer.mjs';
 try {
   let input = '';
   for await (const chunk of process.stdin) { input += chunk; if (input.length > 20000) throw Error('Input too large'); }
-  const {expected, links, allowedHosts} = JSON.parse(input);
+  const {expected, supplierLinks, buyerLinks, allowedHosts} = JSON.parse(input);
   const [chain, stellar, source] = await Promise.all([genlayerChainId(), stellarSnapshot(expected), readFile(new URL('./delivery_evidence.py', import.meta.url), 'utf8')]);
   if (chain !== 61997 || studioDevnet.id !== 61997 || createHash('sha256').update(source).digest('hex') !== PINNED_CODE_SHA256) throw Error('Unexpected network or contract source');
-  const args = prepareCase(expected, links, allowedHosts, stellar);
+  const args = prepareCase(expected, supplierLinks, buyerLinks, allowedHosts, stellar);
   const client = await signerClient();
   const estimate = await client.estimateTransactionFees({leaderTimeunitsAllocation: 300n, validatorTimeunitsAllocation: 300n});
   const hash = await client.deployContract({code: source, args, fees: {distribution: estimate.distribution, feeValue: estimate.feeValue}});

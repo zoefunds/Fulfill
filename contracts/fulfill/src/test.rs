@@ -525,7 +525,7 @@ impl Fixture {
         let id = self.hash(n);
         let quantity = 100u64;
         let price = 10i128;
-        let expiry = 100u64;
+        let expiry = 1000u64;
         FulfillClient::new(&self.env, &self.id)
             .mock_auths(&[MockAuth {
                 address: &self.buyer,
@@ -540,6 +540,7 @@ impl Fixture {
                         price,
                         expiry,
                         oracle,
+                        MIN_REVIEW_SECONDS,
                     )
                         .into_val(&self.env),
                     sub_invokes: &[MockAuthInvoke {
@@ -558,7 +559,29 @@ impl Fixture {
                 &price,
                 &expiry,
                 oracle,
+                &MIN_REVIEW_SECONDS,
             )
+    }
+    fn open_claim(&self, n: u8, delivery: u8, sequence: u64, quantity: u64) -> Claim {
+        let id = self.hash(n);
+        let delivery = self.hash(delivery);
+        let evidence = soroban_sdk::String::from_str(
+            &self.env,
+            r#"{"version":1,"links":["https://example.org/"]}"#,
+        );
+        let deadline = self.env.ledger().timestamp() + MIN_REVIEW_SECONDS;
+        FulfillClient::new(&self.env, &self.id)
+            .mock_auths(&[MockAuth {
+                address: &self.supplier,
+                invoke: &MockAuthInvoke {
+                    contract: &self.id,
+                    fn_name: "open_claim",
+                    args: (&id, &delivery, sequence, quantity, &evidence, deadline)
+                        .into_val(&self.env),
+                    sub_invokes: &[],
+                },
+            }])
+            .open_claim(&id, &delivery, &sequence, &quantity, &evidence, &deadline)
     }
     fn try_oracle(
         &self,
@@ -595,6 +618,13 @@ fn oracle_opt_in_preserves_accounting_and_prevents_verdict_replay() {
     f.create_with_oracle(2, &oracle);
     let client = FulfillClient::new(&f.env, &f.id);
     assert_eq!(client.get_oracle(&f.hash(1)), Some(oracle.clone()));
+    f.open_claim(1, 3, 0, 70);
+    f.open_claim(2, 5, 0, 10);
+    assert_eq!(
+        f.try_oracle(&oracle, 1, 3, 0, 70, 4),
+        Err(Ok(Error::ReviewOpen))
+    );
+    f.env.ledger().set_timestamp(70);
     let order = f.try_oracle(&oracle, 1, 3, 0, 70, 4).unwrap().unwrap();
     assert_eq!((order.quantity_accepted, order.released), (70, 700));
     assert_eq!(
@@ -603,7 +633,7 @@ fn oracle_opt_in_preserves_accounting_and_prevents_verdict_replay() {
             order_id: f.hash(1),
             delivery_id: f.hash(3),
             sequence: 0,
-            quantity: 70,
+            quantity: 70
         })
     );
     assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (700, 1300));
@@ -611,17 +641,15 @@ fn oracle_opt_in_preserves_accounting_and_prevents_verdict_replay() {
         f.try_oracle(&oracle, 2, 5, 0, 10, 4),
         Err(Ok(Error::VerdictUsed))
     );
+    f.open_claim(1, 7, 1, 30);
+    f.env.ledger().set_timestamp(130);
     assert_eq!(
-        f.try_oracle(&oracle, 1, 3, 1, 10, 6),
-        Err(Ok(Error::DeliveryExists))
-    );
-    assert_eq!(
-        f.try_oracle(&oracle, 1, 7, 0, 10, 6),
-        Err(Ok(Error::InvalidSequence))
+        f.try_oracle(&oracle, 1, 7, 0, 30, 6),
+        Err(Ok(Error::ClaimMismatch))
     );
     assert_eq!(
         f.try_oracle(&oracle, 1, 7, 1, 31, 6),
-        Err(Ok(Error::ExcessQuantity))
+        Err(Ok(Error::ClaimMismatch))
     );
     let complete = f.try_oracle(&oracle, 1, 7, 1, 30, 6).unwrap().unwrap();
     assert_eq!(
@@ -657,8 +685,11 @@ fn oracle_cannot_settle_after_expiry_and_buyer_can_refund() {
     let f = Fixture::new();
     let oracle = Address::generate(&f.env);
     f.create_with_oracle(1, &oracle);
+    f.open_claim(1, 2, 0, 70);
+    f.env.ledger().set_timestamp(70);
     f.try_oracle(&oracle, 1, 2, 0, 70, 3).unwrap().unwrap();
-    f.env.ledger().set_timestamp(100);
+    f.open_claim(1, 4, 1, 30);
+    f.env.ledger().set_timestamp(1000);
     assert_eq!(
         f.try_oracle(&oracle, 1, 4, 1, 30, 5),
         Err(Ok(Error::Expired))
@@ -675,6 +706,8 @@ fn oracle_transfer_failure_rolls_back_verdict_and_order() {
     let f = Fixture::new();
     let oracle = Address::generate(&f.env);
     f.create_with_oracle(1, &oracle);
+    f.open_claim(1, 2, 0, 70);
+    f.env.ledger().set_timestamp(70);
     token::StellarAssetClient::new(&f.env, &f.token)
         .mock_auths(&[MockAuth {
             address: &f.admin,
@@ -719,9 +752,337 @@ fn oracle_order_creation_requires_buyer_authorization() {
     let client = FulfillClient::new(&f.env, &f.id);
     assert!(client
         .mock_auths(&[])
-        .try_create_order_with_oracle(&f.hash(1), &f.buyer, &f.supplier, &100, &10, &100, &oracle,)
+        .try_create_order_with_oracle(
+            &f.hash(1),
+            &f.buyer,
+            &f.supplier,
+            &100,
+            &10,
+            &100,
+            &oracle,
+            &MIN_REVIEW_SECONDS,
+        )
         .is_err());
     assert!(client.try_get_order(&f.hash(1)).is_err());
     assert_eq!(client.get_oracle(&f.hash(1)), None);
     assert_eq!((f.bal(&f.buyer), f.bal(&f.id)), (5000, 0));
+}
+
+#[test]
+fn claim_requires_supplier_and_counterevidence_requires_buyer() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    f.create_with_oracle(1, &oracle);
+    let client = FulfillClient::new(&f.env, &f.id);
+    let id = f.hash(1);
+    let delivery = f.hash(2);
+    let supplier_evidence =
+        soroban_sdk::String::from_str(&f.env, r#"{"version":1,"links":["https://example.org/"]}"#);
+    let buyer_evidence =
+        soroban_sdk::String::from_str(&f.env, r#"{"version":1,"links":["https://example.net/"]}"#);
+    assert!(client
+        .mock_auths(&[])
+        .try_open_claim(&id, &delivery, &0, &20, &supplier_evidence, &70)
+        .is_err());
+    let claim = client
+        .mock_auths(&[MockAuth {
+            address: &f.supplier,
+            invoke: &MockAuthInvoke {
+                contract: &f.id,
+                fn_name: "open_claim",
+                args: (&id, &delivery, 0u64, 20u64, &supplier_evidence, 70u64).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        }])
+        .open_claim(&id, &delivery, &0, &20, &supplier_evidence, &70);
+    assert_eq!(claim.supplier_manifest, supplier_evidence);
+    assert_eq!(
+        claim.supplier_evidence,
+        BytesN::<32>::from(f.env.crypto().sha256(&supplier_evidence.to_bytes()))
+    );
+    assert_eq!(claim.buyer_evidence, None);
+    assert!(client
+        .mock_auths(&[])
+        .try_submit_counter_evidence(&id, &delivery, &buyer_evidence)
+        .is_err());
+    let signed = MockAuth {
+        address: &f.buyer,
+        invoke: &MockAuthInvoke {
+            contract: &f.id,
+            fn_name: "submit_counter_evidence",
+            args: (&id, &delivery, &buyer_evidence).into_val(&f.env),
+            sub_invokes: &[],
+        },
+    };
+    let updated = client
+        .mock_auths(&[signed.clone()])
+        .submit_counter_evidence(&id, &delivery, &buyer_evidence);
+    assert_eq!(updated.buyer_manifest, Some(buyer_evidence.clone()));
+    assert_eq!(
+        updated.buyer_evidence,
+        Some(f.env.crypto().sha256(&buyer_evidence.to_bytes()).into())
+    );
+    assert_eq!(client.get_claim(&id, &delivery).unwrap(), updated);
+    f.env.ledger().set_timestamp(70);
+    assert_eq!(
+        client
+            .mock_auths(&[signed])
+            .try_submit_counter_evidence(&id, &delivery, &buyer_evidence),
+        Err(Ok(Error::ReviewClosed))
+    );
+    assert_eq!(client.get_order(&id).released, 0);
+}
+
+#[test]
+fn claim_cannot_use_invalid_deadlines_or_be_replaced() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    f.create_with_oracle(1, &oracle);
+    let client = FulfillClient::new(&f.env, &f.id);
+    let id = f.hash(1);
+    let delivery = f.hash(2);
+    let evidence =
+        soroban_sdk::String::from_str(&f.env, r#"{"version":1,"links":["https://example.org/"]}"#);
+    for deadline in [69u64, 1000u64] {
+        let auth = MockAuth {
+            address: &f.supplier,
+            invoke: &MockAuthInvoke {
+                contract: &f.id,
+                fn_name: "open_claim",
+                args: (&id, &delivery, 0u64, 20u64, &evidence, deadline).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        };
+        assert_eq!(
+            client
+                .mock_auths(&[auth])
+                .try_open_claim(&id, &delivery, &0, &20, &evidence, &deadline),
+            Err(Ok(Error::InvalidInput))
+        );
+    }
+    f.open_claim(1, 2, 0, 20);
+    let auth = MockAuth {
+        address: &f.supplier,
+        invoke: &MockAuthInvoke {
+            contract: &f.id,
+            fn_name: "open_claim",
+            args: (&id, &delivery, 0u64, 20u64, &evidence, 70u64).into_val(&f.env),
+            sub_invokes: &[],
+        },
+    };
+    assert_eq!(
+        client
+            .mock_auths(&[auth])
+            .try_open_claim(&id, &delivery, &0, &20, &evidence, &70),
+        Err(Ok(Error::ClaimExists))
+    );
+}
+
+#[test]
+fn buyer_acceptance_supersedes_an_open_claim() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    f.create_with_oracle(1, &oracle);
+    f.open_claim(1, 2, 0, 20);
+    f.accept(1, 3, 10);
+    let client = FulfillClient::new(&f.env, &f.id);
+    let id = f.hash(1);
+    let delivery = f.hash(2);
+    let evidence =
+        soroban_sdk::String::from_str(&f.env, r#"{"version":1,"links":["https://example.net/"]}"#);
+    let auth = MockAuth {
+        address: &f.buyer,
+        invoke: &MockAuthInvoke {
+            contract: &f.id,
+            fn_name: "submit_counter_evidence",
+            args: (&id, &delivery, &evidence).into_val(&f.env),
+            sub_invokes: &[],
+        },
+    };
+    assert_eq!(
+        client
+            .mock_auths(&[auth])
+            .try_submit_counter_evidence(&id, &delivery, &evidence),
+        Err(Ok(Error::InvalidSequence))
+    );
+    f.env.ledger().set_timestamp(70);
+    assert_eq!(
+        f.try_oracle(&oracle, 1, 2, 0, 20, 5),
+        Err(Ok(Error::InvalidSequence))
+    );
+    assert_eq!(client.get_order(&id).released, 100);
+}
+
+#[test]
+fn buyer_sets_a_minimum_review_window_in_order_terms() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    let client = FulfillClient::new(&f.env, &f.id);
+    let id = f.hash(1);
+    let quantity = 100u64;
+    let price = 10i128;
+    let expiry = 1000u64;
+    let review = 120u64;
+    let auth = MockAuth {
+        address: &f.buyer,
+        invoke: &MockAuthInvoke {
+            contract: &f.id,
+            fn_name: "create_order_with_oracle",
+            args: (
+                &id,
+                &f.buyer,
+                &f.supplier,
+                quantity,
+                price,
+                expiry,
+                &oracle,
+                review,
+            )
+                .into_val(&f.env),
+            sub_invokes: &[MockAuthInvoke {
+                contract: &f.token,
+                fn_name: "transfer",
+                args: (&f.buyer, &f.id, 1000i128).into_val(&f.env),
+                sub_invokes: &[],
+            }],
+        },
+    };
+    client.mock_auths(&[auth]).create_order_with_oracle(
+        &id,
+        &f.buyer,
+        &f.supplier,
+        &quantity,
+        &price,
+        &expiry,
+        &oracle,
+        &review,
+    );
+    assert_eq!(
+        client.get_oracle_policy(&id),
+        Some(OraclePolicy {
+            oracle,
+            min_review_seconds: 120
+        })
+    );
+    let delivery = f.hash(2);
+    let evidence =
+        soroban_sdk::String::from_str(&f.env, r#"{"version":1,"links":["https://example.org/"]}"#);
+    let too_early = 129u64;
+    let auth = MockAuth {
+        address: &f.supplier,
+        invoke: &MockAuthInvoke {
+            contract: &f.id,
+            fn_name: "open_claim",
+            args: (&id, &delivery, 0u64, 20u64, &evidence, too_early).into_val(&f.env),
+            sub_invokes: &[],
+        },
+    };
+    assert_eq!(
+        client
+            .mock_auths(&[auth])
+            .try_open_claim(&id, &delivery, &0, &20, &evidence, &too_early),
+        Err(Ok(Error::InvalidInput))
+    );
+}
+
+#[test]
+fn invalid_oracle_review_policy_does_not_fund_order() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    let client = FulfillClient::new(&f.env, &f.id);
+    for (review, expiry) in [(59u64, 1000u64), (60u64, 70u64)] {
+        assert_eq!(
+            client.mock_auths(&[]).try_create_order_with_oracle(
+                &f.hash(1),
+                &f.buyer,
+                &f.supplier,
+                &100,
+                &10,
+                &expiry,
+                &oracle,
+                &review
+            ),
+            Err(Ok(Error::InvalidInput))
+        );
+    }
+    assert!(client.try_get_order(&f.hash(1)).is_err());
+    assert_eq!((f.bal(&f.buyer), f.bal(&f.id)), (5000, 0));
+}
+
+#[test]
+fn claim_rejects_empty_and_oversized_public_manifests() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    f.create_with_oracle(1, &oracle);
+    let client = FulfillClient::new(&f.env, &f.id);
+    let id = f.hash(1);
+    let delivery = f.hash(2);
+    let oversized = [b'x'; 4097];
+    for text in ["", core::str::from_utf8(&oversized).unwrap()] {
+        let manifest = soroban_sdk::String::from_str(&f.env, text);
+        let auth = MockAuth {
+            address: &f.supplier,
+            invoke: &MockAuthInvoke {
+                contract: &f.id,
+                fn_name: "open_claim",
+                args: (&id, &delivery, 0u64, 20u64, &manifest, 70u64).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        };
+        assert_eq!(
+            client
+                .mock_auths(&[auth])
+                .try_open_claim(&id, &delivery, &0, &20, &manifest, &70),
+            Err(Ok(Error::InvalidInput))
+        );
+        assert_eq!(client.get_claim(&id, &delivery), None);
+    }
+}
+
+#[test]
+fn invalid_counter_manifest_does_not_replace_previous_evidence() {
+    let f = Fixture::new();
+    let oracle = Address::generate(&f.env);
+    f.create_with_oracle(1, &oracle);
+    f.open_claim(1, 2, 0, 20);
+    let client = FulfillClient::new(&f.env, &f.id);
+    let id = f.hash(1);
+    let delivery = f.hash(2);
+    let existing =
+        soroban_sdk::String::from_str(&f.env, r#"{"version":1,"links":["https://example.net/"]}"#);
+    let signed = MockAuth {
+        address: &f.buyer,
+        invoke: &MockAuthInvoke {
+            contract: &f.id,
+            fn_name: "submit_counter_evidence",
+            args: (&id, &delivery, &existing).into_val(&f.env),
+            sub_invokes: &[],
+        },
+    };
+    client
+        .mock_auths(&[signed])
+        .submit_counter_evidence(&id, &delivery, &existing);
+    let oversized = [b'x'; 4097];
+    for text in ["", core::str::from_utf8(&oversized).unwrap()] {
+        let manifest = soroban_sdk::String::from_str(&f.env, text);
+        let auth = MockAuth {
+            address: &f.buyer,
+            invoke: &MockAuthInvoke {
+                contract: &f.id,
+                fn_name: "submit_counter_evidence",
+                args: (&id, &delivery, &manifest).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        };
+        assert_eq!(
+            client
+                .mock_auths(&[auth])
+                .try_submit_counter_evidence(&id, &delivery, &manifest),
+            Err(Ok(Error::InvalidInput))
+        );
+        assert_eq!(
+            client.get_claim(&id, &delivery).unwrap().buyer_manifest,
+            Some(existing.clone())
+        );
+    }
 }

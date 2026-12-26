@@ -95,6 +95,22 @@ class DeliveryEvidenceTests(unittest.TestCase):
         case.assess()
         self.assertEqual(seen, [[png], [png]])
 
+    def test_prompt_contains_both_parties_and_all_evidence(self):
+        prompts = []
+        def assess(prompt, **kwargs):
+            prompts.append(prompt)
+            return {"verdict": "INDETERMINATE"}
+        gl.nondet.exec_prompt = assess
+        reference = json.dumps({"order": "test-order", "binding": "test-binding", "supplier": [0], "buyer": [1]})
+        case = contract.DeliveryEvidence(reference, "delivery", 2, json.dumps(list(Web.responses)))
+        case.assess()
+        self.assertEqual(len(prompts), 2)
+        for prompt in prompts:
+            self.assertIn("receipt one", prompt)
+            self.assertIn("receipt two", prompt)
+            self.assertIn("counterevidence", prompt)
+            self.assertIn("zero-based", prompt)
+
     def test_invalid_duplicate_and_excess_links_are_rejected(self):
         for links in (["http://example.com"], ["https://a", "https://a"], [f"https://{n}.example" for n in range(7)]):
             with self.subTest(links=links), self.assertRaises(UserError):
