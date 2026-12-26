@@ -1,0 +1,25 @@
+# Research — 2026-12-26 UTC
+
+Status: preliminary; not a claim of novelty or a complete competitor survey.
+
+## Overlap
+
+[Trustless Work escrow types](https://docs.trustlesswork.com/trustless-work/introduction/technology-overview/escrow-types) describes pre-funding, approval and multiple releases by milestone. Its text contains inconsistent availability language regarding per-milestone payouts, so current deployed behavior is unverified. [Escrow properties](https://docs.trustlesswork.com/trustless-work/introduction/technology-overview/what-does-a-smart-escrow-look-like) describes milestone amounts, release flags and receivers; [lifecycle](https://docs.trustlesswork.com/trustless-work/introduction/technology-overview/escrow-lifecycle) describes roles and dispute/refund paths. [Its GitHub organization](https://github.com/Trustless-Work) identifies a public Soroban contract repository, but the current contract implementation was not audited here. Fixed unit price, arbitrary partial-quantity conservation, stable delivery-ID replay protection, exact expiry and receipt semantics remain **unknown** for this competitor. Incremental escrow alone is not distinctive.
+
+Proposed testable positioning: an on-chain single-line quantity-conserving ledger fixes price at creation and computes each payout from newly accepted units, rejects duplicate delivery IDs and returns the remainder at expiry. This is a proposed distinction, not proof that competitors lack equivalent functionality. Compare contract code and live interfaces before asserting novelty.
+
+[Lumen Loop ecosystem database](https://github.com/lumenloop/stellar-ecosystem-db) was inspected at README level only; its project records were not systematically surveyed. The [DoraHacks event](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) was inaccessible to the research tool; Full Orbit BUIDLs and prior hackathon entries were not reviewed. Do not claim otherwise. Competitor coverage is incomplete.
+
+## Procurement evidence
+
+[Oracle invoice matching documentation](https://docs.oracle.com/en/cloud/saas/financials/fappp/matching-invoice-lines.html) describes matching invoices to receipts to avoid holds when paying for partial shipments. [Oracle purchase-order matching](https://docs.oracle.com/cd/A60725_05/html/comnls/us/ap/pomatc03.htm) describes matching quantities and prices, including credit/debit memos. [Oracle modified receipts report](https://docs.oracle.com/en/cloud/saas/financials/26b/fappp/payables-matched-and-modified-receipts-report-details.html) describes corrected received quantities and returns. These establish existing workflows, not market size, willingness to pay, customer interviews, or demand for prefunded blockchain settlement. Proposed demand is a hypothesis; validate through buyer and supplier interviews before claiming product-market fit.
+
+## Next checks
+
+Inspect Trustless Work's current contract and release APIs for immutability, partial quantity, ID replay, expiry, authorization and receipts; review relevant ecosystem entries, prior hackathon projects and accessible current BUIDLs. Record URLs and unknowns. Obtain approval for any material change in differentiation where equivalent functionality is established. No third-party source code has been copied.
+
+## Additional repository review — 2026-12-26
+
+Cloned [Lumen Loop's dataset](https://github.com/lumenloop/stellar-ecosystem-db) at `c76be7d22b063feaccb8c73010f0a775c38c7643` into a temporary research directory and searched project records for escrow, procurement, purchase orders and invoices. The [Kutana record](https://github.com/lumenloop/stellar-ecosystem-db/blob/c76be7d22b063feaccb8c73010f0a775c38c7643/projects/kutana.yaml) describes B2B trade and milestone escrow; its exact settlement behavior remains unverified. Search is not a complete competitive assessment.
+
+Inspected [Trustless Work multi-release v2 source](https://github.com/Trustless-Work/trustlesswork-smart-contract-stellar/tree/d35c03ac0f6cb388b2621ed3530f6c883214081c) at `d35c03ac0f6cb388b2621ed3530f6c883214081c`: its contract exposes milestone release and combined approve-and-release; milestones carry amounts and released flags, and the combined operation requires a signer with both approver and release-signer roles. Milestone amounts can be updated through an API subject to validation; full conditions not analyzed. This confirms material overlap in partial payout and authorization. It does not establish equivalence to fixed unit-price accounting, stable delivery IDs or expiry. This was a focused source review, not a complete audit or test of the live product.

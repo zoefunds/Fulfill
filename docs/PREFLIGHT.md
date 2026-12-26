@@ -1,0 +1,34 @@
+# Preflight — 2026-12-26 UTC
+
+Status: **in progress; implementation not started**. The initial registry failure has a working package-index/cache path; CLI installation and remaining dependency checks are in progress. Testnet only; no accounts created or funds moved.
+
+## Ledger and budget
+
+- Workspace initially empty; not a Git repository. No repository AGENTS.md found. BUILD.md read from `/Users/macbook/Downloads/BUILD.md`.
+- Preflight started 2026-12-26 14:52 UTC. The supplied estimate is 45 working hours; actual available working hours and entrant eligibility are unconfirmed. Third-party [Lumen Loop event listing](https://lumenloop.com/events/stellar-hacks-full-orbit) says 2026-12-29 20:00 UTC, about 77 hours after preflight; official [DoraHacks page](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) was inaccessible to the research tool. Entrant must confirm the official countdown and eligibility.
+- Gate: CLI installation and remaining technical and competitor checks are pending. The separate crates.io API hostname remains unresolvable, but package downloads and an offline SDK compile have succeeded. Product, contract tests, deployment, demo and evidence remain undone.
+
+## Commands and observations
+
+- `date -u`: Sat Dec 26 14:52:01 UTC 2026.
+- `command -v stellar`: no result. `cargo --version`: 1.95.0; `rustc --version`: 1.95.0; `node --version`: v26.0.0; `npm --version`: 11.12.1.
+- `rustup target list --installed`: aarch64-apple-darwin, wasm32-unknown-unknown, wasm32v1-none.
+- `cargo search soroban-sdk --limit 2`: failed, `Could not resolve host: crates.io`. `curl -m 12 https://crates.io/api/v1/crates/soroban-sdk/30.0.0`: DNS failure, HTTP 000. A Cargo cache directory exists; completeness and versions were not established. `curl` to npm registry returned HTTP 200; that does not establish Rust dependency availability.
+- JSON-RPC `getNetwork` POST to `https://soroban-testnet.stellar.org` returned passphrase `Test SDF Network ; September 2015` and protocolVersion 30; no transaction submitted. GET returned HTTP 405, which is not an RPC health test.
+- [Stellar software versions](https://developers.stellar.org/docs/networks/software-versions) lists testnet protocol 30, Rust SDK 30.0.0, CLI 30.0.1 and JS SDK 17.3.0 for its testnet release; its protocol 30 mainnet table lists JS 17.4.0. Actual package installation and compatibility have not been tested.
+
+## Unresolved technical gate
+
+The official [storage guidance](https://developers.stellar.org/docs/build/guides/storage/choosing-the-right-storage) describes distinct persistent archival behavior. Replay records, order records, contract instance/code and token storage need an explicit tested restoration and TTL plan; do not treat absent/archived records as unused IDs. Constructor, token transfer auth, exact ledger-time units, wallet, asset ID, event syntax and JS signatures remain to be verified against installed SDK and official examples. No asset availability, wallet integration, SDK compilation or licenses have been validated. No implication of security approval.
+
+## Proposed recovery
+
+Restore DNS/network access to crates.io and the Cargo registry, or supply a verified local Cargo registry/cache and compatible Stellar CLI 30.0.1. Re-run the failed command, install/verify the CLI and pinned dependencies, and complete remaining technical preflight before implementation. Do not use mainnet or real funds. The preflight's competitor coverage is incomplete; see RESEARCH.md.
+
+## Follow-up — 2026-12-26 14:55 UTC
+
+The earlier conclusion that Rust dependencies were unavailable was too broad: `https://index.crates.io/config.json` and `https://static.crates.io/crates/soroban-sdk/soroban-sdk-30.0.0.crate` returned HTTP 200, despite DNS failure for the separate `crates.io` search/API hostname. A temporary project pinned to `soroban-sdk = "=30.0.0"` succeeded with `cargo check --offline` (37.54 seconds); that verifies this dependency set, not the complete project. `cargo install stellar-cli --version 30.0.1 --locked --root /tmp/fulfill-tools` successfully downloaded the package and dependencies and is compiling; final installation is pending. Cargo warned that chacha20 0.10.1 and pin-project-lite 0.2.16 in the CLI lockfile are yanked; investigate before relying on that binary. The earlier blocker is not proven to prevent builds.
+
+Official documentation says [contract ledger timestamps are whole seconds](https://developers.stellar.org/docs/learn/fundamentals/stellar-data-structures/ledgers), even on protocol 30. The [authorization guide](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization) describes caller `require_auth` and subcall authorization. [Cross-contract guidance](https://developers.stellar.org/docs/learn/fundamentals/contract-development/contract-interactions/cross-contract) describes deployment-only `__constructor` and direct contract caller authorization. [Persistent storage guidance](https://developers.stellar.org/docs/build/guides/storage/choosing-the-right-storage) says archived persistent entries are restored before contract execution or the transaction fails; simulation typically populates the restore list. This supports persistent order and delivery keys, but restoration, replay, fee handling and the actual client path still require tests. Never silently treat a failed restore as an absent entry.
+
+[Stellar's testnet asset reference](https://developers.stellar.org/docs/build/agentic-payments/x402) identifies testnet USDC issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` and SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. It is a candidate; account funding, trustlines, actual token availability and transfer have not been tested. [SAC documentation](https://developers.stellar.org/docs/tokens/stellar-asset-contract) explains issued-asset account balances use trustlines and contract balances use contract data. No asset movement performed.
