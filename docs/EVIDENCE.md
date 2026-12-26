@@ -85,4 +85,6 @@ Order refreshes now discard superseded responses and invalidate in-flight reads 
 
 Receipt lookup now clears results when the delivery ID changes and discards superseded or offline in-flight responses. A component test covers a delayed response after an ID edit. The frontend build and 29 tests passed; actual browser behavior remains to be checked.
 
+The pending-transaction cleanup now checks that the stored hash still matches the completed send before clearing it. A unit test covers a newer pending record appearing before an older send resolves. The frontend build and 30 tests passed. Browser storage operations across uncoordinated contexts are not an atomic compare-and-swap; the coordination limits in [SECURITY.md](SECURITY.md) still apply.
+
 Fresh clone of `4b6831c` passed `npm ci --prefix web` (zero reported npm audit vulnerabilities at install), `npm run build --prefix web`, `npm run test --prefix web` (10 passed), `node web/scripts/third-party-notices.mjs` with no diff to the committed notice, and `cargo test -p fulfill-contract --locked` (14 passed). This clone reused a previously populated Cargo target directory; the independent target-directory build at `8f22031` is recorded above. The frontend bundle-size warning remains. These checks do not replace the outstanding browser and network tests.

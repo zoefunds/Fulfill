@@ -143,8 +143,10 @@ async function submitLocked(
   try {
     const sent = await tx.send();
     sent.result.unwrap();
-    localStorage.removeItem(pendingKey);
-    notifyPendingChange();
+    if (pending()?.hash === hash) {
+      localStorage.removeItem(pendingKey);
+      notifyPendingChange();
+    }
     return hash;
   } catch (error) {
     // Keep the hash until RPC confirms a terminal result; never blindly retry.

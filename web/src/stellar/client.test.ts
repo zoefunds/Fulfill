@@ -163,4 +163,20 @@ describe("transaction recovery", () => {
     expect((await checkPending())?.status).toBe("SUCCESS");
     expect(pending()?.hash).toBe("02".repeat(32));
   });
+  it("does not clear a newer pending transaction when an older send finishes", async () => {
+    const tx = {
+      sign: vi.fn().mockResolvedValue(undefined),
+      built: { hash: () => new Uint8Array(32).fill(1) },
+      signed: { hash: () => new Uint8Array(32).fill(1) },
+      send: vi.fn().mockImplementation(async () => {
+        store.set(
+          "fulfill.pending.v1",
+          JSON.stringify({ ...intent, hash: "02".repeat(32) }),
+        );
+        return { result: { unwrap: () => undefined } };
+      }),
+    };
+    await expect(submit(tx as never, intent)).resolves.toBe("01".repeat(32));
+    expect(pending()?.hash).toBe("02".repeat(32));
+  });
 });
