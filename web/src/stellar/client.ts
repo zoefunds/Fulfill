@@ -68,6 +68,10 @@ export type Pending = {
   sequence?: string;
 };
 export const pendingKey = "fulfill.pending.v1";
+function notifyPendingChange() {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event("fulfill:pending"));
+}
 export function pending(): Pending | null {
   try {
     return JSON.parse(
@@ -93,10 +97,14 @@ export async function submit(
     byte.toString(16).padStart(2, "0"),
   ).join("");
   localStorage.setItem(pendingKey, JSON.stringify({ ...intent, hash }));
+  // The storage event only fires in other tabs. Notify this tab immediately so
+  // its global recovery banner appears while send() is still in flight.
+  notifyPendingChange();
   try {
     const sent = await tx.send();
     sent.result.unwrap();
     localStorage.removeItem(pendingKey);
+    notifyPendingChange();
     return hash;
   } catch (error) {
     // Keep the hash until RPC confirms a terminal result; never blindly retry.
@@ -110,7 +118,9 @@ export async function checkPending() {
   if (!p) return null;
   await networkCheck();
   const result = await server.getTransaction(p.hash);
-  if (result.status === "SUCCESS" || result.status === "FAILED")
+  if (result.status === "SUCCESS" || result.status === "FAILED") {
     localStorage.removeItem(pendingKey);
+    notifyPendingChange();
+  }
   return { ...p, status: result.status };
 }

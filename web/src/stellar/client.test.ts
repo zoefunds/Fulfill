@@ -78,4 +78,23 @@ describe("transaction recovery", () => {
     );
     expect(tx.sign).not.toHaveBeenCalled();
   });
+  it("notifies the current tab when pending state is created and cleared", async () => {
+    const events = new EventTarget();
+    vi.stubGlobal("window", events);
+    const seen: Array<string | null> = [];
+    events.addEventListener("fulfill:pending", () =>
+      seen.push(pending()?.hash ?? null),
+    );
+    const tx = {
+      sign: vi.fn().mockResolvedValue(undefined),
+      signed: { hash: () => new Uint8Array(32).fill(8) },
+      send: vi.fn().mockResolvedValue({ result: { unwrap: () => undefined } }),
+    };
+    try {
+      await submit(tx as never, intent);
+      expect(seen).toEqual(["08".repeat(32), null]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

@@ -70,6 +70,17 @@ function App() {
   const [message, setMessage] = useState("");
   const [menu, setMenu] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const [, setPendingRevision] = useState(0);
+  const pendingTransaction = pending();
+  useEffect(() => {
+    const refreshPending = () => setPendingRevision((revision) => revision + 1);
+    window.addEventListener("fulfill:pending", refreshPending);
+    window.addEventListener("storage", refreshPending);
+    return () => {
+      window.removeEventListener("fulfill:pending", refreshPending);
+      window.removeEventListener("storage", refreshPending);
+    };
+  }, []);
   async function connect() {
     setWaiting(true);
     try {
@@ -146,12 +157,45 @@ function App() {
           </button>
         </div>
       )}
-      {pending() && (
-        <div className="pending-bar">
-          A transaction is awaiting confirmation.{" "}
-          <button disabled={waiting} onClick={check}>
-            Check status <ArrowRight size={14} />
-          </button>
+      {pendingTransaction && (
+        <div
+          className="pending-bar"
+          role="status"
+          aria-label="Unconfirmed transaction"
+        >
+          <strong>Transaction status needs checking</strong>
+          <p>
+            Signing is paused until this transaction is confirmed or fails. A
+            missing result does not mean it failed; do not submit it again.
+          </p>
+          <p className="pending-identifier">
+            Transaction: <code>{pendingTransaction.hash}</code>
+          </p>
+          <p className="pending-identifier">
+            Order: <code>{pendingTransaction.orderId}</code>
+          </p>
+          {pendingTransaction.deliveryId && (
+            <p className="pending-identifier">
+              Delivery: <code>{pendingTransaction.deliveryId}</code>
+              {pendingTransaction.sequence !== undefined &&
+                ` · sequence ${pendingTransaction.sequence}`}
+            </p>
+          )}
+          <div className="pending-actions">
+            <button disabled={waiting} onClick={check}>
+              Check status <ArrowRight size={14} />
+            </button>
+            <a
+              href={explorer("tx", pendingTransaction.hash)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View transaction <ExternalLink size={14} />
+            </a>
+            <Link to={`/orders/${pendingTransaction.orderId}`}>
+              View order <ArrowRight size={14} />
+            </Link>
+          </div>
         </div>
       )}
       <Routes>
