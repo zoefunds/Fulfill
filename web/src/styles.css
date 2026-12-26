@@ -1392,3 +1392,11 @@ code {
   color: #185434;
   font-weight: 600;
 }
+
+
+.evidence-layout { margin-top: 2rem; align-items: start; }
+.evidence-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+.evidence-layout textarea { display: block; width: 100%; min-height: 8rem; padding: 1rem; border: 1px solid #ddd; border-radius: 12px; background: #fff; font: inherit; resize: vertical; }
+.evidence-layout dd code { overflow-wrap: anywhere; }
+.evidence-layout .action-card .button + .button { margin-top: .75rem; }
+.notice-inline { padding: 1rem; border-radius: 12px; background: #e7f4dc; overflow-wrap: anywhere; }

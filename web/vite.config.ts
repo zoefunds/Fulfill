@@ -11,6 +11,7 @@ export default defineConfig({
         home: page("./index.html"),
         demo: page("./demo/index.html"),
         faucet: page("./faucet/index.html"),
+        evidence: page("./evidence/index.html"),
         newOrder: page("./orders/new/index.html"),
         order: page("./order.html"),
       },

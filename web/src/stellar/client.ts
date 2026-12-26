@@ -7,7 +7,6 @@ import {
 import { Client } from "../bindings/src/client";
 import type { AssembledTransaction } from "@stellar/stellar-sdk/contract";
 import type { Result } from "@stellar/stellar-sdk/contract";
-import type { Order } from "../bindings/src/types";
 
 export const RPC = "https://soroban-testnet.stellar.org";
 const HORIZON = "https://horizon-testnet.stellar.org";
@@ -84,8 +83,8 @@ export function pending(): Pending | null {
   }
 }
 let signingInThisTab = false;
-export async function submit(
-  tx: AssembledTransaction<Result<Order, Error>>,
+export async function submit<T, E extends { message: string }>(
+  tx: AssembledTransaction<Result<T, E>>,
   intent: Omit<Pending, "hash">,
 ) {
   if (signingInThisTab)
@@ -112,8 +111,8 @@ export async function submit(
     signingInThisTab = false;
   }
 }
-async function submitLocked(
-  tx: AssembledTransaction<Result<Order, Error>>,
+async function submitLocked<T, E extends { message: string }>(
+  tx: AssembledTransaction<Result<T, E>>,
   intent: Omit<Pending, "hash">,
 ) {
   if (pending())

@@ -54,6 +54,8 @@ import {
   submit,
 } from "./stellar/client";
 import { loadPage } from "./navigation";
+import { Evidence } from "./Evidence";
+import { ORACLE_CONTRACT } from "./stellar/oracle";
 import "./styles.css";
 
 const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-6)}`;
@@ -131,6 +133,7 @@ export function App() {
           <Link reloadDocument onClick={() => setMenu(false)} to="/demo">
             Testnet demo
           </Link>
+          <Link reloadDocument onClick={() => setMenu(false)} to="/evidence">Evidence lab</Link>
           <a
             href={explorer("contract", CONTRACT)}
             target="_blank"
@@ -198,7 +201,7 @@ export function App() {
             >
               View transaction <ExternalLink size={14} />
             </a>
-            {pendingTransaction.orderId && <Link reloadDocument to={`/orders/${pendingTransaction.orderId}`}>
+            {pendingTransaction.orderId && <Link reloadDocument to={pendingTransaction.contractId === ORACLE_CONTRACT ? `/evidence?order=${pendingTransaction.orderId}&delivery=${pendingTransaction.deliveryId || ""}` : `/orders/${pendingTransaction.orderId}`}>
               View order <ArrowRight size={14} />
             </Link>}
           </div>
@@ -217,6 +220,7 @@ export function App() {
           }
         />
         <Route path="/demo" element={<Demo />} />
+        <Route path="/evidence" element={<Evidence wallet={wallet} connect={connect} />} />
         <Route path="/faucet" element={<Faucet wallet={wallet} connect={connect} />} />
         <Route
           path="*"

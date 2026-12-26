@@ -1,0 +1,459 @@
+import { useState } from "react";
+import { Buffer } from "buffer";
+import { ArrowRight, ExternalLink } from "lucide-react";
+import type { Claim, OraclePolicy, Order } from "./oracle-bindings";
+import { hexToBytes } from "./domain/money";
+import { networkCheck, pending, server, submit, TOKEN } from "./stellar/client";
+import {
+  makeManifest,
+  ORACLE_CONTRACT,
+  oracleClient,
+  parseManifest,
+  TEST_ORACLE,
+} from "./stellar/oracle";
+
+type Snapshot = {
+  order: Order;
+  policy: OraclePolicy;
+  claim: Claim | null;
+  ledgerTime: bigint;
+  orderId: string;
+  deliveryId: string;
+};
+const sampleOrder =
+  "28aeac2d65a8cdf4258c4d1d6411a95bdcf66299c4d5888a1142ddad0498a4dc";
+const sampleDelivery =
+  "d281e13c41f88a0b9744a447e676a32a814544fe362053b4885eea990339ac95";
+const message = (error: unknown) =>
+  error instanceof Error ? error.message : "The testnet request failed.";
+const hex = (id: string) => Buffer.from(hexToBytes(id));
+
+export function Evidence({
+  wallet,
+  connect,
+}: {
+  wallet: string;
+  connect: () => void;
+}) {
+  const query = new URLSearchParams(window.location.search);
+  const [orderId, setOrderId] = useState(query.get("order") ?? "");
+  const [deliveryId, setDeliveryId] = useState(query.get("delivery") ?? "");
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [links, setLinks] = useState("");
+  const [quantity, setQuantity] = useState("");
+  const [reviewEnd, setReviewEnd] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  async function read(): Promise<Snapshot> {
+    const id = orderId.trim().toLowerCase(),
+      delivery = deliveryId.trim().toLowerCase();
+    const orderBytes = hex(id),
+      deliveryBytes = hex(delivery);
+    await networkCheck();
+    const c = oracleClient(wallet || undefined);
+    if ((await c.token()).result !== TOKEN)
+      throw Error("The sandbox token does not match configured testnet USDC.");
+    const [orderResult, policyResult, claimResult, ledger] = await Promise.all([
+      c.get_order({ id: orderBytes }),
+      c.get_oracle_policy({ id: orderBytes }),
+      c.get_claim({ id: orderBytes, delivery_id: deliveryBytes }),
+      server.getLatestLedger(),
+    ]);
+    const policy = policyResult.result;
+    if (!policy) throw Error("This order has not opted into a trusted oracle.");
+    const current = {
+      order: orderResult.result.unwrap(),
+      policy,
+      claim: claimResult.result ?? null,
+      ledgerTime: BigInt(ledger.closeTime),
+      orderId: id,
+      deliveryId: delivery,
+    };
+    setSnapshot(current);
+    return current;
+  }
+  async function refresh() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setSnapshot(null);
+    try {
+      await read();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function send(kind: "supplier" | "buyer") {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      if (!snapshot) throw Error("Load the order and delivery first.");
+      if (!wallet) throw Error("Connect the signing wallet first.");
+      if (!consent)
+        throw Error(
+          "Confirm that the links are public and contain no private information.",
+        );
+      const current = await read();
+      if (current.policy.oracle !== TEST_ORACLE)
+        throw Error(
+          "This sandbox operator does not serve the oracle selected by this order.",
+        );
+      if (
+        current.order.status.tag !== "Open" ||
+        current.ledgerTime >= current.order.expiry
+      )
+        throw Error("The order is not open for evidence.");
+      const c = oracleClient(wallet);
+      const id = hex(current.orderId),
+        delivery = hex(current.deliveryId);
+      let tx;
+      if (kind === "supplier") {
+        if (wallet !== current.order.supplier)
+          throw Error("Connect the supplier wallet to open a claim.");
+        if (current.claim) throw Error("This delivery already has a claim.");
+        if (
+          !/^\d+$/.test(quantity) ||
+          BigInt(quantity) < 1n ||
+          BigInt(quantity) >
+            current.order.quantity_total - current.order.quantity_accepted
+        )
+          throw Error("Enter a whole quantity within the remaining units.");
+        const end = Math.floor(new Date(reviewEnd).getTime() / 1000);
+        if (
+          !Number.isSafeInteger(end) ||
+          BigInt(end) <
+            current.ledgerTime + current.policy.min_review_seconds ||
+          BigInt(end) >= current.order.expiry
+        )
+          throw Error(
+            "Choose a review end after the minimum review period and before order expiry.",
+          );
+        const { manifest } = makeManifest(links);
+        tx = await c.open_claim({
+          id,
+          delivery_id: delivery,
+          sequence: current.order.next_sequence,
+          quantity: BigInt(quantity),
+          supplier_manifest: manifest,
+          review_ends: BigInt(end),
+        });
+      } else {
+        if (wallet !== current.order.buyer)
+          throw Error("Connect the buyer wallet to submit counterevidence.");
+        if (!current.claim)
+          throw Error("The supplier must open a claim first.");
+        if (
+          current.claim.sequence !== current.order.next_sequence ||
+          current.ledgerTime >= current.claim.review_ends
+        )
+          throw Error("The claim is stale or the review period has closed.");
+        const { manifest } = makeManifest(
+          links,
+          parseManifest(current.claim.supplier_manifest),
+        );
+        tx = await c.submit_counter_evidence({
+          id,
+          delivery_id: delivery,
+          buyer_manifest: manifest,
+        });
+      }
+      const hash = await submit(tx, {
+        orderId: current.orderId,
+        deliveryId: current.deliveryId,
+        contractId: ORACLE_CONTRACT,
+        kind: kind === "supplier" ? "claim" : "counterevidence",
+      });
+      setNotice(`Confirmed testnet transaction: ${hash}`);
+      setConsent(false);
+      setLinks("");
+      await read();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const changeId = (setter: (value: string) => void, value: string) => {
+    setter(value);
+    setSnapshot(null);
+    setError("");
+    setNotice("");
+  };
+  return (
+    <main id="main-content" tabIndex={-1} className="section">
+      <div className="detail-top">
+        <div>
+          <span className="eyebrow">STELLAR TESTNET · EXPERIMENTAL</span>
+          <h1>
+            Review delivery <em>evidence.</em>
+          </h1>
+          <p>
+            Read a claim or submit public evidence to the separate
+            trusted-oracle sandbox.
+          </p>
+        </div>
+      </div>
+      <div className="risk-note">
+        <p>
+          <strong>Testnet experiment.</strong> The relayer is operated manually
+          and may not process a claim. It has authority to release funds and can
+          be wrong or compromised. A model verdict does not prove physical
+          delivery. Do not use real funds or private information.
+        </p>
+      </div>
+      <div className="detail-grid evidence-layout">
+        <div>
+          <div className="panel terms">
+            <h2>Find an evidence claim</h2>
+            <p className="muted">
+              Enter an order and delivery ID from the oracle-enabled sandbox
+              contract. Buyer-only orders use a different contract.
+            </p>
+            <label htmlFor="evidence-order">Order ID</label>
+            <input
+              id="evidence-order"
+              disabled={busy}
+              value={orderId}
+              onChange={(e) => changeId(setOrderId, e.target.value)}
+              spellCheck={false}
+            />
+            <label htmlFor="evidence-delivery">Delivery ID</label>
+            <input
+              id="evidence-delivery"
+              disabled={busy}
+              value={deliveryId}
+              onChange={(e) => changeId(setDeliveryId, e.target.value)}
+              spellCheck={false}
+            />
+            <div className="evidence-actions">
+              <button
+                className="button dark"
+                disabled={busy}
+                onClick={() => void refresh()}
+              >
+                {busy ? "Reading testnet…" : "Load claim"}{" "}
+                <ArrowRight size={16} />
+              </button>
+              <button
+                className="button soft"
+                disabled={busy}
+                onClick={() => {
+                  setOrderId(sampleOrder);
+                  setDeliveryId(sampleDelivery);
+                  setSnapshot(null);
+                  setError("");
+                  setNotice("");
+                }}
+              >
+                Use confirmed sample IDs
+              </button>
+            </div>
+            <p className="hint">
+              The sample is a real testnet claim with neutral example pages, not
+              proof of delivery.
+            </p>
+          </div>
+          {error && (
+            <p className="error-box" role="alert">
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p className="notice-inline" role="status">
+              {notice}
+            </p>
+          )}
+          {snapshot && (
+            <div className="panel terms">
+              <h2>On-chain claim</h2>
+              <dl>
+                <div>
+                  <dt>Order status</dt>
+                  <dd>{snapshot.order.status.tag}</dd>
+                </div>
+                <div>
+                  <dt>Buyer</dt>
+                  <dd>
+                    <code>{snapshot.order.buyer}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Supplier</dt>
+                  <dd>
+                    <code>{snapshot.order.supplier}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Trusted oracle</dt>
+                  <dd>
+                    <code>{snapshot.policy.oracle}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Minimum review period</dt>
+                  <dd>
+                    {snapshot.policy.min_review_seconds.toString()} seconds
+                  </dd>
+                </div>
+                <div>
+                  <dt>Current sequence</dt>
+                  <dd>{snapshot.order.next_sequence.toString()}</dd>
+                </div>
+                <div>
+                  <dt>Remaining units</dt>
+                  <dd>
+                    {(
+                      snapshot.order.quantity_total -
+                      snapshot.order.quantity_accepted
+                    ).toString()}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Claim</dt>
+                  <dd>
+                    {snapshot.claim
+                      ? `${snapshot.claim.quantity} units · sequence ${snapshot.claim.sequence}`
+                      : "No claim for this delivery ID"}
+                  </dd>
+                </div>
+                {snapshot.claim && (
+                  <>
+                    <div>
+                      <dt>Review closes</dt>
+                      <dd>
+                        {new Date(
+                          Number(snapshot.claim.review_ends) * 1000,
+                        ).toUTCString()}{" "}
+                        {snapshot.ledgerTime >= snapshot.claim.review_ends
+                          ? "(closed)"
+                          : "(open)"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Supplier manifest</dt>
+                      <dd>
+                        <code>{snapshot.claim.supplier_manifest}</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Buyer manifest</dt>
+                      <dd>
+                        <code>
+                          {snapshot.claim.buyer_manifest ??
+                            "No counterevidence submitted"}
+                        </code>
+                      </dd>
+                    </div>
+                  </>
+                )}
+              </dl>
+              <p className="hint">
+                These are live contract values at the latest read. Refresh
+                before taking action.
+              </p>
+            </div>
+          )}
+        </div>
+        <aside>
+          <div className="panel action-card">
+            <span className="eyebrow">PUBLIC TESTNET EVIDENCE</span>
+            <h2>Submit evidence</h2>
+            <p className="muted">
+              One URL per line. The current operator allowlist is limited to
+              example.org and example.net. Up to six distinct links can be
+              included across both parties; image support is limited to two
+              direct images. Links and manifests are public on chain.
+            </p>
+            <label htmlFor="evidence-links">Public HTTPS URLs</label>
+            <textarea
+              id="evidence-links"
+              disabled={busy}
+              rows={5}
+              value={links}
+              onChange={(e) => {
+                setLinks(e.target.value);
+                setConsent(false);
+              }}
+              placeholder={"https://example.org/"}
+            />
+            <label htmlFor="claim-quantity">Supplier claim quantity</label>
+            <input
+              id="claim-quantity"
+              disabled={busy}
+              inputMode="numeric"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+            />
+            <label htmlFor="review-end">Supplier review end · local time</label>
+            <input
+              id="review-end"
+              disabled={busy}
+              type="datetime-local"
+              value={reviewEnd}
+              onChange={(e) => setReviewEnd(e.target.value)}
+            />
+            <label className="check">
+              <input
+                type="checkbox"
+                disabled={busy}
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+              />
+              <span>
+                I understand these links and their contents are public and
+                contain no personal information, credentials, or confidential
+                documents.
+              </span>
+            </label>
+            {!wallet ? (
+              <button className="button dark wide" onClick={connect}>
+                Connect wallet <ArrowRight size={16} />
+              </button>
+            ) : (
+              <>
+                <p className="hint">
+                  Connected: <code>{wallet}</code>
+                </p>
+                <button
+                  className="button dark wide"
+                  disabled={
+                    busy || !snapshot || !!snapshot.claim || !!pending()
+                  }
+                  onClick={() => void send("supplier")}
+                >
+                  Sign supplier claim <ArrowRight size={16} />
+                </button>
+                <button
+                  className="button soft wide"
+                  disabled={busy || !snapshot?.claim || !!pending()}
+                  onClick={() => void send("buyer")}
+                >
+                  Sign buyer counterevidence <ArrowRight size={16} />
+                </button>
+              </>
+            )}
+            <p className="hint">
+              The buyer may replace counterevidence until review closes. The
+              supplier and buyer must use their own wallets. Transactions are
+              checked against current testnet state before signing.
+            </p>
+            <a
+              className="text-link"
+              href={`https://stellar.expert/explorer/testnet/contract/${ORACLE_CONTRACT}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View sandbox contract <ExternalLink size={14} />
+            </a>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}
