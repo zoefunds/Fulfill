@@ -69,6 +69,46 @@ describe("transaction recovery", () => {
     expect((await checkPending())?.status).toBe("NOT_FOUND");
     expect(pending()).not.toBeNull();
   });
+  it("releases a stalled submission while retaining the hash until verified", async () => {
+    vi.useFakeTimers();
+    let finish!: (value: unknown) => void;
+    const tx = {
+      sign: vi.fn().mockResolvedValue(undefined),
+      built: { hash: () => new Uint8Array(32).fill(7) },
+      signed: { hash: () => new Uint8Array(32).fill(7) },
+      send: vi.fn().mockReturnValue(new Promise((resolve) => { finish = resolve; })),
+    };
+    try {
+      const result = submit(tx as never, intent);
+      const assertion = expect(result).rejects.toThrow(/may still be pending/);
+      await vi.advanceTimersByTimeAsync(30000);
+      await assertion;
+      expect(pending()?.hash).toBe("07".repeat(32));
+      await expect(submit(tx as never, intent)).rejects.toThrow(/previous transaction/);
+      finish({ result: { unwrap: () => undefined } });
+      await Promise.resolve();
+      expect(pending()?.hash).toBe("07".repeat(32));
+      vi.spyOn(server, "getTransaction").mockResolvedValue({ status: "SUCCESS" } as never);
+      expect((await checkPending())?.status).toBe("SUCCESS");
+      expect(pending()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("keeps the pending hash when a status lookup stalls", async () => {
+    store.set("fulfill.pending.v1", JSON.stringify({ ...intent, hash: "03".repeat(32) }));
+    vi.spyOn(server, "getTransaction").mockReturnValue(new Promise(() => {}));
+    vi.useFakeTimers();
+    try {
+      const result = checkPending();
+      const assertion = expect(result).rejects.toThrow(/timed out/);
+      await vi.advanceTimersByTimeAsync(15000);
+      await assertion;
+      expect(pending()?.hash).toBe("03".repeat(32));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("refuses a wrong wallet network before signing", async () => {
     vi.mocked(getNetworkDetails).mockResolvedValue({
       network: "PUBLIC",

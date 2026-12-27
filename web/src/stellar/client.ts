@@ -7,6 +7,7 @@ import {
 import { Client } from "../bindings/src/client";
 import type { AssembledTransaction } from "@stellar/stellar-sdk/contract";
 import type { Result } from "@stellar/stellar-sdk/contract";
+import { withReadTimeout } from "../domain/readTimeout";
 
 export const RPC = "https://soroban-testnet.stellar.org";
 const HORIZON = "https://horizon-testnet.stellar.org";
@@ -83,6 +84,21 @@ export function pending(): Pending | null {
   }
 }
 let signingInThisTab = false;
+// A timed-out submission can still be accepted later. The signed hash stays
+// in local storage until a separate status check confirms a terminal result.
+async function waitForSubmission<T>(request: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      request,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Submission response timed out.")), 30000);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 export async function submit<T, E extends { message: string }>(
   tx: AssembledTransaction<Result<T, E>>,
   intent: Omit<Pending, "hash">,
@@ -142,7 +158,7 @@ async function submitLocked<T, E extends { message: string }>(
   // its global recovery banner appears while send() is still in flight.
   notifyPendingChange();
   try {
-    const sent = await tx.send();
+    const sent = await waitForSubmission(tx.send());
     sent.result.unwrap();
     if (pending()?.hash === hash) {
       localStorage.removeItem(pendingKey);
@@ -159,8 +175,10 @@ async function submitLocked<T, E extends { message: string }>(
 export async function checkPending() {
   const p = pending();
   if (!p) return null;
-  await networkCheck();
-  const result = await server.getTransaction(p.hash);
+  const result = await withReadTimeout((async () => {
+    await networkCheck();
+    return server.getTransaction(p.hash);
+  })());
   let status: "SUCCESS" | "FAILED" | "NOT_FOUND" = result.status;
   let source = "Stellar RPC";
   if (status === "NOT_FOUND" && /^[0-9a-f]{64}$/i.test(p.hash)) {
@@ -266,7 +284,7 @@ export async function addUsdcTrustline(address: string) {
       localStorage.setItem(pendingKey, JSON.stringify({ hash, orderId: "", kind: "usdc-trustline" }));
       notifyPendingChange();
       try {
-        await horizon.submitTransaction(returned);
+        await waitForSubmission(horizon.submitTransaction(returned));
         if (pending()?.hash === hash) { localStorage.removeItem(pendingKey); notifyPendingChange(); }
         return hash;
       } catch {
