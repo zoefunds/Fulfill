@@ -570,6 +570,18 @@ describe("order detail actions", () => {
 });
 
 describe("delivery timeline", () => {
+  it("paginates delivery events while keeping every entry accessible", async () => {
+    const c = mocks.client();
+    c.parseEvent = (_topic: unknown, value: number) => ({ name: "Accepted", data: { quantity: BigInt(value + 1), amount: 10000000n, delivery_id: new Uint8Array(32).fill(value) } });
+    mocks.getEvents.mockResolvedValue({ events: Array.from({ length: 7 }, (_, i) => ({ topic: [], value: i, txHash: String(i).repeat(64), ledgerClosedAt: "2026-12-27T00:00:00Z" })) });
+    renderOrder();
+    const nav = await screen.findByRole("navigation", { name: "Delivery pagination" });
+    expect(screen.getByText(/1 units accepted/)).toBeTruthy();
+    expect(screen.queryByText(/7 units accepted/)).toBeNull();
+    fireEvent.click(within(nav).getByRole("button", { name: "Next" }));
+    expect(screen.getByText(/7 units accepted/)).toBeTruthy();
+    expect(screen.queryByText(/1 units accepted/)).toBeNull();
+  });
   it("shows an empty result only after the event request succeeds", async () => {
     let finish!: (value: { events: never[] }) => void;
     mocks.getEvents.mockReturnValue(

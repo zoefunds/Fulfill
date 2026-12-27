@@ -59,6 +59,7 @@ import {
 import { loadPage } from "./navigation";
 import { Evidence } from "./Evidence";
 import { Profile } from "./Profile";
+import { Pagination, pageSize } from "./components/Pagination";
 import { EVIDENCE_HOSTS, ORACLE_CONTRACT, SAMPLE_ASSESSMENT, SAMPLE_EVIDENCE_DELIVERY, SAMPLE_EVIDENCE_ORDER, TEST_ORACLE, oracleClient } from "./stellar/oracle";
 import "./styles.css";
 
@@ -1259,6 +1260,7 @@ export function Detail({
     }[]
   >([]);
   const [eventNotice, setEventNotice] = useState("");
+  const [eventPage, setEventPage] = useState(1);
   const [eventState, setEventState] = useState<
     "idle" | "loading" | "ready" | "unavailable"
   >("idle");
@@ -1433,6 +1435,7 @@ export function Detail({
   }
   async function loadEvents() {
     const request = ++eventRequest.current;
+    setEventPage(1);
     setEventState("loading");
     setEvents([]);
     setEventNotice("");
@@ -1710,7 +1713,7 @@ export function Detail({
                   {eventState === "ready" && events.length === 0 ? (
                     <p className="muted">No recent delivery events found.</p>
                   ) : eventState === "ready" ? (
-                    events.map((e) => (
+                    events.slice((eventPage - 1) * pageSize, eventPage * pageSize).map((e) => (
                       <div className="timeline-row" key={e.hash + e.id}>
                         <span className="timeline-dot">
                           <Check size={14} />
@@ -1736,6 +1739,7 @@ export function Detail({
                       </div>
                     ))
                   ) : null}
+                  {eventState === "ready" && <Pagination label="Delivery" page={eventPage} total={events.length} setPage={setEventPage} />}
                 </div>
                 <div className="panel">
                   <h3>Delivery receipt lookup</h3>

@@ -15,6 +15,7 @@ import {
   TOKEN,
 } from "./stellar/client";
 import { ORACLE_CONTRACT } from "./stellar/oracle";
+import { Pagination, pageSize } from "./components/Pagination";
 
 type Row = { id: string; contract: string; order: Order; deliveries: string[] };
 type Funds = Awaited<ReturnType<typeof testnetFunds>>;
@@ -39,6 +40,9 @@ export function Profile({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [orderPage, setOrderPage] = useState(1);
+  const [assetPage, setAssetPage] = useState(1);
+  const [activityPage, setActivityPage] = useState(1);
   const request = useRef(0);
   async function load(account: string, extra = "") {
     const version = ++request.current;
@@ -169,6 +173,9 @@ export function Profile({
       setFunds(result.balance);
       setActivity(result.activity);
       setRows(result.found);
+      setOrderPage(1);
+      setAssetPage(1);
+      setActivityPage(1);
       saveVerifiedOrders(
         account,
         result.found.map(({ id, contract }) => ({ id, contract })),
@@ -275,20 +282,28 @@ export function Profile({
                 <p>No asset balances were returned.</p>
               ) : (
                 <ul>
-                  {funds.assets.map((asset, index) => (
-                    <li key={`${asset.name}:${asset.issuer ?? index}`}>
-                      <strong>{asset.name}</strong>: {asset.balance}
-                      {asset.issuer && (
-                        <>
-                          {" "}
-                          · issuer <code>{asset.issuer}</code>
-                        </>
-                      )}
-                      {asset.authorized === false && " · not authorized"}
-                    </li>
-                  ))}
+                  {funds.assets
+                    .slice((assetPage - 1) * pageSize, assetPage * pageSize)
+                    .map((asset, index) => (
+                      <li key={`${asset.name}:${asset.issuer ?? index}`}>
+                        <strong>{asset.name}</strong>: {asset.balance}
+                        {asset.issuer && (
+                          <>
+                            {" "}
+                            · issuer <code>{asset.issuer}</code>
+                          </>
+                        )}
+                        {asset.authorized === false && " · not authorized"}
+                      </li>
+                    ))}
                 </ul>
               )}
+              <Pagination
+                label="Asset"
+                page={assetPage}
+                total={funds.assets.length}
+                setPage={setAssetPage}
+              />
             </section>
           )}
           <section className="section profile-section">
@@ -311,70 +326,78 @@ export function Profile({
               </p>
             )}
             <div className="profile-orders">
-              {rows.map(({ id, contract, order, deliveries }) => (
-                <article
-                  className="panel profile-order"
-                  key={`${contract}:${id}`}
-                >
-                  <span className="profile-order-type">
-                    {contract === ORACLE_CONTRACT
-                      ? "EVIDENCE REVIEW"
-                      : "BUYER CONTROLLED"}
-                  </span>
-                  <h3>
-                    {order.buyer === wallet ? "Buyer" : "Supplier"} ·{" "}
-                    {order.status.tag}
-                  </h3>
-                  <p>
-                    <code>{id}</code>
-                  </p>
-                  <progress
-                    className="profile-progress"
-                    max="100"
-                    value={
-                      order.quantity_total > 0n
-                        ? Number(
-                            (order.quantity_accepted * 10000n) /
-                              order.quantity_total,
-                          ) / 100
-                        : 0
-                    }
-                    aria-label="Accepted units"
-                    aria-valuetext={`${order.quantity_accepted} of ${order.quantity_total} units accepted`}
-                  />
-                  <p>
-                    {order.quantity_accepted.toString()} of{" "}
-                    {order.quantity_total.toString()} units accepted ·{" "}
-                    {formatAmount(
-                      order.deposited - order.released - order.refunded,
-                    )}{" "}
-                    USDC remaining
-                  </p>
-                  <Link
-                    reloadDocument
-                    className="button soft"
-                    to={
-                      contract === ORACLE_CONTRACT
-                        ? `/evidence?order=${id}`
-                        : `/orders/${id}`
-                    }
+              {rows
+                .slice((orderPage - 1) * pageSize, orderPage * pageSize)
+                .map(({ id, contract, order, deliveries }) => (
+                  <article
+                    className="panel profile-order"
+                    key={`${contract}:${id}`}
                   >
-                    View order
-                  </Link>
-                  {deliveries.map((delivery) => (
-                    <p key={delivery}>
-                      <Link
-                        reloadDocument
-                        className="text-link"
-                        to={`/evidence?order=${id}&delivery=${delivery}`}
-                      >
-                        Review claim <code>{delivery}</code>
-                      </Link>
+                    <span className="profile-order-type">
+                      {contract === ORACLE_CONTRACT
+                        ? "EVIDENCE REVIEW"
+                        : "BUYER CONTROLLED"}
+                    </span>
+                    <h3>
+                      {order.buyer === wallet ? "Buyer" : "Supplier"} ·{" "}
+                      {order.status.tag}
+                    </h3>
+                    <p>
+                      <code>{id}</code>
                     </p>
-                  ))}
-                </article>
-              ))}
+                    <progress
+                      className="profile-progress"
+                      max="100"
+                      value={
+                        order.quantity_total > 0n
+                          ? Number(
+                              (order.quantity_accepted * 10000n) /
+                                order.quantity_total,
+                            ) / 100
+                          : 0
+                      }
+                      aria-label="Accepted units"
+                      aria-valuetext={`${order.quantity_accepted} of ${order.quantity_total} units accepted`}
+                    />
+                    <p>
+                      {order.quantity_accepted.toString()} of{" "}
+                      {order.quantity_total.toString()} units accepted ·{" "}
+                      {formatAmount(
+                        order.deposited - order.released - order.refunded,
+                      )}{" "}
+                      USDC remaining
+                    </p>
+                    <Link
+                      reloadDocument
+                      className="button soft"
+                      to={
+                        contract === ORACLE_CONTRACT
+                          ? `/evidence?order=${id}`
+                          : `/orders/${id}`
+                      }
+                    >
+                      View order
+                    </Link>
+                    {deliveries.map((delivery) => (
+                      <p key={delivery}>
+                        <Link
+                          reloadDocument
+                          className="text-link"
+                          to={`/evidence?order=${id}&delivery=${delivery}`}
+                        >
+                          Review claim <code>{delivery}</code>
+                        </Link>
+                      </p>
+                    ))}
+                  </article>
+                ))}
             </div>
+            <Pagination
+              label="Order"
+              page={orderPage}
+              total={rows.length}
+              setPage={setOrderPage}
+            />
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -407,21 +430,31 @@ export function Profile({
               <p>No recent transactions were returned.</p>
             ) : (
               <ul>
-                {activity.map((item) => (
-                  <li key={item.hash}>
-                    <a
-                      className="text-link"
-                      href={`https://stellar.expert/explorer/testnet/tx/${item.hash}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {item.hash.slice(0, 12)}…{item.hash.slice(-8)}
-                    </a>{" "}
-                    · {item.successful ? "Succeeded" : "Failed"} ·{" "}
-                    {item.createdAt}
-                  </li>
-                ))}
+                {activity
+                  .slice((activityPage - 1) * pageSize, activityPage * pageSize)
+                  .map((item) => (
+                    <li key={item.hash}>
+                      <a
+                        className="text-link"
+                        href={`https://stellar.expert/explorer/testnet/tx/${item.hash}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {item.hash.slice(0, 12)}…{item.hash.slice(-8)}
+                      </a>{" "}
+                      · {item.successful ? "Succeeded" : "Failed"} ·{" "}
+                      {item.createdAt}
+                    </li>
+                  ))}
               </ul>
+            )}
+            {activity && (
+              <Pagination
+                label="Activity"
+                page={activityPage}
+                total={activity.length}
+                setPage={setActivityPage}
+              />
             )}
           </section>
         </>

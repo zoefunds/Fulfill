@@ -191,4 +191,29 @@ describe("wallet profile", () => {
     fireEvent.click(screen.getByRole("button", { name: "Connect wallet" }));
     expect(connect).toHaveBeenCalledOnce();
   });
+  it("paginates asset balances without losing entries", async () => {
+    m.testnetFunds.mockResolvedValue({
+      active: true,
+      xlm: "10",
+      usdc: null,
+      assets: Array.from({ length: 7 }, (_, index) => ({
+        name: `ASSET${index}`,
+        balance: String(index),
+      })),
+    });
+    render(
+      <MemoryRouter>
+        <Profile wallet={wallet} connect={() => {}} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("ASSET0")).toBeTruthy();
+    expect(screen.queryByText("ASSET6")).toBeNull();
+    fireEvent.click(
+      screen
+        .getByRole("navigation", { name: "Asset pagination" })
+        .querySelectorAll("button")[1],
+    );
+    expect(screen.getByText("ASSET6")).toBeTruthy();
+    expect(screen.queryByText("ASSET0")).toBeNull();
+  });
 });
