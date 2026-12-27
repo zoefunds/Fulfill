@@ -16,7 +16,7 @@ Local tests do not establish security. One competing-acceptance test on testnet 
 
 The current hosted default uses Circle's Stellar testnet USDC, using the Circle testnet issuer. Friendbot funds XLM only; Circle's faucet and its verification are separate. Both parties need a trustline, and issuer controls can restrict the asset. The web trustline flow verifies the connected wallet and testnet, compares signed and prepared transaction hashes, and records uncertain submissions; it still requires real browser-wallet testing. The asset is testnet-only.
 
-## Shared delivery ledger and archived experiment
+## Shared delivery ledger
 
 The companion ledger does not hold funds. It permanently binds a core contract, authenticates each party through `require_auth`, conserves batch categories, prevents allocated quantities exceeding the order total, prevents received quantity dropping below batch-paid units and checks expected revisions. Its payment invokes the core with a scoped delivery ID and expected core sequence. Both contracts' writes roll back if the payment fails. Local tests include a blocked token transfer and expired order. The core still permits direct buyer acceptance, which can consume funds that a supplier associated with a batch; the frontend explicitly separates direct accepted units from batch-paid units. This is a buyer-authorized workflow, not protection against buyer misallocation or false receipt statements.
 

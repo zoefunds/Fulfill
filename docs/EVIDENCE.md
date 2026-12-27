@@ -46,3 +46,11 @@ The original 100 × 10 / 70-unit 700-and-300 proof used an earlier locally issue
 - User previously reported Varial reconnection after reload. The attempted new-trustline browser test used an account that already had a trustline, so that signature flow remains unverified. New batch/reconciliation/payment browser-extension signing remains distinct from successful CLI signatures and mocked UI tests.
 
 See [AUDIT.md](AUDIT.md) for remaining verification gaps. Testnet can reset; neither local tests nor confirmed testnet payments establish production readiness.
+
+## Frontend release verification
+
+Application commit `bbd7417` was pushed to `origin/main` and deployed as Vercel deployment `dpl_FrXzCk6oHKWV8qi2L4aFQpPckuj7`, aliased to https://fulfill-topaz.vercel.app. The production delivery page displayed the confirmed 80 paid units, 0.80 USDC released and 0.20 remaining. The browser restored the connected wallet for a read-only observer view. A CSV download event was observed; its saved file contents were not independently inspected.
+
+A subsequent HTTP check returned 200 for the homepage. Served asset `/assets/main-BEecFo19.js` contains the current B2B positioning and delivery routes and no removed provider reference. Root `git grep` found no removed provider references. `vercel env ls production`, run from `web`, reported no environment variables, confirming removal of the retired worker status setting. Browser access was unavailable for that final follow-up; these checks are not an additional rendered-page audit.
+
+Final follow-up: `VITE_FULFILL_LIVE_TEST=1 npm test -- --run src/live-profile.test.tsx src/live-ledger.test.tsx` from `web` passed both tests against testnet (2 files, 2 tests). These verify account/order discovery and shared-ledger reads, not browser wallet signatures.

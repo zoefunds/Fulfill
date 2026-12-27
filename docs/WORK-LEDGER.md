@@ -1,3 +1,9 @@
 # Release work
 
-Current product: **B2B payments and procurement reconciliation**. Supplier batches, buyer classifications, supplier responses, shared history, incremental payments and exports are implemented. The companion contract is deployed; the real test order reached 80 paid units and 20 unresolved. See EVIDENCE.md and AUDIT.md. Final frontend removal checks, GitHub push and Vercel deployment are in progress.
+Current product: **B2B payments and procurement reconciliation**. Supplier batches, buyer classifications, supplier responses, shared history, incremental payments and exports are implemented. The companion contract is deployed; the real test order reached 80 paid units and 20 unresolved. See EVIDENCE.md and AUDIT.md.
+
+Application commit `bbd7417` was pushed to GitHub main and deployed to https://fulfill-topaz.vercel.app. Vercel deployment `dpl_FrXzCk6oHKWV8qi2L4aFQpPckuj7` is the verified release. The served homepage returns HTTP 200 and its JavaScript includes the current product positioning and delivery-ledger routes. The removed provider name is absent from tracked repository content and the served main bundle. Production environment listing contains no variables; the retired worker setting is removed.
+
+The production delivery page was previously inspected in Chrome with actual contract state. Browser access became unavailable during the final follow-up, so the subsequent verification used HTTP and served assets rather than claiming a new visual review. Existing open tabs need reloading to run the new application bundle.
+
+Remaining verification and entrant decisions are listed in AUDIT.md. The goal is not marked complete: real extension signing for the new ledger, live archive/restoration and final submission requirements remain unresolved.
