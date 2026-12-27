@@ -167,3 +167,10 @@ Added ARCHITECTURE.md describing the actual current modules, routes, signing bou
 The browser-tab connector remained unavailable, but native Chrome controls allowed a limited production check. The current completed order page rendered 0.10 USDC released and zero held, with JSON and CSV snapshot buttons. Chrome reported both downloads complete (JSON 1,727 bytes, CSV 1,955 bytes). The actual downloaded files were located in the browser's configured download folder and parsed: all 43 CSV field records were readable, and JSON/CSV agreed on released atomic amount 1000000, the fixed delivery ID and 100 paid units; JSON showed zero damaged units. This verifies real button-to-file downloads, beyond unit or asset checks.
 
 The active browser tab subsequently changed, so further native interaction stopped. No wallet signature or new transaction was performed. The history-expansion attempt did not yield verified rendered revision rows and is not counted as a new history check.
+
+
+## Release consistency follow-up
+
+Regenerated frontend third-party notices with the documented script; the tracked notice file did not change. The current lockfile still has 55 production/shared entries (48 MIT, 3 Apache-2.0, 2 BSD-3-Clause, 2 ISC) and 196 development entries. This confirms inventory consistency, not legal clearance of every redistribution obligation. README and DEMO now correctly distinguish the confirmed refund/resolution cases from pending browser-signing and archival checks.
+
+Read-only `node web/scripts/ttl.mjs` checked the earlier recorded core order at ledger 6476414. Order and delivery entries remained live through ledgers 6578983 and 6578986; instance through 6578941, code through 6957595. Because none were archived, no restoration was submitted or represented as a successful archival test. These values are observations, not a promise that future access will renew TTL.

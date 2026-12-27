@@ -13,6 +13,6 @@ Open [the guided demo](https://fulfill-topaz.vercel.app/demo). It links six conf
 
 [Open the order](https://fulfill-topaz.vercel.app/orders/3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011), expand revision history and download the JSON or CSV current-state snapshot. The recorded final state is 0.10 deposited, 0.10 released, zero refunded and zero held. Refresh the contract before quoting current state because testnet can reset.
 
-These are operator-controlled test identities and fictional goods, not a customer trial or independent delivery verification. CLI confirmation is not browser-wallet validation. Refund and dispute flows require separate real-network checks before presenting those paths as demonstrated. EVIDENCE.md retains historical test evidence without putting obsolete demos in the primary website.
+These are operator-controlled test identities and fictional goods, not a customer trial or independent delivery verification. CLI confirmation is not browser-wallet validation. Separate confirmed testnet examples cover mutual refund, arbitrator award and timeout fallback; their hashes and exact balances are recorded in EVIDENCE.md. They are not part of the six-step replacement example. EVIDENCE.md retains historical test evidence without putting obsolete demos in the primary website.
 
 Do not submit or deploy mainnet without explicit owner authorization. The repository remains private, so the public-source submission requirement remains unsatisfied.
