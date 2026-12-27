@@ -138,6 +138,8 @@ describe("evidence actions", () => {
     expect(
       await screen.findByText("Relayer did not release a payment"),
     ).toBeTruthy();
+    expect(screen.getByText(/does not distinguish an unsupported result/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /refresh claim and worker report/i })).toBeTruthy();
     fireEvent.click(
       screen.getByRole("button", { name: "Use assessment for receipt lookup" }),
     );
@@ -145,6 +147,9 @@ describe("evidence actions", () => {
       (screen.getByLabelText("Assessment transaction hash") as HTMLInputElement)
         .value,
     ).toBe(`0x${"ab".repeat(32)}`);
+    const readsBefore = m.getClaim.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: /refresh claim and worker report/i }));
+    await waitFor(() => expect(m.getClaim.mock.calls.length).toBeGreaterThan(readsBefore));
   });
   it("distinguishes a claim superseded by another settlement", async () => {
     m.getClaim.mockResolvedValue({ result: { ...claim, sequence: 0n } });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Buffer } from "buffer";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowRight, ExternalLink, RefreshCcw } from "lucide-react";
 import type { Claim, OraclePolicy, Order } from "./oracle-bindings";
 import { formatAmount, hexToBytes, randomId } from "./domain/money";
 import { withReadTimeout } from "./domain/readTimeout";
@@ -534,6 +534,22 @@ export function Evidence({
                           ? relayerPhase[workerProgress.phase ?? ""]
                           : "This claim has not been reported by the worker. It may be delayed or outside its queue."}
                       </p>
+                      {workerProgress.phase === "no_payment" && (
+                        <p className="hint">
+                          The worker did not release funds for this assessment.
+                          This report does not distinguish an unsupported result
+                          from an inconclusive one and is not proof of the final
+                          verdict. Check the assessment and on-chain receipt.
+                          The buyer can still review the order and, when allowed
+                          by its contract, sign acceptance or an expiry refund.
+                        </p>
+                      )}
+                      {workerProgress.phase === "settled" && (
+                        <p className="hint">
+                          Verify the reported transaction and oracle receipt on
+                          Stellar before treating this claim as paid.
+                        </p>
+                      )}
                       {workerProgress.caseAddress && (
                         <p>
                           GenLayer case:{" "}
@@ -572,6 +588,14 @@ export function Evidence({
                       )}
                     </>
                   )}
+                  <button
+                    type="button"
+                    className="button soft"
+                    disabled={busy}
+                    onClick={() => void refresh()}
+                  >
+                    Refresh claim and worker report <RefreshCcw size={16} />
+                  </button>
                 </div>
               )}
             </div>
