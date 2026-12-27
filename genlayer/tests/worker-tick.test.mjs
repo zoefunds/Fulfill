@@ -63,3 +63,26 @@ test("a failed event read leaves the queue untouched and can be retried", async 
   assert.equal(state.position.cursor, "new");
   assert.equal(state.tasks["C:a:b"].phase, "prepared");
 });
+
+test("a blocked claim does not starve another claim with a one-task batch", async () => {
+  const waiting = { stellarContract: "C", orderId: "waiting", deliveryId: "a" };
+  const ready = { stellarContract: "C", orderId: "ready", deliveryId: "b" };
+  const state = { position: { cursor: "old" }, tasks: {} };
+  const attempts = [];
+  const deps = {
+    maxTasks: 1,
+    scan: async () => ({ cursor: "next", lastLedger: 20, claims: [waiting, ready] }),
+    save: async () => {},
+    prepare: async (item) => {
+      attempts.push(item.orderId);
+      if (item.orderId === "waiting") throw Error("Review window still open");
+      return { expected: {} };
+    },
+  };
+  const first = await workerTick(state, deps);
+  assert.equal(first.length, 1);
+  assert.equal(state.tasks["C:waiting:a"].phase, "queued");
+  await workerTick(state, deps);
+  assert.deepEqual(attempts, ["waiting", "ready"]);
+  assert.equal(state.tasks["C:ready:b"].phase, "prepared");
+});
