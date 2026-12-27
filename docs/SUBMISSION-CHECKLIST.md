@@ -6,14 +6,14 @@ This is a readiness record, not a submitted entry. The owner has instructed that
 | --- | --- |
 | Live testnet app | https://fulfill-topaz.vercel.app; deployment and asset checks in EVIDENCE.md |
 | Contract IDs and transaction hashes | EVIDENCE.md links confirmed funding, partial payments and expiry refund |
-| Reproducible frontend | Earlier fresh-clone check recorded in EVIDENCE.md; current standard frontend suite has 86 passing tests and 4 opt-in skips |
-| Contract correctness checks | Fresh target directory: 23 tests passed; scope and remaining limits in AUDIT.md |
+| Reproducible frontend | Clean checkout of 900ce35: npm ci, 90 passing tests, 4 opt-in skips and production build passed |
+| Contract correctness checks | Clean checkout with fresh target directory: all 40 tests passed; scope and remaining limits in AUDIT.md |
 | Source license | Root LICENSE is MIT; third-party notices retain dependency terms |
 | Public full source | Not satisfied: owner explicitly requested private GitHub visibility |
 | AI assistance disclosure | README.md records Codex assistance |
 | Competitor and demand claims | RESEARCH.md; no unique-product or validated-demand claim |
 | Desktop/mobile review | Desktop, 390px mobile and 768px tablet checks recorded in EVIDENCE.md; full role/state coverage remains incomplete |
-| Real browser signing | New delivery-ledger signing walkthrough remains unverified |
+| Real browser signing | Current receipt/replacement signing walkthrough remains unverified; instructions in BROWSER-TEST.md |
 | Archival and restoration | Live public-network restoration remains unverified |
 | Eligibility and deadline | Entrant must verify current official rules and countdown |
 | Version 2 protections | Checklist contract deployed and receipt/replacement sequence confirmed; mutual refund, arbitration and fallback also confirmed; browser signing still incomplete |

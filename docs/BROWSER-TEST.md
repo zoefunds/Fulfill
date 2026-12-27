@@ -1,0 +1,13 @@
+# Current wallet test: receipt and replacement
+
+This is a manual test plan, not evidence that the steps passed. Use https://fulfill-topaz.vercel.app and dedicated Stellar testnet wallets only. Never share secret keys or recovery phrases.
+
+1. Prepare three distinct public addresses: buyer, supplier and test arbitrator. The arbitrator need not sign this scenario. Buyer and supplier need testnet XLM and the Circle testnet USDC trustline. Fund the buyer with at least 0.10 testnet USDC using Get test funds.
+2. Connect the buyer and create an order: 10 units at 0.01 USDC each. Enter supplier and arbitrator addresses, future acceptance and shipment deadlines (shipment later than acceptance), 24-hour inspection and 24-hour arbitration. Explicitly agree a fallback, such as 50% supplier, for this fictional test. Review the 0.10 USDC deposit and sign.
+3. Keep the order URL and order ID. With the supplier wallet, open the same URL, accept the terms and record a delivery of 10 units. Record its delivery ID.
+4. With the buyer wallet, report 8 usable, 2 damaged, 0 missing and 0 awaiting. Select the applicable damage reason. Review and sign. Expected: 0.08 USDC released and 0.02 held.
+5. With the supplier wallet, declare 2 replacement units against that delivery. Use a fictional reference such as TEST-REPLACEMENT-1. Expected: no payment from this declaration.
+6. With the buyer wallet, confirm 2 damaged units replaced and 0 missing units replaced. Review and sign. Expected: another 0.02 USDC released, bringing the total to 0.10 released and zero held. Order and delivery IDs must remain unchanged.
+7. Refresh and check the revision history and JSON/CSV snapshots. Reload the page and check wallet reconnection. Both participants should find the order in Profile or by its ID.
+
+Verify the address shown by Fulfill before each signature. Use Varial's account switcher; if the website still shows the prior account, reconnect and do not sign until it matches. If a result is unknown, use Check status instead of resubmitting. Report the last successful step, public transaction hashes if available, and exact error text. Do not report this as passed until each expected balance/state transition is observed.

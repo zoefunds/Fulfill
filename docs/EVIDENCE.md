@@ -153,3 +153,10 @@ Added `node web/scripts/verify-order.mjs <order-id>`, a read-only testnet verifi
 The completed checklist example verified deposited=1000000, released=1000000, refunded=0, held=0 atomic USDC. Observed ledger 6476342: order live-until 6593378 and batch live-until 6593386. These observed TTL values are not a retention guarantee or evidence of restoration. The three recorded refund/resolution orders also verified against their recorded amounts. Invalid input and an absent all-zero order ID both failed without a success report.
 
 Initial execution failed on old-style XDR accessors; inspection of the installed SDK declarations showed enum and struct properties, and the script was corrected before successful reads. Installed SDK `assembled_transaction.js` shows that `restore: true` may call `restoreFootprint` and `signAndSend` while simulating. That option remains disabled; a fully tracked restoration flow and real archival/replay test remain outstanding. This verifier checks one live order, not aggregate contract solvency or every historical revision.
+
+
+## Current clean-checkout reproduction
+
+Cloned commit `900ce35` with `git clone --no-hardlinks` into `/tmp/fulfill-current-release.ayfWTE/repo`. From its `web` directory, `npm ci` installed 201 packages and reported zero audit vulnerabilities; `npm test` passed 90 tests with 4 opt-in skips; `npm run build` passed TypeScript and Vite with the existing large-bundle warning. `cargo test --workspace --locked` built into the clone's fresh target directory and passed all 40 tests (16 core, 7 companion, 17 current settlement). Existing machine toolchains and Cargo download cache were used; this is not a clean operating-system installation.
+
+Added ARCHITECTURE.md describing the actual current modules, routes, signing boundaries and storage limits. Added BROWSER-TEST.md with a 0.10-USDC, 10-unit receipt/replacement test plan after the owner requested step-by-step instructions. Those manual steps are pending, not recorded as successful transactions.
