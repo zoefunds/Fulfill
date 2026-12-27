@@ -27,6 +27,7 @@ import {
   RefreshCcw,
 } from "lucide-react";
 import { StrKey } from "@stellar/stellar-sdk";
+import { Buffer } from "buffer";
 import type { Order } from "./bindings/src/types";
 import { expiredAtLedger } from "./domain/ledger";
 import {
@@ -55,7 +56,7 @@ import {
 } from "./stellar/client";
 import { loadPage } from "./navigation";
 import { Evidence } from "./Evidence";
-import { ORACLE_CONTRACT } from "./stellar/oracle";
+import { ORACLE_CONTRACT, TEST_ORACLE, oracleClient } from "./stellar/oracle";
 import "./styles.css";
 
 const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-6)}`;
@@ -799,10 +800,19 @@ export function Create({
   const [price, setPrice] = useState("");
   const [expiry, setExpiry] = useState("");
   const [id] = useState(randomId);
+  const [deliveryId] = useState(randomId);
+  const [oracleEnabled, setOracleEnabled] = useState(false);
+  const [reviewSeconds, setReviewSeconds] = useState("3600");
+  const [oracleConsent, setOracleConsent] = useState(false);
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState(false);
+  useEffect(() => {
+    setAgree(false);
+    setOracleConsent(false);
+    setReview(false);
+  }, [wallet]);
   let total: bigint | undefined;
   try {
     if (quantity && price) total = BigInt(quantity) * parseAmount(price);
@@ -831,6 +841,15 @@ export function Create({
     if (!Number.isFinite(t) || t <= 0)
       throw Error("Choose a valid expiry date and time.");
     if (!agree) throw Error("Confirm that both parties understand the terms.");
+    if (oracleEnabled) {
+      if (
+        !/^\d+$/.test(reviewSeconds) ||
+        BigInt(reviewSeconds) < 60n ||
+        BigInt(reviewSeconds) > 18446744073709551615n
+      )
+        throw Error("Choose a review period of at least 60 seconds.");
+      if (!oracleConsent) throw Error("Confirm the trusted relayer terms.");
+    }
     return { unit, t };
   }
   async function checkExpiry(t: number) {
@@ -840,6 +859,11 @@ export function Create({
       throw Error(
         "Choose an expiry later than the latest testnet ledger time.",
       );
+    if (
+      oracleEnabled &&
+      BigInt(t) <= BigInt(ledger.closeTime) + BigInt(reviewSeconds)
+    )
+      throw Error("Expiry must be later than the minimum review period.");
   }
   async function reviewOrder() {
     setBusy(true);
@@ -860,19 +884,34 @@ export function Create({
     try {
       const { unit, t } = validate();
       await checkExpiry(t);
-      const c = client(wallet);
+      const c = oracleEnabled ? oracleClient(wallet) : client(wallet);
       if ((await c.token()).result !== TOKEN)
         throw Error("Configured asset does not match the deployed contract.");
-      const tx = await c.create_order({
-        id: hexToBytes(id),
+      const common = {
+        id: Buffer.from(hexToBytes(id)),
         buyer: wallet,
         supplier,
         quantity: BigInt(quantity),
         unit_price: unit,
         expiry: BigInt(t),
+      };
+      const tx = oracleEnabled
+        ? await oracleClient(wallet).create_order_with_oracle({
+            ...common,
+            oracle: TEST_ORACLE,
+            min_review_seconds: BigInt(reviewSeconds),
+          })
+        : await client(wallet).create_order(common);
+      const hash = await submit(tx, {
+        orderId: id,
+        kind: "create",
+        ...(oracleEnabled ? { contractId: ORACLE_CONTRACT, deliveryId } : {}),
       });
-      const hash = await submit(tx, { orderId: id, kind: "create" });
-      loadPage(`/orders/${id}?tx=${hash}`);
+      loadPage(
+        oracleEnabled
+          ? `/evidence?order=${id}&delivery=${deliveryId}&tx=${hash}`
+          : `/orders/${id}?tx=${hash}`,
+      );
     } catch (e) {
       setError(err(e));
     } finally {
@@ -895,9 +934,9 @@ export function Create({
         <div className="risk-note">
           <ShieldCheck size={19} />
           <p>
-            Acceptance is controlled by the buyer. A supplier should agree to
-            the price and expiry before shipping. No arbitration or physical
-            verification is provided.
+            The default order is controlled by the buyer. The optional testnet
+            evidence mode also trusts a relayer to release payment. Neither
+            mode proves physical delivery.
           </p>
         </div>
         <div className="terms-guide">
@@ -1001,6 +1040,60 @@ export function Create({
           Acceptance ends at expiry. A refund requires a separate buyer-signed
           transaction.
         </p>
+        <label className="check">
+          <input
+            type="checkbox"
+            disabled={busy}
+            checked={oracleEnabled}
+            onChange={(e) => {
+              setOracleEnabled(e.target.checked);
+              setOracleConsent(false);
+              setReview(false);
+            }}
+          />
+          <span>Enable experimental evidence review for this testnet order</span>
+        </label>
+        {oracleEnabled && (
+          <>
+            <p className="hint">
+              This uses a separate contract and a trusted relayer. The relayer
+              can release funds without the buyer's signature, can be wrong or
+              compromised, and may be offline. Only example.org and example.net
+              evidence is currently accepted. Do not use real funds or private
+              information.
+            </p>
+            <label htmlFor="review-seconds">Minimum review period in seconds</label>
+            <input
+              id="review-seconds"
+              inputMode="numeric"
+              disabled={busy}
+              value={reviewSeconds}
+              onChange={(e) => {
+                setReviewSeconds(e.target.value);
+                setReview(false);
+              }}
+            />
+            <p className="hint">
+              The supplier must leave at least this long for the buyer to submit
+              counterevidence. Minimum 60 seconds for this testnet experiment.
+            </p>
+            <label className="check">
+              <input
+                type="checkbox"
+                disabled={busy}
+                checked={oracleConsent}
+                onChange={(e) => {
+                  setOracleConsent(e.target.checked);
+                  setReview(false);
+                }}
+              />
+              <span>
+                I understand and accept the trusted relayer's authority and the
+                limitations of this testnet experiment.
+              </span>
+            </label>
+          </>
+        )}
         <div className="summary-row">
           <span>Total to fund</span>
           <strong>
@@ -1018,8 +1111,8 @@ export function Create({
             }}
           />{" "}
           <span>
-            I understand acceptance is buyer-controlled, irreversible, and any
-            remainder is refundable after expiry.
+            I understand acceptance is irreversible and any remainder is
+            refundable by the buyer after expiry.
           </span>
         </label>
         {error && (
@@ -1057,6 +1150,7 @@ export function Create({
               <p>
                 Order ID: <code>{id}</code>
               </p>
+              {oracleEnabled && <p>Trusted relayer: <code>{TEST_ORACLE}</code><br />Minimum review: {reviewSeconds} seconds<br />Sandbox contract: <code>{ORACLE_CONTRACT}</code></p>}
             </div>
             <button
               className="button blue-button wide"

@@ -29,8 +29,14 @@ const mocks = vi.hoisted(() => ({
   testnetFunds: vi.fn(),
   fundTestnetXlm: vi.fn(),
   addUsdcTrustline: vi.fn(),
+  oracleClient: vi.fn(),
+  createOracleOrder: vi.fn(),
 }));
 vi.mock("./navigation", () => ({ loadPage: mocks.loadPage }));
+vi.mock("./stellar/oracle", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./stellar/oracle")>()),
+  oracleClient: mocks.oracleClient,
+}));
 vi.mock("./stellar/client", async (importOriginal) => {
   const original = await importOriginal<typeof import("./stellar/client")>();
   return {
@@ -77,6 +83,11 @@ beforeEach(() => {
   mocks.acceptDelivery.mockResolvedValue({ kind: "accept-tx" });
   mocks.refundExpired.mockResolvedValue({ kind: "refund-tx" });
   mocks.submit.mockResolvedValue("ab".repeat(32));
+  mocks.createOracleOrder.mockResolvedValue({ kind: "create-oracle" });
+  mocks.oracleClient.mockReturnValue({
+    token: async () => ({ result: token }),
+    create_order_with_oracle: mocks.createOracleOrder,
+  });
   mocks.getOrder.mockResolvedValue({
     result: {
       unwrap: () => ({
@@ -123,7 +134,9 @@ function fillOrder() {
   fireEvent.change(screen.getByLabelText("Expiry · local time"), {
     target: { value: "2030-01-01T00:00" },
   });
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /acceptance is irreversible/i }),
+  );
 }
 function renderOrder(wallet = "") {
   return render(
@@ -172,9 +185,15 @@ describe("public navigation", () => {
     });
     const link = within(navigation).getByRole("link", { name: "Testnet demo" });
     expect(link.getAttribute("href")).toBe("/demo");
-    link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+    link.addEventListener("click", (event) => event.preventDefault(), {
+      once: true,
+    });
     fireEvent.click(link);
-    expect(screen.getByRole("button", { name: "Open navigation" }).getAttribute("aria-expanded")).toBe("false");
+    expect(
+      screen
+        .getByRole("button", { name: "Open navigation" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
   });
 });
 
@@ -226,6 +245,48 @@ describe("pending transaction banner", () => {
 });
 
 describe("order creation review", () => {
+  it("requires explicit consent before preparing a trusted oracle order", async () => {
+    render(
+      <MemoryRouter>
+        <Create wallet={buyer} connect={() => {}} />
+      </MemoryRouter>,
+    );
+    fillOrder();
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: /enable experimental evidence review/i,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /review order/i }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "trusted relayer terms",
+    );
+    expect(mocks.createOracleOrder).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /accept the trusted relayer/i }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /review order/i }));
+    expect(await screen.findByText("Review before signing")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: /sign and fund order/i }),
+    );
+    await waitFor(() => expect(mocks.createOracleOrder).toHaveBeenCalledOnce());
+    expect(mocks.createOracleOrder.mock.calls[0][0]).toMatchObject({
+      buyer,
+      supplier,
+      quantity: 100n,
+      unit_price: 100000000n,
+      min_review_seconds: 3600n,
+      oracle: "GBOQZK7OFMNMKRDGOTA4KAFSUXUCZ7CZ7KND7GYHDOC7DB74NL563WMG",
+    });
+    await waitFor(() =>
+      expect(mocks.loadPage).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^\/evidence\?order=[a-f0-9]{64}&delivery=[a-f0-9]{64}&tx=/,
+        ),
+      ),
+    );
+  });
   it("uses ledger time and displays the full parties before signing", async () => {
     render(
       <MemoryRouter>
@@ -476,35 +537,78 @@ describe("delivery timeline", () => {
   });
 });
 
-
 describe("order total", () => {
   it("explains missing values and calculates a total after entry", () => {
-    render(<MemoryRouter><Create wallet="" connect={() => {}} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Create wallet="" connect={() => {}} />
+      </MemoryRouter>,
+    );
     expect(screen.getByText("Enter quantity and price")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Quantity"), {target: {value: "3"}});
-    fireEvent.change(screen.getByLabelText("Price per unit"), {target: {value: "2.50"}});
+    fireEvent.change(screen.getByLabelText("Quantity"), {
+      target: { value: "3" },
+    });
+    fireEvent.change(screen.getByLabelText("Price per unit"), {
+      target: { value: "2.50" },
+    });
     expect(screen.getByText("7.50")).toBeTruthy();
   });
 });
 
 describe("testnet funds page", () => {
   it("offers trustline signing only after the connected account is active and lacks a trustline", async () => {
-    mocks.testnetFunds.mockResolvedValue({active: true, xlm: "10", usdc: null});
-    render(<MemoryRouter><Faucet wallet={buyer} connect={() => {}} /></MemoryRouter>);
-    const trust = screen.getByRole("button", {name: "Sign USDC trustline"}) as HTMLButtonElement;
+    mocks.testnetFunds.mockResolvedValue({
+      active: true,
+      xlm: "10",
+      usdc: null,
+    });
+    render(
+      <MemoryRouter>
+        <Faucet wallet={buyer} connect={() => {}} />
+      </MemoryRouter>,
+    );
+    const trust = screen.getByRole("button", {
+      name: "Sign USDC trustline",
+    }) as HTMLButtonElement;
     await waitFor(() => expect(trust.disabled).toBe(false));
     mocks.addUsdcTrustline.mockResolvedValue("ab".repeat(32));
-    mocks.testnetFunds.mockResolvedValue({active: true, xlm: "10", usdc: "0.0000000"});
+    mocks.testnetFunds.mockResolvedValue({
+      active: true,
+      xlm: "10",
+      usdc: "0.0000000",
+    });
     fireEvent.click(trust);
-    await waitFor(() => expect(mocks.addUsdcTrustline).toHaveBeenCalledWith(buyer));
-    await screen.findByText("USDC trustline already active. No signature is needed.");
-    expect(screen.queryByRole("button", { name: "Sign USDC trustline" })).toBeNull();
-    expect(screen.getByRole("status").textContent).toContain("USDC trustline submitted");
+    await waitFor(() =>
+      expect(mocks.addUsdcTrustline).toHaveBeenCalledWith(buyer),
+    );
+    await screen.findByText(
+      "USDC trustline already active. No signature is needed.",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Sign USDC trustline" }),
+    ).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain(
+      "USDC trustline submitted",
+    );
   });
   it("does not offer trustline signing for an unfunded account", async () => {
-    mocks.testnetFunds.mockResolvedValue({active: false, xlm: "0", usdc: null});
-    render(<MemoryRouter><Faucet wallet={buyer} connect={() => {}} /></MemoryRouter>);
+    mocks.testnetFunds.mockResolvedValue({
+      active: false,
+      xlm: "0",
+      usdc: null,
+    });
+    render(
+      <MemoryRouter>
+        <Faucet wallet={buyer} connect={() => {}} />
+      </MemoryRouter>,
+    );
     await screen.findByText(/Account: not active/);
-    expect((screen.getByRole("button", {name: "Sign USDC trustline"}) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Sign USDC trustline",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
   });
 });

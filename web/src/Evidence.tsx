@@ -1,9 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Buffer } from "buffer";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import type { Claim, OraclePolicy, Order } from "./oracle-bindings";
-import { hexToBytes } from "./domain/money";
-import { networkCheck, pending, server, submit, TOKEN } from "./stellar/client";
+import { formatAmount, hexToBytes, randomId } from "./domain/money";
+import {
+  ASSET_CODE,
+  networkCheck,
+  pending,
+  server,
+  submit,
+  TOKEN,
+} from "./stellar/client";
 import {
   makeManifest,
   ORACLE_CONTRACT,
@@ -43,9 +50,15 @@ export function Evidence({
   const [quantity, setQuantity] = useState("");
   const [reviewEnd, setReviewEnd] = useState("");
   const [consent, setConsent] = useState(false);
+  const [settleQuantity, setSettleQuantity] = useState("");
+  const [settleConsent, setSettleConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    setConsent(false);
+    setSettleConsent(false);
+  }, [wallet]);
 
   async function read(): Promise<Snapshot> {
     const id = orderId.trim().toLowerCase(),
@@ -80,6 +93,8 @@ export function Evidence({
     setError("");
     setNotice("");
     setSnapshot(null);
+    setSettleConsent(false);
+    setConsent(false);
     try {
       await read();
     } catch (e) {
@@ -179,11 +194,71 @@ export function Evidence({
       setBusy(false);
     }
   }
+  async function settle(kind: "accept" | "refund") {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      if (!snapshot || !wallet)
+        throw Error("Load the order and connect the buyer wallet first.");
+      if (!settleConsent)
+        throw Error("Confirm the settlement terms before signing.");
+      const current = await read();
+      if (wallet !== current.order.buyer)
+        throw Error("Only the buyer can sign this action.");
+      if (current.order.status.tag !== "Open")
+        throw Error("This order is no longer open.");
+      const expired = current.ledgerTime >= current.order.expiry;
+      if ((kind === "refund") !== expired) {
+        setSettleConsent(false);
+        throw Error(
+          "The order's expiry status has changed. Review the refreshed order.",
+        );
+      }
+      const c = oracleClient(wallet);
+      let tx;
+      if (kind === "accept") {
+        if (
+          !/^\d+$/.test(settleQuantity) ||
+          BigInt(settleQuantity) < 1n ||
+          BigInt(settleQuantity) >
+            current.order.quantity_total - current.order.quantity_accepted
+        )
+          throw Error("Enter a whole quantity within the remaining units.");
+        tx = await c.accept_delivery({
+          id: hex(current.orderId),
+          delivery_id: hex(current.deliveryId),
+          sequence: current.order.next_sequence,
+          quantity: BigInt(settleQuantity),
+        });
+      } else tx = await c.refund_expired({ id: hex(current.orderId) });
+      const hash = await submit(tx, {
+        orderId: current.orderId,
+        contractId: ORACLE_CONTRACT,
+        deliveryId: kind === "accept" ? current.deliveryId : undefined,
+        sequence:
+          kind === "accept"
+            ? current.order.next_sequence.toString()
+            : undefined,
+        kind,
+      });
+      setNotice(`Confirmed testnet transaction: ${hash}`);
+      setSettleConsent(false);
+      setSettleQuantity("");
+      await read();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   const changeId = (setter: (value: string) => void, value: string) => {
     setter(value);
     setSnapshot(null);
     setError("");
     setNotice("");
+    setSettleConsent(false);
+    setConsent(false);
   };
   return (
     <main id="main-content" tabIndex={-1} className="section">
@@ -232,6 +307,17 @@ export function Evidence({
               onChange={(e) => changeId(setDeliveryId, e.target.value)}
               spellCheck={false}
             />
+            <button
+              className="button soft"
+              disabled={busy}
+              onClick={() => changeId(setDeliveryId, randomId())}
+            >
+              Generate a delivery ID
+            </button>
+            <p className="hint">
+              Share the order ID and delivery ID with the other party. Keep the
+              same delivery ID when checking a pending transaction.
+            </p>
             <div className="evidence-actions">
               <button
                 className="button dark"
@@ -250,6 +336,8 @@ export function Evidence({
                   setSnapshot(null);
                   setError("");
                   setNotice("");
+                  setSettleConsent(false);
+                  setConsent(false);
                 }}
               >
                 Use confirmed sample IDs
@@ -316,6 +404,43 @@ export function Evidence({
                   </dd>
                 </div>
                 <div>
+                  <dt>Deposited</dt>
+                  <dd>
+                    {formatAmount(snapshot.order.deposited)} {ASSET_CODE}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Released</dt>
+                  <dd>
+                    {formatAmount(snapshot.order.released)} {ASSET_CODE}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Refunded</dt>
+                  <dd>
+                    {formatAmount(snapshot.order.refunded)} {ASSET_CODE}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Remaining funds</dt>
+                  <dd>
+                    {formatAmount(
+                      snapshot.order.deposited -
+                        snapshot.order.released -
+                        snapshot.order.refunded,
+                    )}{" "}
+                    {ASSET_CODE}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Expiry</dt>
+                  <dd>
+                    {new Date(
+                      Number(snapshot.order.expiry) * 1000,
+                    ).toUTCString()}
+                  </dd>
+                </div>
+                <div>
                   <dt>Claim</dt>
                   <dd>
                     {snapshot.claim
@@ -362,6 +487,86 @@ export function Evidence({
           )}
         </div>
         <aside>
+          {snapshot && (
+            <div className="panel action-card">
+              <span className="eyebrow">BUYER SETTLEMENT</span>
+              <h2>
+                {snapshot.ledgerTime >= snapshot.order.expiry
+                  ? "Refund the remainder"
+                  : "Accept delivery"}
+              </h2>
+              <p className="muted">
+                The buyer may sign an acceptance before expiry or a refund after
+                expiry. Acceptance pays the supplier immediately and can
+                supersede an open evidence claim.
+              </p>
+              {snapshot.ledgerTime < snapshot.order.expiry && (
+                <>
+                  <label htmlFor="settle-quantity">Units to accept</label>
+                  <input
+                    id="settle-quantity"
+                    inputMode="numeric"
+                    disabled={busy}
+                    value={settleQuantity}
+                    onChange={(e) => {
+                      setSettleQuantity(e.target.value);
+                      setSettleConsent(false);
+                    }}
+                  />
+                  <p className="hint">
+                    The delivery ID above identifies this acceptance and cannot
+                    pay twice.
+                  </p>
+                  <div className="summary-row">
+                    <span>Supplier receives</span>
+                    <strong>
+                      {/^\d+$/.test(settleQuantity) &&
+                      BigInt(settleQuantity) <=
+                        snapshot.order.quantity_total -
+                          snapshot.order.quantity_accepted
+                        ? `${formatAmount(BigInt(settleQuantity) * snapshot.order.unit_price)} ${ASSET_CODE}`
+                        : "Enter a valid quantity"}
+                    </strong>
+                  </div>
+                </>
+              )}
+              <label className="check">
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={settleConsent}
+                  onChange={(e) => setSettleConsent(e.target.checked)}
+                />
+                <span>
+                  I understand this buyer-signed action is irreversible.
+                </span>
+              </label>
+              {!wallet ? (
+                <button className="button dark wide" onClick={connect}>
+                  Connect buyer wallet <ArrowRight size={16} />
+                </button>
+              ) : (
+                <button
+                  className="button dark wide"
+                  disabled={
+                    busy || snapshot.order.status.tag !== "Open" || !!pending()
+                  }
+                  onClick={() =>
+                    void settle(
+                      snapshot.ledgerTime >= snapshot.order.expiry
+                        ? "refund"
+                        : "accept",
+                    )
+                  }
+                >
+                  {snapshot.ledgerTime >= snapshot.order.expiry
+                    ? "Sign refund"
+                    : "Sign acceptance"}{" "}
+                  <ArrowRight size={16} />
+                </button>
+              )}
+            </div>
+          )}
           <div className="panel action-card">
             <span className="eyebrow">PUBLIC TESTNET EVIDENCE</span>
             <h2>Submit evidence</h2>

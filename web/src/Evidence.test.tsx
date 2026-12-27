@@ -19,6 +19,8 @@ const m = vi.hoisted(() => ({
   openClaim: vi.fn(),
   counter: vi.fn(),
   getClaim: vi.fn(),
+  acceptDelivery: vi.fn(),
+  refundExpired: vi.fn(),
 }));
 vi.mock("./stellar/client", async (original) => ({
   ...(await original<typeof import("./stellar/client")>()),
@@ -42,6 +44,10 @@ const order = {
   quantity_accepted: 2n,
   next_sequence: 1n,
   expiry: 2000000000n,
+  unit_price: 10000000n,
+  deposited: 100000000n,
+  released: 20000000n,
+  refunded: 0n,
 };
 const claim = {
   sequence: 1n,
@@ -59,6 +65,8 @@ beforeEach(() => {
   m.getClaim.mockResolvedValue({ result: null });
   m.openClaim.mockResolvedValue({ kind: "claim" });
   m.counter.mockResolvedValue({ kind: "counter" });
+  m.acceptDelivery.mockResolvedValue({ kind: "accept" });
+  m.refundExpired.mockResolvedValue({ kind: "refund" });
   m.oracleClient.mockReturnValue({
     token: async () => ({
       result: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
@@ -70,6 +78,8 @@ beforeEach(() => {
     get_claim: m.getClaim,
     open_claim: m.openClaim,
     submit_counter_evidence: m.counter,
+    accept_delivery: m.acceptDelivery,
+    refund_expired: m.refundExpired,
   });
 });
 afterEach(cleanup);
@@ -84,9 +94,92 @@ function consent() {
   fireEvent.change(screen.getByLabelText("Public HTTPS URLs"), {
     target: { value: "https://example.net/" },
   });
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(
+    screen.getByRole("checkbox", {
+      name: /links and their contents are public/i,
+    }),
+  );
 }
 describe("evidence actions", () => {
+  it("clears settlement confirmation when the connected wallet changes", async () => {
+    const view=render(<Evidence wallet={buyer} connect={() => {}} />);
+    await load();
+    const checkbox=screen.getByRole("checkbox", {name:/buyer-signed action is irreversible/i}) as HTMLInputElement;
+    fireEvent.click(checkbox);
+    expect(checkbox.checked).toBe(true);
+    view.rerender(<Evidence wallet={supplier} connect={() => {}} />);
+    expect(checkbox.checked).toBe(false);
+  });
+  it("prepares buyer acceptance with the live sequence and chosen delivery ID", async () => {
+    render(<Evidence wallet={buyer} connect={() => {}} />);
+    await load();
+    fireEvent.change(screen.getByLabelText("Units to accept"), {
+      target: { value: "3" },
+    });
+    expect(screen.getByText("3.00 USDC")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: /buyer-signed action is irreversible/i,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Sign acceptance" }));
+    await waitFor(() => expect(m.acceptDelivery).toHaveBeenCalledOnce());
+    expect(m.acceptDelivery.mock.calls[0][0]).toMatchObject({
+      sequence: 1n,
+      quantity: 3n,
+    });
+    expect(m.submit).toHaveBeenCalledOnce();
+  });
+  it("prepares a buyer refund only after ledger expiry", async () => {
+    m.getLatestLedger.mockResolvedValue({ closeTime: "2000000000" });
+    render(<Evidence wallet={buyer} connect={() => {}} />);
+    await load();
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: /buyer-signed action is irreversible/i,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Sign refund" }));
+    await waitFor(() => expect(m.refundExpired).toHaveBeenCalledOnce());
+    expect(m.acceptDelivery).not.toHaveBeenCalled();
+  });
+  it("blocks a non-buyer from signing a settlement", async () => {
+    render(<Evidence wallet={supplier} connect={() => {}} />);
+    await load();
+    fireEvent.change(screen.getByLabelText("Units to accept"), {
+      target: { value: "1" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: /buyer-signed action is irreversible/i,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Sign acceptance" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /Only the buyer/,
+    );
+    expect(m.submit).not.toHaveBeenCalled();
+  });
+  it("clears confirmation if expiry is crossed before signing", async () => {
+    m.getLatestLedger
+      .mockResolvedValueOnce({ closeTime: "1800000000" })
+      .mockResolvedValueOnce({ closeTime: "2000000000" });
+    render(<Evidence wallet={buyer} connect={() => {}} />);
+    await load();
+    fireEvent.change(screen.getByLabelText("Units to accept"), {
+      target: { value: "1" },
+    });
+    const checkbox = screen.getByRole("checkbox", {
+      name: /buyer-signed action is irreversible/i,
+    }) as HTMLInputElement;
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole("button", { name: "Sign acceptance" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /expiry status has changed/,
+    );
+    expect(checkbox.checked).toBe(false);
+    expect(m.submit).not.toHaveBeenCalled();
+  });
   it("builds a supplier-signed claim using the latest sequence and canonical URLs", async () => {
     render(<Evidence wallet={supplier} connect={() => {}} />);
     await load();
