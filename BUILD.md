@@ -2,15 +2,13 @@
 
 **Pay for what arrives. Protect what doesn't.**
 
-Version 1.0 | Stellar Hacks: Full Orbit | 26 December 2026 | Proposed implementation, not deployed or tested.
+Original specification v1.0 | 26 December 2026. Retained requirements baseline, not a current status report. The user-approved addendum below and docs/DELIVERY-LEDGER.md describe the current scope; docs/EVIDENCE.md records actual deployments and tests.
 
 ## 1. Mission and scope
 
 Build a quantity-aware purchase-order settlement application for small buyers and suppliers who accept deliveries in batches. A buyer prefunds a fixed-price order; each authorized acceptance releases exactly the value of newly accepted units. The remainder stays locked until further acceptance or the agreed expiry. Both parties can inspect the same settlement state and receipts without trusting the frontend's accounting.
 
 Illustrative scenario: a clinic orders 100 boxes at 10 test dollars each. It receives 70, approves those units, and the supplier receives 700. The remaining 300 stays protected. A repeated delivery ID cannot trigger another payout. At expiry, the buyer can reclaim the unspent amount. No real medical records or real commerce are involved.
-
-The differentiator is a quantity-conserving settlement ledger, not escrow alone. Escrow, milestone releases and three-way matching already exist. Originality against current competitors and actual customer demand remain unverified. Do not claim physical delivery verification: authorized acceptance is the source of truth, not an oracle.
 
 ## 2. Competition and preflight gate
 
@@ -188,3 +186,5 @@ Judging strategy: working product (30) reproducible core; innovation (25) quanti
 - [ ] User reviews final submission; agent does not submit or spend money without permission.
 
 Open decisions: exact test asset, wallet adapter, expiry/TTL implementation, competitor overlap, actual available hours and hosting. Resolve by preflight; document decisions and evidence. This specification deliberately chooses buyer-controlled acceptance, one fixed-price line item, testnet and no arbitration for P0. These are proposed design choices, not user-confirmed commercial requirements.
+
+## User-approved scope addendum: December 27, 2026

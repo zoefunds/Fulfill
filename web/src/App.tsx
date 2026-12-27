@@ -57,10 +57,9 @@ import {
   submit,
 } from "./stellar/client";
 import { loadPage } from "./navigation";
-import { Evidence } from "./Evidence";
+import { Deliveries } from "./Deliveries";
 import { Profile } from "./Profile";
 import { Pagination, pageSize } from "./components/Pagination";
-import { EVIDENCE_HOSTS, ORACLE_CONTRACT, SAMPLE_ASSESSMENT, SAMPLE_EVIDENCE_DELIVERY, SAMPLE_EVIDENCE_ORDER, TEST_ORACLE, oracleClient } from "./stellar/oracle";
 import "./styles.css";
 
 const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-6)}`;
@@ -166,7 +165,6 @@ export function App() {
           <Link reloadDocument onClick={() => setMenu(false)} to="/demo">
             Testnet demo
           </Link>
-          <Link reloadDocument onClick={() => setMenu(false)} to="/evidence">Evidence lab</Link>
           <Link reloadDocument onClick={() => setMenu(false)} to="/profile">Profile</Link>
           <a
             href={explorer("contract", CONTRACT)}
@@ -237,7 +235,7 @@ export function App() {
             >
               View transaction <ExternalLink size={14} />
             </a>
-            {pendingTransaction.orderId && <Link reloadDocument to={pendingTransaction.contractId === ORACLE_CONTRACT ? `/evidence?order=${pendingTransaction.orderId}&delivery=${pendingTransaction.deliveryId || ""}` : `/orders/${pendingTransaction.orderId}`}>
+            {pendingTransaction.orderId && <Link reloadDocument to={`/orders/${pendingTransaction.orderId}`}>
               View order <ArrowRight size={14} />
             </Link>}
           </div>
@@ -255,8 +253,8 @@ export function App() {
             <Detail key={route.pathname} wallet={wallet} connect={connect} />
           }
         />
+        <Route path="/orders/:id/deliveries" element={<Deliveries wallet={wallet} connect={connect} />} />
         <Route path="/demo" element={<Demo />} />
-        <Route path="/evidence" element={<Evidence wallet={wallet} connect={connect} />} />
         <Route path="/profile" element={<Profile wallet={wallet} connect={connect} />} />
         <Route path="/faucet" element={<Faucet wallet={wallet} connect={connect} />} />
         <Route
@@ -352,14 +350,14 @@ function Questions({
 
 function Home() {
   const [id, setId] = useState("");
-  const [orderType, setOrderType] = useState<"buyer" | "evidence">("buyer");
+
   const [error, setError] = useState("");
   function find(e: React.FormEvent) {
     e.preventDefault();
     try {
       hexToBytes(id);
       const normalized = id.toLowerCase();
-      loadPage(orderType === "evidence" ? `/evidence?order=${normalized}` : `/orders/${normalized}`);
+      loadPage(`/orders/${normalized}`);
     } catch (e) {
       setError(err(e));
     }
@@ -386,7 +384,7 @@ function Home() {
         </div>
         <Badge>
           <img src="/stellar.svg" className="stellar-logo" alt="" /> Stellar
-          testnet
+          testnet · B2B payments and procurement reconciliation
         </Badge>
         <h1>
           Pay for what arrives.
@@ -394,8 +392,7 @@ function Home() {
           <em>Protect what doesn’t.</em>
         </h1>
         <p>
-          One clear place for buyers and suppliers to settle deliveries as
-          they’re accepted.
+          A shared delivery-and-payment ledger for small wholesalers and their business customers. Track what arrived, what is owed and what remains outstanding.
         </p>
         <div className="actions">
           <Link reloadDocument className="button dark" to="/orders/new">
@@ -406,8 +403,7 @@ function Home() {
           </Link>
         </div>
         <div className="hero-foot">
-          A TESTNET EXPERIMENT <span aria-hidden="true">·</span> BUILT FOR
-          PARTIAL DELIVERIES
+          WHAT ARRIVED · WHAT DO WE OWE · WHAT IS STILL OUTSTANDING
         </div>
       </section>
       <section className="section lookup">
@@ -421,8 +417,7 @@ function Home() {
             <em>in the open.</em>
           </h2>
           <p>
-            Have an order ID? Choose the contract used by the order and inspect
-            its current settlement state. No wallet is needed to read it.
+            Have an order ID? Inspect the shared settlement state and open its delivery ledger. No wallet is needed to read it.
           </p>
         </div>
         <form className="lookup-card" onSubmit={find}>
@@ -431,12 +426,6 @@ function Home() {
           </div>
           <h3>Find an order</h3>
           <p>Paste the 64-character order ID shared with you.</p>
-          <label htmlFor="lookup-type">Order type</label>
-          <select id="lookup-type" value={orderType} onChange={(e) => {setOrderType(e.target.value as "buyer" | "evidence");setError("");}}>
-            <option value="buyer">Buyer-controlled order</option>
-            <option value="evidence">Experimental evidence order</option>
-          </select>
-          {orderType === "evidence" && <p className="hint">On the next page, enter the delivery ID or generate a new one for a new claim.</p>}
           <label htmlFor="lookup">Order ID</label>
           <div className="inline-input">
             <input
@@ -499,8 +488,8 @@ function Home() {
             <small>02 / ACCEPT</small>
             <h3>Pay for what arrived.</h3>
             <p>
-              The buyer signs each acceptance. An optional experimental order
-              can also trust a relayer to act on an evidence assessment.
+              The supplier records a batch. The buyer reconciles received, damaged,
+              missing and awaited units, then signs payment for usable goods.
             </p>
           </article>
           <article>
@@ -519,9 +508,8 @@ function Home() {
           <CircleHelp size={20} />
           <p>
             <strong>Agree before shipping.</strong> The default order lets the
-            buyer withhold acceptance. Experimental evidence orders additionally
-            trust a relayer, which can be wrong or unavailable. Neither option
-            proves physical delivery or provides a guaranteed dispute service.
+            buyer withhold acceptance. Shared records help explain discrepancies,
+            but do not prove physical delivery or provide arbitration.
           </p>
         </div>
       </section>
@@ -597,22 +585,22 @@ function Home() {
             {
               question: "Who decides whether a delivery is accepted?",
               answer:
-                "In a buyer-controlled order, the buyer signs acceptance and may withhold it. An experimental evidence order also authorizes a trusted relayer; its assessment can be wrong or unavailable and does not prove physical delivery.",
+                "The buyer classifies received units and separately signs payment. Suppliers record batches and responses, but cannot release funds. Either party can inspect the shared history. The buyer can withhold acceptance; Fulfill does not arbitrate physical delivery.",
             },
             {
-              question: "How does experimental evidence review work?",
+              question: "How are damaged or missing units handled?",
               answer:
-                "The supplier submits public links and the buyer may submit counterevidence during the review window. An operator-run worker can ask GenLayer to assess the sources and a trusted relayer may release payment. The worker is not guaranteed to be online, sources can be misleading, and links are publicly visible on chain.",
+                "The buyer classifies every batch unit as received usable, damaged, missing or awaiting. The supplier can propose a replacement, investigation or revised date. The buyer updates the same batch when resolved. Only newly accepted usable units are eligible for payment.",
             },
             {
-              question: "Which evidence links can the worker review?",
+              question: "Can both businesses download the same reconciliation?",
               answer:
-                "The hosted testnet worker currently accepts public HTTPS links on example.org, example.net, raw.githubusercontent.com and fulfill-topaz.vercel.app. It supports up to six distinct links across both parties and up to two direct PNG, JPEG or WebP images of at most 1 MB each. It cannot access private sites, and there is no file uploader. Never publish confidential information in evidence.",
+                "Yes. Each delivery ledger exports all current batches and settlement totals as CSV or JSON. Both parties read the same public contract records. The export is a reconciliation statement, not a tax invoice or independent delivery certificate.",
             },
             {
-              question: "What if a transaction or evidence review is delayed?",
+              question: "What if a transaction is delayed?",
               answer:
-                "Check the transaction status and contract state before trying again. An unknown result does not mean a transaction failed. Evidence reviews can also be delayed by worker availability, its daily case deployment limit or network finality; a worker report is not proof of payment.",
+                "Check the transaction status and contract state before trying again. An unknown result does not mean a transaction failed. Do not submit a replacement payment while a prior transaction is unresolved.",
             },
             {
               question: "What happens if a delivery is submitted twice?",
@@ -735,6 +723,11 @@ function Demo() {
       <p>These are real Stellar testnet USDC orders. Testnet USDC has no real-world value.</p>
       <div className="demo-grid">
         <article className="panel">
+          <h3>Shared shipment reconciliation</h3>
+          <p>A self-controlled test recorded 100 cartons at 0.01 testnet USDC each, classified discrepancies, paid 70 usable units, and then exercised a replacement response and further reconciliation. These are test declarations, not a real shipment.</p>
+          <Link reloadDocument className="button dark" to="/orders/f02e1925186f696cb4db97bac2b5186a38614bf429284f1e5a7af77c0be1d0e3/deliveries">Explore delivery ledger</Link>
+        </article>
+        <article className="panel">
           <span className="card-icon blue"><PackageCheck /></span>
           <h3>Testnet USDC order</h3>
           <p>Ten units were funded at 1 USDC each. Seven were accepted, releasing 7 USDC and leaving 3 in escrow at the time of the test.</p>
@@ -752,14 +745,7 @@ function Demo() {
             Inspect order <ArrowRight size={16} />
           </Link>
         </article>
-        <article className="panel">
-          <span className="card-icon violet"><ClipboardCheck /></span>
-          <h3>Experimental evidence review</h3>
-          <p>A separate test claim used two neutral example pages. GenLayer fetched both and returned an inconclusive verdict; the relayer did not release payment.</p>
-          <Link reloadDocument className="button soft" to={`/evidence?order=${SAMPLE_EVIDENCE_ORDER}&delivery=${SAMPLE_EVIDENCE_DELIVERY}&assessment=${SAMPLE_ASSESSMENT}`}>
-            Inspect the evidence claim <ArrowRight size={16} />
-          </Link>
-        </article>
+
       </div>
       <div className="risk-note">
         <CircleHelp size={20} />
@@ -851,7 +837,7 @@ function Demo() {
             {
               question: "Does Fulfill verify the shipment?",
               answer:
-                "No. The buyer-controlled demo records the buyer's acceptance. The optional evidence workflow uses a trusted relayer and a model assessment, which can be wrong. Neither proves physical delivery.",
+                "No. Shipment records and classifications are statements signed by the supplier and buyer. They help reconcile quantities and payments, but do not independently prove physical delivery.",
             },
           ]}
         />
@@ -871,17 +857,12 @@ export function Create({
   const [price, setPrice] = useState("");
   const [expiry, setExpiry] = useState("");
   const [id] = useState(randomId);
-  const [deliveryId] = useState(randomId);
-  const [oracleEnabled, setOracleEnabled] = useState(false);
-  const [reviewSeconds, setReviewSeconds] = useState("3600");
-  const [oracleConsent, setOracleConsent] = useState(false);
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState(false);
   useEffect(() => {
     setAgree(false);
-    setOracleConsent(false);
     setReview(false);
   }, [wallet]);
   let total: bigint | undefined;
@@ -912,15 +893,6 @@ export function Create({
     if (!Number.isFinite(t) || t <= 0)
       throw Error("Choose a valid expiry date and time.");
     if (!agree) throw Error("Confirm that both parties understand the terms.");
-    if (oracleEnabled) {
-      if (
-        !/^\d+$/.test(reviewSeconds) ||
-        BigInt(reviewSeconds) < 60n ||
-        BigInt(reviewSeconds) > 18446744073709551615n
-      )
-        throw Error("Choose a review period of at least 60 seconds.");
-      if (!oracleConsent) throw Error("Confirm the trusted relayer terms.");
-    }
     return { unit, t };
   }
   async function checkExpiry(t: number) {
@@ -930,11 +902,7 @@ export function Create({
       throw Error(
         "Choose an expiry later than the latest testnet ledger time.",
       );
-    if (
-      oracleEnabled &&
-      BigInt(t) <= BigInt(ledger.closeTime) + BigInt(reviewSeconds)
-    )
-      throw Error("Expiry must be later than the minimum review period.");
+
   }
   async function reviewOrder() {
     setBusy(true);
@@ -955,7 +923,7 @@ export function Create({
     try {
       const { unit, t } = validate();
       await checkExpiry(t);
-      const c = oracleEnabled ? oracleClient(wallet) : client(wallet);
+      const c = client(wallet);
       if ((await c.token()).result !== TOKEN)
         throw Error("Configured asset does not match the deployed contract.");
       const common = {
@@ -966,23 +934,9 @@ export function Create({
         unit_price: unit,
         expiry: BigInt(t),
       };
-      const tx = oracleEnabled
-        ? await oracleClient(wallet).create_order_with_oracle({
-            ...common,
-            oracle: TEST_ORACLE,
-            min_review_seconds: BigInt(reviewSeconds),
-          })
-        : await client(wallet).create_order(common);
-      const hash = await submit(tx, {
-        orderId: id,
-        kind: "create",
-        ...(oracleEnabled ? { contractId: ORACLE_CONTRACT, deliveryId } : {}),
-      });
-      loadPage(
-        oracleEnabled
-          ? `/evidence?order=${id}&delivery=${deliveryId}&tx=${hash}`
-          : `/orders/${id}?tx=${hash}`,
-      );
+      const tx = await c.create_order(common);
+      const hash = await submit(tx, { orderId: id, kind: "create" });
+      loadPage(`/orders/${id}?tx=${hash}`);
     } catch (e) {
       setError(err(e));
     } finally {
@@ -1005,9 +959,9 @@ export function Create({
         <div className="risk-note">
           <ShieldCheck size={19} />
           <p>
-            The default order is controlled by the buyer. The optional testnet
-            evidence mode also trusts a relayer to release payment. Neither
-            mode proves physical delivery.
+            The buyer controls payment acceptance. Suppliers can record batches
+            and propose solutions for discrepancies. Fulfill records each
+            party’s statements; it does not prove physical delivery.
           </p>
         </div>
         <div className="terms-guide">
@@ -1111,64 +1065,7 @@ export function Create({
           Acceptance ends at expiry. A refund requires a separate buyer-signed
           transaction.
         </p>
-        <label className="check">
-          <input
-            type="checkbox"
-            disabled={busy}
-            checked={oracleEnabled}
-            onChange={(e) => {
-              setOracleEnabled(e.target.checked);
-              setOracleConsent(false);
-              setReview(false);
-            }}
-          />
-          <span>Enable experimental evidence review for this testnet order</span>
-        </label>
-        {oracleEnabled && (
-          <>
-            <p className="hint">
-              This uses a separate contract and a trusted relayer. The relayer
-              can release funds without the buyer's signature, can be wrong or
-              compromised, and may be offline. Frontend evidence hosts: {EVIDENCE_HOSTS.length ? EVIDENCE_HOSTS.join(", ") : "none configured"}.
-              The worker must separately approve each host. Do not use real
-              funds or private information. The hosted worker currently accepts
-              example.org, example.net, raw.githubusercontent.com and
-              fulfill-topaz.vercel.app. It has a limited daily case deployment
-              budget. A supported verdict does
-              not prove delivery or guarantee a payout.
-            </p>
-            <label htmlFor="review-seconds">Minimum review period in seconds</label>
-            <input
-              id="review-seconds"
-              inputMode="numeric"
-              disabled={busy}
-              value={reviewSeconds}
-              onChange={(e) => {
-                setReviewSeconds(e.target.value);
-                setReview(false);
-              }}
-            />
-            <p className="hint">
-              The supplier must leave at least this long for the buyer to submit
-              counterevidence. Minimum 60 seconds for this testnet experiment.
-            </p>
-            <label className="check">
-              <input
-                type="checkbox"
-                disabled={busy}
-                checked={oracleConsent}
-                onChange={(e) => {
-                  setOracleConsent(e.target.checked);
-                  setReview(false);
-                }}
-              />
-              <span>
-                I understand and accept the trusted relayer's authority and the
-                limitations of this testnet experiment.
-              </span>
-            </label>
-          </>
-        )}
+
         <div className="summary-row">
           <span>Total to fund</span>
           <strong>
@@ -1225,7 +1122,6 @@ export function Create({
               <p>
                 Order ID: <code>{id}</code>
               </p>
-              {oracleEnabled && <p>Trusted relayer: <code>{TEST_ORACLE}</code><br />Minimum review: {reviewSeconds} seconds<br />Sandbox contract: <code>{ORACLE_CONTRACT}</code></p>}
             </div>
             <button
               className="button blue-button wide"
@@ -1603,6 +1499,7 @@ export function Detail({
                   : order.status.tag}
               </span>
             </div>
+            <div className="panel"><h2>Shared delivery and payment ledger</h2><p>Record supplier shipments, reconcile usable, damaged, missing and awaited units, resolve discrepancies and download a statement.</p><Link reloadDocument className="button dark" to={`/orders/${id}/deliveries`}>Open delivery ledger</Link><p className="hint">Direct acceptance below remains available for earlier orders. Direct payments are not automatically assigned to batches.</p></div>
             <div className="detail-grid">
               <div>
                 <div className="stat-grid">

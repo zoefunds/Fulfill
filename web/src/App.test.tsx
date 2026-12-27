@@ -29,16 +29,10 @@ const mocks = vi.hoisted(() => ({
   testnetFunds: vi.fn(),
   fundTestnetXlm: vi.fn(),
   addUsdcTrustline: vi.fn(),
-  oracleClient: vi.fn(),
-  createOracleOrder: vi.fn(),
   restoreWallet: vi.fn(),
   connectWallet: vi.fn(),
 }));
 vi.mock("./navigation", () => ({ loadPage: mocks.loadPage }));
-vi.mock("./stellar/oracle", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./stellar/oracle")>()),
-  oracleClient: mocks.oracleClient,
-}));
 vi.mock("./stellar/client", async (importOriginal) => {
   const original = await importOriginal<typeof import("./stellar/client")>();
   return {
@@ -88,11 +82,6 @@ beforeEach(() => {
   mocks.acceptDelivery.mockResolvedValue({ kind: "accept-tx" });
   mocks.refundExpired.mockResolvedValue({ kind: "refund-tx" });
   mocks.submit.mockResolvedValue("ab".repeat(32));
-  mocks.createOracleOrder.mockResolvedValue({ kind: "create-oracle" });
-  mocks.oracleClient.mockReturnValue({
-    token: async () => ({ result: token }),
-    create_order_with_oracle: mocks.createOracleOrder,
-  });
   mocks.getOrder.mockResolvedValue({
     result: {
       unwrap: () => ({
@@ -188,34 +177,12 @@ describe("public navigation", () => {
     fireEvent.submit(input.closest("form")!);
     expect(mocks.loadPage).toHaveBeenCalledWith(`/orders/${id}`);
   });
-  it("opens evidence-enabled orders in the separate evidence workflow", () => {
-    render(
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>,
-    );
-    fireEvent.change(screen.getByLabelText("Order type"), {
-      target: { value: "evidence" },
-    });
-    const input = screen.getByLabelText("Order ID");
-    fireEvent.change(input, { target: { value: id.toUpperCase() } });
-    fireEvent.submit(input.closest("form")!);
-    expect(mocks.loadPage).toHaveBeenCalledWith(`/evidence?order=${id}`);
-    expect(
-      screen.getByText(/enter the delivery ID or generate a new one/i),
-    ).toBeTruthy();
+  it("keeps experimental evidence out of primary navigation and default creation", () => {
+    render(<MemoryRouter initialEntries={["/orders/new"]}><App /></MemoryRouter>);
+    expect(screen.queryByRole("link", {name: "Evidence lab"})).toBeNull();
+    expect(screen.queryByLabelText(/Enable experimental evidence/)).toBeNull();
   });
-  it("links the evidence walkthrough to its recorded test case", () => {
-    render(
-      <MemoryRouter initialEntries={["/demo"]}>
-        <App />
-      </MemoryRouter>,
-    );
-    const link = screen.getByRole("link", {
-      name: /inspect the evidence claim/i,
-    });
-    expect(link.getAttribute("href")).toContain("assessment=0x337707af");
-  });
+
   it("opens and closes navigation when moving to the demo", () => {
     render(
       <MemoryRouter>
@@ -296,48 +263,6 @@ describe("pending transaction banner", () => {
 });
 
 describe("order creation review", () => {
-  it("requires explicit consent before preparing a trusted oracle order", async () => {
-    render(
-      <MemoryRouter>
-        <Create wallet={buyer} connect={() => {}} />
-      </MemoryRouter>,
-    );
-    fillOrder();
-    fireEvent.click(
-      screen.getByRole("checkbox", {
-        name: /enable experimental evidence review/i,
-      }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /review order/i }));
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "trusted relayer terms",
-    );
-    expect(mocks.createOracleOrder).not.toHaveBeenCalled();
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: /accept the trusted relayer/i }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /review order/i }));
-    expect(await screen.findByText("Review before signing")).toBeTruthy();
-    fireEvent.click(
-      screen.getByRole("button", { name: /sign and fund order/i }),
-    );
-    await waitFor(() => expect(mocks.createOracleOrder).toHaveBeenCalledOnce());
-    expect(mocks.createOracleOrder.mock.calls[0][0]).toMatchObject({
-      buyer,
-      supplier,
-      quantity: 100n,
-      unit_price: 100000000n,
-      min_review_seconds: 3600n,
-      oracle: "GBOQZK7OFMNMKRDGOTA4KAFSUXUCZ7CZ7KND7GYHDOC7DB74NL563WMG",
-    });
-    await waitFor(() =>
-      expect(mocks.loadPage).toHaveBeenCalledWith(
-        expect.stringMatching(
-          /^\/evidence\?order=[a-f0-9]{64}&delivery=[a-f0-9]{64}&tx=/,
-        ),
-      ),
-    );
-  });
   it("uses ledger time and displays the full parties before signing", async () => {
     render(
       <MemoryRouter>

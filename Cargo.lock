@@ -770,6 +770,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fulfill-ledger"
+version = "0.1.0"
+dependencies = [
+ "fulfill-contract",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "futures-core"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"

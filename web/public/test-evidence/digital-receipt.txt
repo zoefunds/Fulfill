@@ -1,4 +1,0 @@
-FULFILL TESTNET DIGITAL RECEIPT
-For an operator-controlled test, the buyer has retrieved the public digital item at https://fulfill-topaz.vercel.app/test-evidence/digital-item.txt.
-The item's SHA-256 digest is 7267c38c5a6f94dddaaea468b9a952b3817f81d7ff5cc7ede5a45899896efcb4.
-The buyer and supplier are test accounts controlled by the same operator. This is a digital test item, not a physical delivery or an independent commercial transaction.

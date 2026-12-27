@@ -117,34 +117,6 @@ describe("wallet profile", () => {
     expect(await screen.findByText(/No matching orders found/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "View order" })).toBeNull();
   });
-  it("links a discovered evidence claim to its order and delivery IDs", async () => {
-    const oracle = "CBJXGDYPYW55PVY2XLZESR6WMXCBN35VUCQWAKYT6YYNRSOVNLNFSNG6";
-    const bytes = (n: number) =>
-      nativeToScVal(new Uint8Array(32).fill(n), { type: "bytes" });
-    m.getEvents.mockResolvedValue({
-      events: [
-        {
-          contractId: { contractId: () => oracle },
-          topic: [
-            nativeToScVal("claim_opened", { type: "symbol" }),
-            nativeToScVal("v1", { type: "symbol" }),
-            bytes(1),
-            bytes(2),
-          ],
-          value: "",
-        },
-      ],
-    });
-    render(
-      <MemoryRouter>
-        <Profile wallet={wallet} connect={() => {}} />
-      </MemoryRouter>,
-    );
-    const link = await screen.findByRole("link", { name: /review claim/i });
-    expect(link.getAttribute("href")).toContain(
-      `order=${"01".repeat(32)}&delivery=${"02".repeat(32)}`,
-    );
-  });
   it("rechecks saved orders after they disappear from recent events", async () => {
     const first = render(
       <MemoryRouter>
@@ -179,7 +151,7 @@ describe("wallet profile", () => {
       target: { value: "01".repeat(32) },
     });
     fireEvent.click(screen.getByRole("button", { name: "Check order" }));
-    expect(await screen.findAllByText(/Buyer · Open/)).toHaveLength(2);
+    expect(await screen.findAllByText(/Buyer · Open/)).toHaveLength(1);
   });
   it("offers a real connection action when disconnected", () => {
     const connect = vi.fn();

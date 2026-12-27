@@ -1,35 +1,33 @@
 # Fulfill testnet guide
 
-Fulfill is an unaudited experiment on Stellar testnet. Use dedicated test accounts and test assets only. Circle testnet USDC and Friendbot XLM have no cash value. There is no guarantee of service, physical-delivery verification, appeal, or production dispute resolution.
+Fulfill is a shared delivery-and-payment ledger for small wholesalers and their business customers. Use dedicated Stellar testnet accounts and test assets only. It records wallet-authored statements, not proof of physical delivery. Buyers control acceptance and may withhold it; parties must agree on commercial terms and discrepancies themselves.
 
 ## Prepare both parties
 
-1. Install Varial and select Stellar testnet. Each participant connects their own wallet. The app attempts to restore an existing connection after reload, subject to the wallet's permissions. One user reported a successful reload and reconnection with their testnet wallet; other extension states and signing flows are not fully verified.
-2. Open [Get test funds](https://fulfill-topaz.vercel.app/faucet). Activate an unfunded account with Friendbot and retain XLM for reserves and fees. Both buyer and supplier need a trustline to the configured Circle testnet USDC issuer. Sign the trustline transaction if it is missing.
-3. The buyer obtains testnet USDC from [Circle Faucet](https://faucet.circle.com/), which controls availability and verification. Refresh balances after it arrives. Testnet can reset, so previously funded accounts and deployed contracts can disappear.
+1. Use Varial on Stellar testnet. Each party connects their own wallet. Previously authorized connections are restored when supported by the wallet. A user reported successful reload reconnection; new signing flows still require extension testing.
+2. Open [Get test funds](https://fulfill-topaz.vercel.app/faucet). Friendbot activates accounts with test XLM for fees and reserves. Both wallets need a Circle testnet USDC trustline; the page offers wallet-signed setup when absent and clearly identifies an existing trustline.
+3. Fund the buyer's public wallet address through [Circle Faucet](https://faucet.circle.com/). Circle controls delivery, availability and verification. Refresh balances when funds arrive. The supplier needs the same trustline to receive payments.
 
-The testnet USDC issuer is `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`; its Stellar Asset Contract is `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. Verify the network and transaction in your wallet before signing. Never share a secret key or recovery phrase.
+Issuer: `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`.
+USDC SAC: `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`.
+Test USDC has no real-world value. Never share a secret key or recovery phrase.
 
-## Create and manage an order
+## Fund, ship, reconcile and pay
 
-On [Create an order](https://fulfill-topaz.vercel.app/orders/new), enter the supplier's public address, quantity, price per unit and expiry. The deposit is quantity multiplied by unit price. Review the total, the account addresses and terms before signing; parties and price cannot be changed after creation. Save the order ID and share it with the other party. A transaction with an unknown status must be checked rather than submitted again blindly.
+Create an order with supplier address, quantity, fixed unit price and expiry. Enter actual values; placeholders do not create a total. Review the calculated deposit before signing. Save and share the order link. On the order page choose **Open delivery ledger**.
 
-The default buyer-controlled order uses contract `CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL`. The buyer can sign incremental acceptance, paying the supplier for accepted units. The buyer can also withhold acceptance. After expiry, the buyer may sign a separate refund of the remainder; expiry alone does not send funds. The contract uses a delivery ID and sequence to reject duplicate or stale acceptance. An order's state on Stellar is authoritative.
+Follow the [complete delivery-ledger guide](DELIVERY-LEDGER.md) for supplier shipment recording, buyer receipt categories, discrepancy responses, separate payment approval, revision history and statement downloads. Classification alone never releases funds. Newly accepted usable units are paid at the original unit price; damaged, missing and awaited units remain unpaid unless the buyer later reclassifies them. Payment is irreversible.
 
-The optional evidence-enabled order uses separate contract `CBJXGDYPYW55PVY2XLZESR6WMXCBN35VUCQWAKYT6YYNRSOVNLNFSNG6`. Selecting it authorizes a trusted testnet oracle to release payment without a buyer signature after its checks. This authority is a material difference: the operator can misrepresent a verdict, and the model or sources can be wrong. Existing standard orders cannot be converted. Buyer-signed acceptance and expiry refund remain available under the contract's rules.
+A deadline is an expected receipt date, not an automatic payout or extension of the order expiry. At expiry, acceptance stops and the buyer may sign the remaining refund on the settlement page. Shared classifications remain visible after completion or refund.
 
-## Submit and follow evidence
+## Recovery and history
 
-For an evidence-enabled order, open [Evidence lab](https://fulfill-topaz.vercel.app/evidence), enter the order and delivery IDs, and load the claim. The supplier signs a claim with the quantity, review deadline and public evidence links. The review period must satisfy the minimum set when the order was created and end before order expiry. The buyer can sign or replace counterevidence before the review closes. Both parties' links and commitments are public on chain and must not contain personal information, confidential documents or credentials.
+When a transaction is unknown, use **Check status** and its explorer link. Do not create a replacement payment just because a timeout occurred. A confirmed result is distinct from a simulation or a wallet prompt. Refresh after confirmation. Offline or failed reads disable actions and exports on the delivery page.
 
-The current hosted worker accepts only `example.org`, `example.net`, `raw.githubusercontent.com` and `fulfill-topaz.vercel.app`. It rejects credentials, query strings, fragments, IP literals and other hosts. A frontend host setting does not change the worker's separate policy. Use direct, publicly accessible HTTPS files; a commit-specific raw GitHub URL helps keep content stable. An assessment supports at most six distinct links across both parties and up to two direct PNG, JPEG or WebP images of at most 1 MB each. There is no file uploader, authenticated-site access or support for every document type. Fetch failure or an inconclusive assessment does not authorize a payment.
+The [wallet profile](https://fulfill-topaz.vercel.app/profile) shows balances, recent activity and verified discovered orders, with links to their ledgers. Discovery is limited by retained RPC events and locally remembered IDs; it is not a complete historical index. Use the order ID to find older orders. Connected wallet ownership is not verified business identity.
 
-After the review window, the hosted worker can create a GenLayer Studio-dev case, wait for a finalized assessment and, if its checks pass for a supported verdict, submit a Stellar release. It has a limited daily case deployment budget and may be delayed, paused or unavailable. The evidence page shows the worker's reported phase and last check, plus public case and transaction references when available. This report is operator-provided progress, not proof of a verdict or payment. Use the contract receipt and Stellar transaction to verify a release. Model assessments, public links and images cannot establish that a physical delivery actually occurred.
+## Retired experiment
 
-## Profile and history
+## Verification limits
 
-The [profile](https://fulfill-topaz.vercel.app/profile) shows the connected wallet's balances, recent account activity and discovered orders. Order discovery is bounded by available RPC events and local remembered IDs, so it is not a complete historical index. Use the order ID lookup for older orders. A connected wallet does not prove a counterparty's identity or the authenticity of evidence.
-
-## Evidence and open verification
-
-The [test evidence](EVIDENCE.md) records actual Stellar transactions and distinguishes confirmed submissions from simulations. A hosted negative-path test fetched two unrelated sources and made no payment; an isolated test harness produced a supported verdict and a 0.1 testnet USDC payment. A supported-verdict payment through the hosted worker's full event-to-settlement path has not yet been demonstrated. Browser wallet signing and reconnection, on-network archive and restore, and broader security review remain unverified. See [security limitations](SECURITY.md) and [GenLayer notes](../genlayer/README.md) before using any test workflow.
+See [test evidence](EVIDENCE.md), [delivery ledger](DELIVERY-LEDGER.md), [audit](AUDIT.md) and [security](SECURITY.md). CLI-signed testnet transactions do not establish browser-wallet signing. The new workflow is not production audited, independently verified physical delivery, legally binding dispute resolution, a tax invoice system, a full inventory/ERP system, or a private document store.

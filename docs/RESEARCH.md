@@ -12,8 +12,6 @@ Proposed testable positioning: an on-chain single-line quantity-conserving ledge
 
 ## Procurement evidence
 
-[Oracle invoice matching documentation](https://docs.oracle.com/en/cloud/saas/financials/fappp/matching-invoice-lines.html) describes matching invoices to receipts to avoid holds when paying for partial shipments. [Oracle purchase-order matching](https://docs.oracle.com/cd/A60725_05/html/comnls/us/ap/pomatc03.htm) describes matching quantities and prices, including credit/debit memos. [Oracle modified receipts report](https://docs.oracle.com/en/cloud/saas/financials/26b/fappp/payables-matched-and-modified-receipts-report-details.html) describes corrected received quantities and returns. These establish existing workflows, not market size, willingness to pay, customer interviews, or demand for prefunded blockchain settlement. Proposed demand is a hypothesis; validate through buyer and supplier interviews before claiming product-market fit.
-
 ## Next checks
 
 Inspect Trustless Work's current contract and release APIs for immutability, partial quantity, ID replay, expiry, authorization and receipts; review relevant ecosystem entries, prior hackathon projects and accessible current BUIDLs. Record URLs and unknowns. Obtain approval for any material change in differentiation where equivalent functionality is established. No third-party source code has been copied.
@@ -37,3 +35,9 @@ Inspected [Trustless Work multi-release v2 source](https://github.com/Trustless-
 | Quantity, expiry and receipts | The reviewed escrow and milestone structures are amount/milestone based; this focused review did not establish equivalent quantity accounting, expiry refund or delivery-ID receipt semantics elsewhere in the product. | Stores quantities and per-delivery records and permits buyer-signed remainder refund at expiry. |
 
 Milestones can model installment payments, so incremental payout itself is shared functionality. The differences above describe observed interfaces and tradeoffs, not a claim of unique market position, exhaustive feature absence, or deployed behavior. Customer demand remains unvalidated. On this date an HTTP request to the official DoraHacks event page returned an AWS WAF CAPTCHA challenge (`HTTP 405`, `x-amzn-waf-action: captcha`); the official closing time and eligibility remain unconfirmed and the challenge was not bypassed.
+
+## Approved product focus: December 27
+
+The user approved a shared delivery-and-payment ledger for small wholesalers and business customers, positioned as **B2B payments and procurement reconciliation**. The focus combines supplier-recorded batches, buyer classification of usable/damaged/missing/awaited units, fixed-price accepted-unit settlement, supplier responses, visible unresolved quantities and downloadable reconciliation.
+
+A follow-up search of primary sources confirmed [Zoho purchase receives](https://www.zoho.com/us/inventory/help/purchase-orders/purchase-receive.html) already records partial receipts and supports billing received items. [Trustless Work escrow types](https://docs.trustlesswork.com/trustless-work/introduction/technology-overview/escrow-types) describes phased escrow releases. These overlapping features are not claimed as inventions. Fulfill's implementation ties a shared quantity-classification history to atomic buyer-authorized Stellar settlement; this is a concrete product focus, not proof that no competitor does the same. No interviews, market demand measurements or exhaustive uniqueness study have been completed.

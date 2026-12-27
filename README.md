@@ -1,10 +1,12 @@
 # Fulfill
 
-**Pay for what arrives. Protect what doesn't.** Fulfill is a testnet-only, quantity-aware purchase-order settlement experiment for buyers and suppliers who receive goods in batches. A buyer funds a fixed-price order; buyer-authorized acceptance pays only for accepted units and uses a monotonic sequence and stable delivery ID. Anyone with an order ID can inspect its state. [Open the demo](https://fulfill-topaz.vercel.app/demo) · [Testnet evidence](docs/EVIDENCE.md) · [Security limitations](docs/SECURITY.md)
+**B2B payments and procurement reconciliation.** Fulfill is a shared delivery-and-payment ledger for small wholesalers and their business customers. It answers: **What arrived, what do we owe, and what is still outstanding?**
 
-This is unaudited prototype software, not a production payment service. New orders use Circle testnet USDC, which has no real-world value. Standard orders require buyer acceptance, which the buyer can withhold. An optional experimental order instead also permits a trusted relayer to act on a GenLayer assessment; the relayer can be wrong, compromised or unavailable. Neither mode proves physical delivery. There is no appeal process or supplier consent handshake.
+Suppliers record batches. Buyers classify usable, damaged, missing and awaited units. A separate buyer signature pays only newly accepted usable units at the fixed order price. Both parties see attributed revisions, supplier responses, unresolved quantities and downloadable statements. [Open the live site](https://fulfill-topaz.vercel.app) · [Delivery-ledger guide](docs/DELIVERY-LEDGER.md) · [Evidence](docs/EVIDENCE.md) · [Audit](docs/AUDIT.md)
 
-See the [current user and operator guide](docs/USER-GUIDE.md) for the complete testnet workflow, supported evidence, wallet requirements, status meanings and known limitations. Historical transaction evidence is preserved separately.
+See the [user guide](docs/USER-GUIDE.md) for wallet setup, order funding, shared shipment reconciliation, payment recovery and limitations.
+
+Historical retired-test funds can be inspected and refunded through [the recovery guide](docs/LEGACY-RECOVERY.md). Deployed blockchain history cannot be erased by removing an integration.
 
 ## Try it
 
@@ -27,7 +29,7 @@ Open the local URL printed by Vite. The frontend defaults to the USDC testnet de
 npm run build --prefix web
 npm run test --prefix web
 npm run test:live --prefix web
-cargo test -p fulfill-contract --locked
+cargo test --workspace --locked
 stellar contract build --package fulfill-contract --locked
 node web/scripts/verify.mjs
 node web/scripts/ttl.mjs
@@ -49,7 +51,9 @@ The read-only TTL script reports ledger lifetime snapshots for the recorded orde
 
 ## Architecture and evidence
 
-The Soroban contract stores each order and per-order delivery record in persistent storage. Buyer authorization gates creation, acceptance and refund; token transfers and state changes execute atomically. React/Vite uses generated typed bindings, Stellar RPC and Varial for simulation, signing and submission. Transaction hashes and uncertain submission status are stored locally to discourage blind retries. Events are supplementary; the contract state is authoritative.
+The companion delivery ledger fixes its settlement contract at deployment, stores bounded supplier batches and wallet-authored revisions, and atomically calls the existing core for accepted-unit payments. It does not custody tokens or require an operator service. See [delivery architecture and deployment](docs/DELIVERY-LEDGER.md).
+
+The core Soroban contract stores each order and per-order delivery record in persistent storage. Buyer authorization gates creation, acceptance and refund; token transfers and state changes execute atomically. React/Vite uses generated typed bindings, Stellar RPC and Varial for simulation, signing and submission. Transaction hashes and uncertain submission status are stored locally to discourage blind retries. Events are supplementary; the contract state is authoritative.
 
 | Stellar integration | Evidence |
 | --- | --- |

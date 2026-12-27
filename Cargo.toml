@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/fulfill"]
+members = ["contracts/fulfill", "contracts/ledger"]
 
 [profile.release]
 opt-level = "z"

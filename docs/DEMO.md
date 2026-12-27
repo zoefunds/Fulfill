@@ -1,7 +1,13 @@
-# Demo and submission notes
+# Current demo and submission notes
 
-Use the [live demo](https://fulfill-topaz.vercel.app/demo) and [EVIDENCE.md](EVIDENCE.md). Testnet USDC has no real-world value; buyer acceptance is an attestation rather than physical verification. Show the USDC order: 10 units funded at 1 USDC each, 7 accepted, 7 released and 3 remaining at the time of the test. The repeated delivery was rejected in simulation, not submitted. A separate expired USDC order demonstrates a buyer-signed refund. Orders may later expire and testnet may reset; check state rather than presenting stale figures as current.
+Category: **B2B payments and procurement reconciliation**.
 
-For the optional evidence workflow, the [evidence lab](https://fulfill-topaz.vercel.app/evidence) uses a separate opted-in sandbox and trusted relayer. The hosted worker has completed a negative-path test with an inconclusive verdict and no payment. A separate self-controlled local harness produced a supported verdict and a 0.1 testnet USDC release, but a supported-verdict payout through the hosted worker has not yet been demonstrated. Neither test proves a physical delivery. The [user guide](USER-GUIDE.md) explains the current setup and limitations.
+Pitch: Fulfill gives small wholesalers and their business customers one shared answer to “What arrived, what do we owe, and what is still outstanding?” Suppliers record shipments, buyers reconcile quantities, and buyer-authorized USDC payments follow accepted usable units.
 
-Submission checklist: [ ] Confirm entrant eligibility and the official DoraHacks countdown. [ ] Complete missing security/restore, wallet, frontend and fresh-checkout tests. [ ] Reconcile live deployment and README. [ ] Choose a project license and review dependency licenses. [ ] Confirm no secrets or personal data. [ ] User reviews and submits explicitly; do not submit on their behalf.
+1. Open the [shared delivery ledger](https://fulfill-topaz.vercel.app/orders/f02e1925186f696cb4db97bac2b5186a38614bf429284f1e5a7af77c0be1d0e3/deliveries). Explain the fictional 100-carton test at 0.01 testnet USDC per unit, funded with 1 USDC.
+2. Expand revision history: supplier batch, buyer classification of 70 usable / 10 damaged / 5 missing / 15 awaiting, and the 0.70 USDC release. Show the supplier replacement proposal and later buyer update/payment for 10 additional usable units.
+3. At the recorded check, 80 units were paid, five missing, 15 awaiting and 0.20 USDC remained. Refresh before quoting current state; expiry and testnet reset can change it. Download the CSV/JSON reconciliation.
+4. Open the original [refunded USDC order](https://fulfill-topaz.vercel.app/orders/3dcbbabf2f7cdb5c11d7ca156e66b852256bdc37689e7c7584ef73d74c06330e) to show buyer-signed expiry refund.
+5. Link [EVIDENCE.md](EVIDENCE.md) for real hashes and the rejected duplicate simulation. A simulation rejection is not a submitted transaction. These were operator-controlled test accounts, not a real shipment or customer trial.
+
+Before submission: entrant confirms official deadline/eligibility, public-source and license requirements, reviews remaining [audit gaps](AUDIT.md), and explicitly submits. No submission or mainnet action has been taken on the entrant's behalf.

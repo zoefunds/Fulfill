@@ -9,15 +9,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 it.skipIf(import.meta.env.VITE_FULFILL_LIVE_TEST !== "1")(
-  "reads a real account and finds a known sandbox order",
+  "reads a real account and finds a known buyer-controlled order",
   async () => {
     vi.stubGlobal(
       "Uint8Array",
       Object.getPrototypeOf(new TextEncoder().encode("")).constructor,
     );
-    const wallet = "GC7UJMSYEH4RUBZOBXMFNLW3FOYT5JJD6URWLME2ADI5M2W2V5AVKVWF";
+    const wallet = "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I";
     const id =
-      "109b03261f007947b09e2c9c3cc1d0dcc14a33e7a148b78024573f4ce27d1606";
+      "f02e1925186f696cb4db97bac2b5186a38614bf429284f1e5a7af77c0be1d0e3";
     render(
       <MemoryRouter>
         <Profile wallet={wallet} connect={() => {}} />
@@ -34,9 +34,8 @@ it.skipIf(import.meta.env.VITE_FULFILL_LIVE_TEST !== "1")(
       screen
         .getAllByRole("link", { name: "View order" })
         .map((link) => link.getAttribute("href")),
-    ).toContain(`/evidence?order=${id}`);
-    const claimLink = screen.getByRole("link", { name: /review claim.*45583d30/i });
-    expect(claimLink.getAttribute("href")).toContain(`order=${id}&delivery=45583d30b032ef39a1f20bb25e374b3bb3c37d99a8d9b15235b66e1a8a081a61`);
+    ).toContain(`/orders/${id}`);
+
   },
   45000,
 );
