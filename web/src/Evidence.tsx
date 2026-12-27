@@ -515,6 +515,19 @@ export function Evidence({
                   {workerNotice && <p role="status">{workerNotice}</p>}
                   {workerProgress && (
                     <>
+                      {workerProgress.worker && (
+                        <p role="status">
+                          {workerProgress.worker.paused
+                            ? "The hosted worker is paused; processing is delayed. "
+                            : workerProgress.worker.needsAttention
+                              ? "The hosted worker reported an error and needs operator attention. "
+                              : workerProgress.worker.stale
+                                ? "The hosted worker has not reported a recent check; progress may be delayed. "
+                                : "The hosted worker reported a recent check. "}
+                          {workerProgress.worker.lastCheckAt !== null &&
+                            `Last reported check: ${new Date(workerProgress.worker.lastCheckAt).toLocaleString()}. Refresh this page to check again.`}
+                        </p>
+                      )}
                       <p>
                         {workerProgress.found
                           ? relayerPhase[workerProgress.phase ?? ""]

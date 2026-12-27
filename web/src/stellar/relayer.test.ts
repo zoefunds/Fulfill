@@ -7,6 +7,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("hosted worker progress", () => {
+  it("retains safe worker freshness for an unreported claim", async () => {
+    vi.stubEnv("VITE_RELAYER_STATUS_URL", "https://test-worker.example.workers.dev");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({
+      found: false, worker: { paused: true, lastCheckAt: 1000, stale: true, needsAttention: false, secret: "hidden" },
+    }) }));
+    expect(await readRelayerProgress(order, delivery)).toEqual({ found: false, worker: {
+      paused: true, lastCheckAt: 1000, stale: true, needsAttention: false,
+    } });
+  });
   it("accepts valid public progress and ignores unrecognized response fields", async () => {
     vi.stubEnv(
       "VITE_RELAYER_STATUS_URL",

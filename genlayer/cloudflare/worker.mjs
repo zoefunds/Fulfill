@@ -5,7 +5,7 @@ import { runDurableTick, recoverAbandonedInvocation } from './durable-runner.mjs
 import { createOperations, prepareStellar, probeGenLayer, POLICY, CONTRACT, ORACLE, BUDGET } from './operations.mjs';
 import { workerFingerprint } from '../worker-config.mjs';
 import { Keypair, Networks, rpc } from '@stellar/stellar-sdk';
-import { publicClaim } from './public-claim.mjs';
+import { publicClaim, publicWorkerStatus } from './public-claim.mjs';
 
 globalThis.Buffer ??= Buffer;
 const intervalMs = 60_000;
@@ -30,6 +30,7 @@ export class FulfillRelayer extends DurableObject {
     if (request.method === 'GET' && path === '/claim') {
       try {
         const result=publicClaim(await this.ctx.storage.get('state'),CONTRACT,url.searchParams.get('order'),url.searchParams.get('delivery'));
+        result.worker=publicWorkerStatus(await this.ctx.storage.get('paused'),await this.ctx.storage.get('lastTick'));
         return Response.json(result,{headers:{'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'}});
       } catch { return new Response('Invalid claim identifiers',{status:400,headers:{'Access-Control-Allow-Origin':'*'}}); }
     }

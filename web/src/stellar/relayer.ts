@@ -5,6 +5,7 @@ export type RelayerProgress = {
   caseAddress?: string;
   assessmentHash?: string;
   transactionHash?: string;
+  worker?: { paused: boolean; lastCheckAt: number | null; stale: boolean; needsAttention: boolean };
 };
 const allowed = new Set([
   "queued",
@@ -57,12 +58,19 @@ export async function readRelayerProgress(
     typeof value.found !== "boolean"
   )
     throw Error("Unexpected hosted progress response.");
-  if (!value.found) return { found: false };
   const v = value as Record<string, unknown>;
+  const w = v.worker as Record<string, unknown> | undefined;
+  const worker = w && typeof w === "object" && typeof w.paused === "boolean" &&
+    typeof w.stale === "boolean" && typeof w.needsAttention === "boolean" &&
+    (w.lastCheckAt === null || (typeof w.lastCheckAt === "number" && Number.isSafeInteger(w.lastCheckAt) && w.lastCheckAt > 0))
+    ? { paused: w.paused, lastCheckAt: w.lastCheckAt as number | null, stale: w.stale, needsAttention: w.needsAttention }
+    : undefined;
+  if (!value.found) return { found: false, ...(worker ? { worker } : {}) };
   if (typeof v.phase !== "string" || !allowed.has(v.phase))
     throw Error("Unexpected hosted progress response.");
   return {
     found: true,
+    ...(worker ? { worker } : {}),
     phase: v.phase,
     ...(typeof v.caseAddress === "string" &&
     /^0x[a-f0-9]{40}$/i.test(v.caseAddress)
