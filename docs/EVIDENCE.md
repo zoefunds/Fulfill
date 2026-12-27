@@ -111,3 +111,5 @@ Removed the obsolete buyer-controlled creation component and its three screen-sp
 
 
 Consolidated workflow deployment: `dpl_5CSX8Mt2oPkcdJ3GQPqNnQSFW9eY`, commit `30cc336`, READY and aliased to the live site. A subsequent full `cargo test --workspace --locked` run passed all 38 tests: 16 core, 7 companion and 15 current settlement tests. These are native tests. Export documentation was corrected to describe current-state JSON, with revision history separately available in the UI.
+
+Final copy correction deployed from `c812bcd` as `dpl_8vUhUpFrdk9xprCJAxEagzaeBP5C` (READY, production alias). This clarifies that JSON statements contain current deliveries and totals, while history is viewed separately.
