@@ -169,17 +169,31 @@ describe("public navigation", () => {
     expect(mocks.loadPage).toHaveBeenCalledWith(`/orders/${id}`);
   });
   it("opens evidence-enabled orders in the separate evidence workflow", () => {
-    render(<MemoryRouter><App /></MemoryRouter>);
-    fireEvent.change(screen.getByLabelText("Order type"), {target:{value:"evidence"}});
-    const input=screen.getByLabelText("Order ID");
-    fireEvent.change(input,{target:{value:id.toUpperCase()}});
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText("Order type"), {
+      target: { value: "evidence" },
+    });
+    const input = screen.getByLabelText("Order ID");
+    fireEvent.change(input, { target: { value: id.toUpperCase() } });
     fireEvent.submit(input.closest("form")!);
     expect(mocks.loadPage).toHaveBeenCalledWith(`/evidence?order=${id}`);
-    expect(screen.getByText(/enter the delivery ID or generate a new one/i)).toBeTruthy();
+    expect(
+      screen.getByText(/enter the delivery ID or generate a new one/i),
+    ).toBeTruthy();
   });
   it("links the evidence walkthrough to its recorded test case", () => {
-    render(<MemoryRouter initialEntries={["/demo"]}><App /></MemoryRouter>);
-    const link=screen.getByRole("link",{name:/inspect the evidence claim/i});
+    render(
+      <MemoryRouter initialEntries={["/demo"]}>
+        <App />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole("link", {
+      name: /inspect the evidence claim/i,
+    });
     expect(link.getAttribute("href")).toContain("assessment=0x337707af");
   });
   it("opens and closes navigation when moving to the demo", () => {
@@ -385,6 +399,44 @@ describe("order detail actions", () => {
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
+  });
+  it("marks a stalled refresh stale and ignores its late result", async () => {
+    renderOrder(buyer);
+    const progress = await screen.findByRole("progressbar");
+    const original = (
+      await mocks.getOrder.mock.results[0].value
+    ).result.unwrap();
+    let finishLate!: (value: unknown) => void;
+    mocks.getOrder.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishLate = resolve;
+      }),
+    );
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15000);
+      });
+      expect(screen.getByText(/timed out.*refresh/i)).toBeTruthy();
+      expect(screen.getByText(/Stale: refresh before signing/)).toBeTruthy();
+      expect(
+        (
+          screen.getByRole("button", {
+            name: /review and sign acceptance/i,
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(true);
+      await act(async () =>
+        finishLate({
+          result: { unwrap: () => ({ ...original, quantity_accepted: 80n }) },
+        }),
+      );
+      expect(progress.getAttribute("aria-valuenow")).toBe("70");
+      expect(screen.getByText(/Stale: refresh before signing/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("submits the accepted quantity, delivery ID, and current sequence", async () => {
     renderOrder(buyer);
@@ -617,7 +669,9 @@ describe("testnet funds page", () => {
       </MemoryRouter>,
     );
     await screen.findByText(/Account: not active/);
-    expect(screen.getByText(/Request testnet XLM in step 2 to activate/)).toBeTruthy();
+    expect(
+      screen.getByText(/Request testnet XLM in step 2 to activate/),
+    ).toBeTruthy();
     expect(
       (
         screen.getByRole("button", {
@@ -627,8 +681,14 @@ describe("testnet funds page", () => {
     ).toBe(true);
   });
   it("explains why faucet actions require a connected wallet", () => {
-    render(<MemoryRouter><Faucet wallet="" connect={() => {}} /></MemoryRouter>);
-    expect(screen.getByText(/Connect your testnet wallet in step 1/)).toBeTruthy();
+    render(
+      <MemoryRouter>
+        <Faucet wallet="" connect={() => {}} />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByText(/Connect your testnet wallet in step 1/),
+    ).toBeTruthy();
     expect(screen.getByText("Connect your wallet first.")).toBeTruthy();
   });
 });

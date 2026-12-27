@@ -30,6 +30,7 @@ import { StrKey } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import type { Order } from "./bindings/src/types";
 import { expiredAtLedger } from "./domain/ledger";
+import { withReadTimeout } from "./domain/readTimeout";
 import {
   formatAmount,
   hexToBytes,
@@ -1246,14 +1247,17 @@ export function Detail({
     setLoading(true);
     setConfirmed(false);
     try {
-      await networkCheck();
-      const reader = client(undefined, selectedContract);
-      if ((await reader.token()).result !== selectedToken)
-        throw Error("Configured asset does not match the deployed contract.");
-      const result = await reader.get_order({ id: hexToBytes(id) });
-      const fresh = result.result.unwrap();
-      const latestLedger = await server.getLatestLedger();
-      expiredAtLedger(fresh.expiry, latestLedger.closeTime);
+      const { fresh, latestLedger } = await withReadTimeout((async () => {
+        await networkCheck();
+        const reader = client(undefined, selectedContract);
+        if ((await reader.token()).result !== selectedToken)
+          throw Error("Configured asset does not match the deployed contract.");
+        const result = await reader.get_order({ id: hexToBytes(id) });
+        const fresh = result.result.unwrap();
+        const latestLedger = await server.getLatestLedger();
+        expiredAtLedger(fresh.expiry, latestLedger.closeTime);
+        return { fresh, latestLedger };
+      })());
       if (request !== refreshRequest.current) return;
       const time = new Date().toLocaleString();
       setOrder(fresh);
