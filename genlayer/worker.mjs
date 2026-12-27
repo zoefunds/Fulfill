@@ -1,5 +1,4 @@
 /** Local experimental Stellar-testnet / Studio-dev worker. Not a hosted service. */
-import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { rpc, Networks, StrKey } from "@stellar/stellar-sdk";
 import { createClient } from "genlayer-js";
@@ -20,6 +19,7 @@ import { checkCaseDeployment } from "./case-deployment.mjs";
 import { EventRpcUnavailable, scanClaimEvents } from "./worker-events.mjs";
 import { openWorkerStore } from "./worker-store.mjs";
 import { workerTick } from "./worker-tick.mjs";
+import { validateWorkerPolicy, workerFingerprint } from "./worker-config.mjs";
 
 const server = new rpc.Server("https://soroban-testnet.stellar.org");
 const studio = createClient({
@@ -33,34 +33,6 @@ const maxDailyDeployments = Number(process.env.FULFILL_WORKER_DAILY_LIMIT);
 const pollMs = Number(process.env.FULFILL_WORKER_POLL_MS || "15000");
 const once = process.argv.includes("--once");
 
-function validatePolicy(p, selectedContract) {
-  if (
-    !StrKey.isValidContract(selectedContract ?? "") ||
-    !Array.isArray(p.allowedContracts) ||
-    !Array.isArray(p.allowedHosts)
-  )
-    throw Error("Invalid worker contract or policy");
-  const approved = p.allowedContracts.find(
-    (x) =>
-      x?.address === selectedContract &&
-      /^[a-f0-9]{64}$/.test(x.wasmHash ?? ""),
-  );
-  if (!approved) throw Error("Worker contract is not in the approved policy");
-  return approved;
-}
-function fingerprint(p, selectedContract, oracle, budget) {
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        selectedContract,
-        oracle,
-        budget,
-        allowedContracts: p.allowedContracts,
-        allowedHosts: p.allowedHosts,
-      }),
-    )
-    .digest("hex");
-}
 async function main() {
   if (
     !Number.isSafeInteger(maxDailyDeployments) ||
@@ -79,14 +51,14 @@ async function main() {
     server.getNetwork(),
     server.getHealth(),
   ]);
-  const approved = validatePolicy(initialPolicy, contract);
+  const approved = validateWorkerPolicy(initialPolicy, contract);
   if (
     !StrKey.isValidEd25519PublicKey(oracle) ||
     network.passphrase !== Networks.TESTNET ||
     studioDevnet.id !== 61997
   )
     throw Error("Unexpected oracle or network");
-  const identity = fingerprint(
+  const identity = workerFingerprint(
     initialPolicy,
     contract,
     oracle,
@@ -171,7 +143,7 @@ async function main() {
     do {
       const currentPolicy = await policy();
       if (
-        fingerprint(
+        workerFingerprint(
           currentPolicy,
           contract,
           await oracleAddress(),

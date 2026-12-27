@@ -6,6 +6,7 @@ export async function openWorkerStore(
   directory,
   startLedger,
   policyFingerprint,
+  { allowPendingPolicyUpdate = false } = {},
 ) {
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const info = await lstat(directory);
@@ -21,6 +22,16 @@ export async function openWorkerStore(
   try {
     await lock.writeFile(`${process.pid}\n`);
     await lock.sync();
+    if (!allowPendingPolicyUpdate) {
+      try {
+        await lstat(`${directory}/policy-update.json`);
+        throw Error(
+          "A policy update needs reconciliation before the worker can start",
+        );
+      } catch (error) {
+        if (error?.code !== "ENOENT") throw error;
+      }
+    }
     let state;
     try {
       const details = await lstat(statePath);

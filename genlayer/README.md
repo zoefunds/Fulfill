@@ -92,3 +92,17 @@ On 2026-12-27 a separate test used the plainly labeled [synthetic carrier and re
 The local worker later stopped with a generic error during monitoring; a one-shot restart recovered the persisted queue. The worker now retries failed Stellar event-RPC reads without advancing the cursor, while still stopping if retained history has expired or its policy changes. A read-only check injected one health-read failure, confirmed the saved cursor stayed unchanged, and then successfully read from the live RPC. This was a simulated outage, not a controlled real RPC outage. This is not an always-on deployment.
 
 The evidence page also accepts a public assessment transaction hash and reads the sandbox contract’s oracle receipt. A matching receipt establishes only that the trusted oracle recorded acceptance for that order and delivery; the page does not independently authenticate the GenLayer verdict or prove delivery. A local browser check against the earlier inconclusive assessment returned no receipt, consistent with the testnet order remaining unpaid.
+
+### Changing the worker host list
+
+The operator can change one exact hostname without deleting the worker queue. Stop the worker cleanly first and wait for all cases to reach `no_payment` or `settled` (or remain `queued`). The utility refuses active or uncertain cases, a live worker lock, invalid hosts, and mismatched worker identity or budget. For example, replacing the placeholder with an independently vetted public host:
+
+```sh
+FULFILL_WORKER_CONTRACT=CBJXGDYPYW55PVY2XLZESR6WMXCBN35VUCQWAKYT6YYNRSOVNLNFSNG6 \
+FULFILL_WORKER_DAILY_LIMIT=2 \
+node genlayer/update-worker-host.mjs --add carrier.example
+```
+
+Use `--remove HOST` to remove a host. Configure the frontend build's `VITE_EVIDENCE_HOSTS` separately and restart the worker afterward. The utility preserves the event cursor, daily budget and tasks. If interrupted, it leaves an owner-only journal and blocks worker startup. After verifying that no worker process is running and inspecting the local policy, queue and journal, use the same environment variables with `--recover` to complete the recorded update. A stale lock or an uncertain network submission requires manual investigation; do not delete it to force a retry. Tests use temporary policy files and injected interruptions; no additional real host has been approved by this change.
+
+A live local lock check attempted to add the placeholder `carrier.example` while the worker was running. The command refused the update because `worker.lock` existed, and a subsequent policy read still contained only `example.org` and `example.net`. No policy or network transaction was changed by that check.
