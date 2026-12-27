@@ -12,6 +12,7 @@ import {
   TOKEN,
 } from "./stellar/client";
 import {
+  EVIDENCE_HOSTS,
   makeManifest,
   ORACLE_CONTRACT,
   oracleClient,
@@ -52,6 +53,8 @@ export function Evidence({
   const [consent, setConsent] = useState(false);
   const [settleQuantity, setSettleQuantity] = useState("");
   const [settleConsent, setSettleConsent] = useState(false);
+  const [verdictId, setVerdictId] = useState("");
+  const [receiptMessage, setReceiptMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [transactionHash, setTransactionHash] = useState(() => {
@@ -101,6 +104,7 @@ export function Evidence({
     setError("");
     setNotice("");
     setSnapshot(null);
+    setReceiptMessage("");
     setSettleConsent(false);
     setConsent(false);
     try {
@@ -262,6 +266,46 @@ export function Evidence({
       setBusy(false);
     }
   }
+  async function findOracleReceipt() {
+    setBusy(true);
+    setReceiptMessage("");
+    setError("");
+    try {
+      if (!snapshot) throw Error("Load the order and delivery first.");
+      const verdict = verdictId.trim().replace(/^0x/i, "");
+      if (!/^[0-9a-f]{64}$/i.test(verdict))
+        throw Error("Enter a 64-character assessment transaction hash.");
+      await networkCheck();
+      const client = oracleClient();
+      if ((await client.token()).result !== TOKEN)
+        throw Error(
+          "The sandbox token does not match configured testnet USDC.",
+        );
+      const receipt = (
+        await client.get_oracle_receipt({ verdict_id: hex(verdict) })
+      ).result;
+      if (!receipt) {
+        setReceiptMessage(
+          "No oracle acceptance is recorded for this verdict ID in the sandbox contract.",
+        );
+      } else if (
+        Buffer.from(receipt.order_id).toString("hex") !== snapshot.orderId ||
+        Buffer.from(receipt.delivery_id).toString("hex") !== snapshot.deliveryId
+      ) {
+        setReceiptMessage(
+          "An oracle receipt exists, but it belongs to another order or delivery.",
+        );
+      } else {
+        setReceiptMessage(
+          `The oracle accepted ${receipt.quantity} units for this order and delivery at sequence ${receipt.sequence}. This receipt does not verify the GenLayer verdict or physical delivery.`,
+        );
+      }
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   const changeId = (setter: (value: string) => void, value: string) => {
     setter(value);
     setSnapshot(null);
@@ -270,6 +314,7 @@ export function Evidence({
     setTransactionHash("");
     setSettleConsent(false);
     setConsent(false);
+    setReceiptMessage("");
   };
   return (
     <main id="main-content" tabIndex={-1} className="section">
@@ -509,6 +554,39 @@ export function Evidence({
               </p>
             </div>
           )}
+          {snapshot && (
+            <div className="panel terms">
+              <h2>Oracle receipt lookup</h2>
+              <p className="muted">
+                Enter a GenLayer assessment transaction hash to check whether
+                the trusted oracle recorded an acceptance for this order and
+                delivery on Stellar testnet.
+              </p>
+              <label htmlFor="verdict-id">Assessment transaction hash</label>
+              <input
+                id="verdict-id"
+                disabled={busy}
+                value={verdictId}
+                onChange={(e) => {
+                  setVerdictId(e.target.value);
+                  setReceiptMessage("");
+                }}
+                spellCheck={false}
+              />
+              <button
+                className="button soft"
+                disabled={busy}
+                onClick={() => void findOracleReceipt()}
+              >
+                Check oracle receipt <ArrowRight size={16} />
+              </button>
+              {receiptMessage && <p role="status">{receiptMessage}</p>}
+              <p className="hint">
+                The oracle can sign independently. This lookup verifies only the
+                contract receipt, not the underlying evidence or verdict.
+              </p>
+            </div>
+          )}
         </div>
         <aside>
           {snapshot && (
@@ -595,10 +673,14 @@ export function Evidence({
             <span className="eyebrow">PUBLIC TESTNET EVIDENCE</span>
             <h2>Submit evidence</h2>
             <p className="muted">
-              One URL per line. The current operator allowlist is limited to
-              example.org and example.net. Up to six distinct links can be
-              included across both parties; image support is limited to two
-              direct images. Links and manifests are public on chain.
+              One URL per line. Frontend hosts:{" "}
+              {EVIDENCE_HOSTS.length
+                ? EVIDENCE_HOSTS.join(", ")
+                : "none configured"}
+              . The worker must separately approve each host. Up to six distinct
+              links can be included across both parties; image support is
+              limited to two direct images. Links and manifests are public on
+              chain.
             </p>
             <label htmlFor="evidence-links">Public HTTPS URLs</label>
             <textarea
@@ -610,7 +692,7 @@ export function Evidence({
                 setLinks(e.target.value);
                 setConsent(false);
               }}
-              placeholder={"https://example.org/"}
+              placeholder="One public HTTPS URL per line"
             />
             <label htmlFor="claim-quantity">Supplier claim quantity</label>
             <input

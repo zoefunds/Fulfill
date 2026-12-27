@@ -56,7 +56,7 @@ import {
 } from "./stellar/client";
 import { loadPage } from "./navigation";
 import { Evidence } from "./Evidence";
-import { ORACLE_CONTRACT, TEST_ORACLE, oracleClient } from "./stellar/oracle";
+import { EVIDENCE_HOSTS, ORACLE_CONTRACT, TEST_ORACLE, oracleClient } from "./stellar/oracle";
 import "./styles.css";
 
 const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-6)}`;
@@ -1058,9 +1058,9 @@ export function Create({
             <p className="hint">
               This uses a separate contract and a trusted relayer. The relayer
               can release funds without the buyer's signature, can be wrong or
-              compromised, and may be offline. Only example.org and example.net
-              evidence is currently accepted. Do not use real funds or private
-              information.
+              compromised, and may be offline. Frontend evidence hosts: {EVIDENCE_HOSTS.length ? EVIDENCE_HOSTS.join(", ") : "none configured"}.
+              The worker must separately approve each host. Do not use real
+              funds or private information.
             </p>
             <label htmlFor="review-seconds">Minimum review period in seconds</label>
             <input

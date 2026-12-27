@@ -8,7 +8,34 @@ export const ORACLE_CONTRACT =
   "CBJXGDYPYW55PVY2XLZESR6WMXCBN35VUCQWAKYT6YYNRSOVNLNFSNG6";
 export const TEST_ORACLE =
   "GBOQZK7OFMNMKRDGOTA4KAFSUXUCZ7CZ7KND7GYHDOC7DB74NL563WMG";
-export const EVIDENCE_HOSTS = ["example.org", "example.net"] as const;
+/** A malformed configuration disables submissions rather than widening access. */
+export function parseConfiguredHosts(input: string): string[] {
+  const hosts = input.split(",").map((host) => host.trim().toLowerCase());
+  if (
+    !hosts.length ||
+    hosts.length > 20 ||
+    hosts.some((host) => {
+      if (
+        host.length > 253 ||
+        !host.includes(".") ||
+        host.endsWith(".local") ||
+        host.endsWith(".localhost") ||
+        host.endsWith(".internal") ||
+        /^\d+(?:\.\d+){3}$/.test(host)
+      )
+        return true;
+      return host
+        .split(".")
+        .some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label));
+    })
+  )
+    return [];
+  return [...new Set(hosts)];
+}
+
+export const EVIDENCE_HOSTS = parseConfiguredHosts(
+  import.meta.env.VITE_EVIDENCE_HOSTS ?? "example.org,example.net",
+);
 
 export function oracleClient(publicKey?: string) {
   return new Client({
@@ -20,8 +47,10 @@ export function oracleClient(publicKey?: string) {
   });
 }
 
-/** Match the operator's current test-only allowlist and canonical manifest. */
+/** Enforce the frontend host configuration and canonical manifest. */
 export function makeManifest(input: string, otherLinks: string[] = []) {
+  if (!EVIDENCE_HOSTS.length)
+    throw Error("No evidence hosts are configured for this frontend.");
   const links = input
     .split(/\r?\n/)
     .map((s) => s.trim())
@@ -48,7 +77,7 @@ export function makeManifest(input: string, otherLinks: string[] = []) {
       !EVIDENCE_HOSTS.some((host) => host === url.hostname)
     )
       throw Error(
-        "Only public HTTPS links on example.org and example.net are currently approved for this sandbox. Do not include credentials or query strings.",
+        `Use public HTTPS links on the configured hosts (${EVIDENCE_HOSTS.join(", ")}). Do not include credentials or query strings.`,
       );
   }
   if (new Set([...otherLinks, ...links]).size > 6)

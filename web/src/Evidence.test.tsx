@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
+import { Buffer } from "buffer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -19,6 +20,7 @@ const m = vi.hoisted(() => ({
   openClaim: vi.fn(),
   counter: vi.fn(),
   getClaim: vi.fn(),
+  getReceipt: vi.fn(),
   acceptDelivery: vi.fn(),
   refundExpired: vi.fn(),
 }));
@@ -63,6 +65,7 @@ beforeEach(() => {
   m.pending.mockReturnValue(null);
   m.submit.mockResolvedValue("ab".repeat(32));
   m.getClaim.mockResolvedValue({ result: null });
+  m.getReceipt.mockResolvedValue({ result: null });
   m.openClaim.mockResolvedValue({ kind: "claim" });
   m.counter.mockResolvedValue({ kind: "counter" });
   m.acceptDelivery.mockResolvedValue({ kind: "accept" });
@@ -76,6 +79,7 @@ beforeEach(() => {
       result: { oracle, min_review_seconds: 60n },
     }),
     get_claim: m.getClaim,
+    get_oracle_receipt: m.getReceipt,
     open_claim: m.openClaim,
     submit_counter_evidence: m.counter,
     accept_delivery: m.acceptDelivery,
@@ -101,6 +105,65 @@ function consent() {
   );
 }
 describe("evidence actions", () => {
+  it("distinguishes a matching oracle receipt from a missing or unrelated one", async () => {
+    render(<Evidence wallet="" connect={() => {}} />);
+    await load();
+    fireEvent.change(screen.getByLabelText("Assessment transaction hash"), {
+      target: { value: "0x" + "aa".repeat(32) },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Check oracle receipt" }),
+    );
+    expect((await screen.findByRole("status")).textContent).toMatch(
+      /No oracle acceptance/,
+    );
+    const orderId =
+      "28aeac2d65a8cdf4258c4d1d6411a95bdcf66299c4d5888a1142ddad0498a4dc";
+    const deliveryId =
+      "d281e13c41f88a0b9744a447e676a32a814544fe362053b4885eea990339ac95";
+    m.getReceipt.mockResolvedValue({
+      result: {
+        order_id: Buffer.from(orderId, "hex"),
+        delivery_id: Buffer.from(deliveryId, "hex"),
+        quantity: 1n,
+        sequence: 0n,
+      },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Check oracle receipt" }),
+    );
+    expect((await screen.findByRole("status")).textContent).toMatch(
+      /oracle accepted 1 units/,
+    );
+    m.getReceipt.mockResolvedValue({
+      result: {
+        order_id: Buffer.alloc(32),
+        delivery_id: Buffer.from(deliveryId, "hex"),
+        quantity: 1n,
+        sequence: 0n,
+      },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Check oracle receipt" }),
+    );
+    expect((await screen.findByRole("status")).textContent).toMatch(
+      /another order or delivery/,
+    );
+  });
+  it("rejects a malformed assessment hash before querying the receipt", async () => {
+    render(<Evidence wallet="" connect={() => {}} />);
+    await load();
+    fireEvent.change(screen.getByLabelText("Assessment transaction hash"), {
+      target: { value: "not-a-hash" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Check oracle receipt" }),
+    );
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /64-character assessment/,
+    );
+    expect(m.getReceipt).not.toHaveBeenCalled();
+  });
   it("does not treat a transaction hash in a URL as confirmation", () => {
     const hash = "ab".repeat(32);
     window.history.replaceState({}, "", `/?tx=${hash}`);

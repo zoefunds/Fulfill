@@ -1,7 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { makeManifest, parseManifest } from "./oracle";
+import { makeManifest, parseConfiguredHosts, parseManifest } from "./oracle";
 
 describe("public evidence manifests", () => {
+  it("normalizes an explicitly configured host list and rejects unsafe or malformed entries", () => {
+    expect(
+      parseConfiguredHosts(
+        "Carrier.example, documents.example,carrier.example",
+      ),
+    ).toEqual(["carrier.example", "documents.example"]);
+    for (const value of [
+      "",
+      "localhost",
+      "127.0.0.1",
+      "device.local",
+      "example.org:443",
+      "https://example.org/",
+      "*.example.org",
+      "example.org,,example.net",
+      "-bad.example",
+    ])
+      expect(parseConfiguredHosts(value)).toEqual([]);
+  });
   it("creates the canonical on-chain representation and recovers it", () => {
     const result = makeManifest("https://example.org/\nhttps://example.net/");
     expect(result.manifest).toBe(
