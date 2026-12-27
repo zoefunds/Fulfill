@@ -3,6 +3,7 @@ import { Buffer } from "buffer";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import type { Claim, OraclePolicy, Order } from "./oracle-bindings";
 import { formatAmount, hexToBytes, randomId } from "./domain/money";
+import { withReadTimeout } from "./domain/readTimeout";
 import {
   ASSET_CODE,
   networkCheck,
@@ -74,26 +75,34 @@ export function Evidence({
       delivery = deliveryId.trim().toLowerCase();
     const orderBytes = hex(id),
       deliveryBytes = hex(delivery);
-    await networkCheck();
-    const c = oracleClient(wallet || undefined);
-    if ((await c.token()).result !== TOKEN)
-      throw Error("The sandbox token does not match configured testnet USDC.");
-    const [orderResult, policyResult, claimResult, ledger] = await Promise.all([
-      c.get_order({ id: orderBytes }),
-      c.get_oracle_policy({ id: orderBytes }),
-      c.get_claim({ id: orderBytes, delivery_id: deliveryBytes }),
-      server.getLatestLedger(),
-    ]);
-    const policy = policyResult.result;
-    if (!policy) throw Error("This order has not opted into a trusted oracle.");
-    const current = {
-      order: orderResult.result.unwrap(),
-      policy,
-      claim: claimResult.result ?? null,
-      ledgerTime: BigInt(ledger.closeTime),
-      orderId: id,
-      deliveryId: delivery,
-    };
+    const current = await withReadTimeout(
+      (async () => {
+        await networkCheck();
+        const c = oracleClient(wallet || undefined);
+        if ((await c.token()).result !== TOKEN)
+          throw Error(
+            "The sandbox token does not match configured testnet USDC.",
+          );
+        const [orderResult, policyResult, claimResult, ledger] =
+          await Promise.all([
+            c.get_order({ id: orderBytes }),
+            c.get_oracle_policy({ id: orderBytes }),
+            c.get_claim({ id: orderBytes, delivery_id: deliveryBytes }),
+            server.getLatestLedger(),
+          ]);
+        const policy = policyResult.result;
+        if (!policy)
+          throw Error("This order has not opted into a trusted oracle.");
+        return {
+          order: orderResult.result.unwrap(),
+          policy,
+          claim: claimResult.result ?? null,
+          ledgerTime: BigInt(ledger.closeTime),
+          orderId: id,
+          deliveryId: delivery,
+        };
+      })(),
+    );
     setSnapshot(current);
     return current;
   }
@@ -273,15 +282,18 @@ export function Evidence({
       const verdict = verdictId.trim().replace(/^0x/i, "");
       if (!/^[0-9a-f]{64}$/i.test(verdict))
         throw Error("Enter a 64-character assessment transaction hash.");
-      await networkCheck();
-      const client = oracleClient();
-      if ((await client.token()).result !== TOKEN)
-        throw Error(
-          "The sandbox token does not match configured testnet USDC.",
-        );
-      const receipt = (
-        await client.get_oracle_receipt({ verdict_id: hex(verdict) })
-      ).result;
+      const receipt = await withReadTimeout(
+        (async () => {
+          await networkCheck();
+          const client = oracleClient();
+          if ((await client.token()).result !== TOKEN)
+            throw Error(
+              "The sandbox token does not match configured testnet USDC.",
+            );
+          return (await client.get_oracle_receipt({ verdict_id: hex(verdict) }))
+            .result;
+        })(),
+      );
       if (!receipt) {
         setReceiptMessage(
           "No oracle acceptance is recorded for this verdict ID in the sandbox contract.",

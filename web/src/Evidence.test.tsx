@@ -3,6 +3,7 @@ import React from "react";
 import { Buffer } from "buffer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -105,6 +106,39 @@ function consent() {
   );
 }
 describe("evidence actions", () => {
+  it("recovers from a stalled claim read and ignores a late response", async () => {
+    render(<Evidence wallet="" connect={() => {}} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use confirmed sample IDs" }),
+    );
+    let finish!: (value: unknown) => void;
+    m.getClaim.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Load claim" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15000);
+      });
+      expect(screen.getByRole("alert").textContent).toMatch(/timed out/i);
+      expect(
+        (
+          screen.getByRole("button", {
+            name: "Load claim",
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(false);
+      await act(async () => finish({ result: claim }));
+      expect(
+        screen.queryByRole("heading", { name: "On-chain claim" }),
+      ).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("distinguishes a matching oracle receipt from a missing or unrelated one", async () => {
     render(<Evidence wallet="" connect={() => {}} />);
     await load();
