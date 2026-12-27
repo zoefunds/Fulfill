@@ -24,6 +24,11 @@ const m = vi.hoisted(() => ({
   getReceipt: vi.fn(),
   acceptDelivery: vi.fn(),
   refundExpired: vi.fn(),
+  readRelayerProgress: vi.fn(),
+}));
+vi.mock("./stellar/relayer", async (original) => ({
+  ...(await original<typeof import("./stellar/relayer")>()),
+  readRelayerProgress: m.readRelayerProgress,
 }));
 vi.mock("./stellar/client", async (original) => ({
   ...(await original<typeof import("./stellar/client")>()),
@@ -61,6 +66,7 @@ const claim = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  m.readRelayerProgress.mockResolvedValue({ found: false });
   m.networkCheck.mockResolvedValue(undefined);
   m.getLatestLedger.mockResolvedValue({ closeTime: "1800000000" });
   m.pending.mockReturnValue(null);
@@ -117,8 +123,28 @@ describe("evidence actions", () => {
       await screen.findByText("Evidence review window has closed"),
     ).toBeTruthy();
     expect(
-      screen.getByText(/cannot currently see its queue or GenLayer verdict/i),
+      screen.getByText(/closed window does not mean assessment or payment/i),
     ).toBeTruthy();
+  });
+  it("shows the hosted report and lets the user check its assessment receipt", async () => {
+    m.getClaim.mockResolvedValue({ result: claim });
+    m.readRelayerProgress.mockResolvedValue({
+      found: true,
+      phase: "no_payment",
+      assessmentHash: `0x${"ab".repeat(32)}`,
+    });
+    render(<Evidence wallet="" connect={() => {}} />);
+    await load();
+    expect(
+      await screen.findByText("Relayer did not release a payment"),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use assessment for receipt lookup" }),
+    );
+    expect(
+      (screen.getByLabelText("Assessment transaction hash") as HTMLInputElement)
+        .value,
+    ).toBe(`0x${"ab".repeat(32)}`);
   });
   it("distinguishes a claim superseded by another settlement", async () => {
     m.getClaim.mockResolvedValue({ result: { ...claim, sequence: 0n } });

@@ -27,9 +27,12 @@ export async function workerTick(state, d) {
     (key) => !["settled", "no_payment"].includes(state.tasks[key].phase),
   );
   if (!active.length) return [];
+  const maxTasks = d.maxTasks ?? 10;
+  if (!Number.isSafeInteger(maxTasks) || maxTasks < 1 || maxTasks > 10)
+    throw Error("Invalid worker batch limit");
   const offset = (state.nextTaskIndex ?? 0) % active.length;
   const selected = Array.from(
-    { length: Math.min(active.length, 10) },
+    { length: Math.min(active.length, maxTasks) },
     (_, i) => active[(offset + i) % active.length],
   );
   state.nextTaskIndex = (offset + selected.length) % active.length;

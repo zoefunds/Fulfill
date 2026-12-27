@@ -5,6 +5,11 @@ import type { Claim, OraclePolicy, Order } from "./oracle-bindings";
 import { formatAmount, hexToBytes, randomId } from "./domain/money";
 import { withReadTimeout } from "./domain/readTimeout";
 import {
+  readRelayerProgress,
+  relayerPhase,
+  type RelayerProgress,
+} from "./stellar/relayer";
+import {
   ASSET_CODE,
   networkCheck,
   pending,
@@ -33,7 +38,8 @@ type Snapshot = {
 };
 const message = (error: unknown) =>
   error instanceof Error ? error.message : "The testnet request failed.";
-const hex = (id: string) => Buffer.from(hexToBytes(id));
+// The generated binding declares Buffer, while the SDK accepts Uint8Array bytes.
+const hex = (id: string) => hexToBytes(id) as unknown as Buffer;
 
 export function Evidence({
   wallet,
@@ -54,6 +60,10 @@ export function Evidence({
   const [settleConsent, setSettleConsent] = useState(false);
   const [verdictId, setVerdictId] = useState(query.get("assessment") ?? "");
   const [receiptMessage, setReceiptMessage] = useState("");
+  const [workerProgress, setWorkerProgress] = useState<RelayerProgress | null>(
+    null,
+  );
+  const [workerNotice, setWorkerNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [transactionHash, setTransactionHash] = useState(() => {
@@ -69,6 +79,33 @@ export function Evidence({
     setConsent(false);
     setSettleConsent(false);
   }, [wallet]);
+  useEffect(() => {
+    let active = true;
+    setWorkerProgress(null);
+    if (!snapshot?.claim) {
+      setWorkerNotice("");
+      return () => {
+        active = false;
+      };
+    }
+    setWorkerNotice("Checking hosted worker progress…");
+    void readRelayerProgress(snapshot.orderId, snapshot.deliveryId)
+      .then((result) => {
+        if (active) {
+          setWorkerProgress(result);
+          setWorkerNotice("");
+        }
+      })
+      .catch(() => {
+        if (active)
+          setWorkerNotice(
+            "Hosted progress is unavailable. The claim remains readable on Stellar.",
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [snapshot]);
 
   async function read(): Promise<Snapshot> {
     const id = orderId.trim().toLowerCase(),
@@ -342,11 +379,11 @@ export function Evidence({
       </div>
       <div className="risk-note">
         <p>
-          <strong>Testnet experiment.</strong> The relayer requires an
-          operator-run local worker and may not process a claim. It has
-          authority to release funds and can be wrong or compromised. A model
-          verdict does not prove physical delivery. Do not use real funds or
-          private information.
+          <strong>Testnet experiment.</strong> The relayer uses an operator-run
+          testnet worker and may not process a claim. It has authority to
+          release funds and can be wrong or compromised. A model verdict does
+          not prove physical delivery. Do not use real funds or private
+          information.
         </p>
       </div>
       <div className="detail-grid evidence-layout">
@@ -465,13 +502,64 @@ export function Evidence({
                     ? "The current contract state cannot establish whether GenLayer assessed this claim. Check the order and any oracle receipt before taking further action."
                     : snapshot.ledgerTime < snapshot.claim.review_ends
                       ? "The buyer may submit counterevidence before the review closes. Fulfill’s worker waits until the window closes before starting assessment."
-                      : "The local worker may now process an eligible claim. This page cannot currently see its queue or GenLayer verdict, so a closed window does not mean assessment or payment has happened."}
+                      : "The testnet worker may now process an eligible claim. A closed window does not mean assessment or payment has happened; check the worker report and the on-chain receipt."}
               </p>
               <p className="hint">
                 Status is based on the last Stellar testnet read. Refresh to
-                check again. Ask the operator for the assessment transaction
-                hash if one has been submitted.
+                check again. Worker progress is an operator report, not proof of
+                the verdict or payment.
               </p>
+              {snapshot.claim && (
+                <div className="worker-report">
+                  <h3>Hosted worker report</h3>
+                  {workerNotice && <p role="status">{workerNotice}</p>}
+                  {workerProgress && (
+                    <>
+                      <p>
+                        {workerProgress.found
+                          ? relayerPhase[workerProgress.phase ?? ""]
+                          : "This claim has not been reported by the worker. It may be delayed or outside its queue."}
+                      </p>
+                      {workerProgress.caseAddress && (
+                        <p>
+                          GenLayer case:{" "}
+                          <code>{workerProgress.caseAddress}</code>
+                        </p>
+                      )}
+                      {workerProgress.assessmentHash && (
+                        <>
+                          <p>
+                            Assessment:{" "}
+                            <code>{workerProgress.assessmentHash}</code>
+                          </p>
+                          <button
+                            type="button"
+                            className="button soft"
+                            onClick={() => {
+                              setVerdictId(workerProgress.assessmentHash ?? "");
+                              setReceiptMessage("");
+                            }}
+                          >
+                            Use assessment for receipt lookup
+                          </button>
+                        </>
+                      )}
+                      {workerProgress.transactionHash && (
+                        <p>
+                          <a
+                            className="text-link"
+                            href={`https://stellar.expert/explorer/testnet/tx/${workerProgress.transactionHash}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Verify reported payment on Stellar Expert
+                          </a>
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           )}
           {snapshot && (

@@ -1,0 +1,10 @@
+import { test } from 'node:test';
+import { strict as assert } from 'node:assert';
+import { publicClaim } from '../cloudflare/public-claim.mjs';
+const order='01'.repeat(32), delivery='02'.repeat(32), contract='CONTRACT';
+test('exposes only public claim progress and transaction references',()=>{
+ const state={tasks:{[`${contract}:${order}:${delivery}`]:{phase:'assessment_submitted',caseAddress:'0x'+'ab'.repeat(20),assessmentHash:'0x'+'cd'.repeat(32),input:{secret:'not public'}}}};
+ assert.deepEqual(publicClaim(state,contract,order,delivery),{found:true,phase:'assessment_submitted',caseAddress:'0x'+'ab'.repeat(20),assessmentHash:'0x'+'cd'.repeat(32)});
+ assert.deepEqual(publicClaim(state,contract,order,'03'.repeat(32)),{found:false});
+ assert.throws(()=>publicClaim(state,contract,'bad',delivery));
+});
