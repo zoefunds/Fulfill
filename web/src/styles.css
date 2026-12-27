@@ -273,7 +273,7 @@ em {
 .hero {
   position: relative;
   min-height: 790px;
-  padding: 222px 20px 70px;
+  padding: 0 20px 40px;
   text-align: center;
   background: linear-gradient(#f1f1f1 0%, #fafafa 82%);
   overflow: hidden;
@@ -324,8 +324,9 @@ em {
   margin-left: 6px;
 }
 .hanging {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  height: 365px;
+  margin: 0 -20px;
   pointer-events: none;
 }
 .hanging span {
@@ -412,10 +413,8 @@ em {
   top: 275px;
 }
 .hero-foot {
-  position: absolute;
-  bottom: 45px;
-  left: 0;
-  right: 0;
+  position: relative;
+  margin-top: 48px;
   color: #989a9d;
   font-size: 10px;
   letter-spacing: 0.12em;
@@ -992,7 +991,7 @@ code {
   }
   .hero {
     min-height: 760px;
-    padding-top: 255px;
+    padding-top: 0;
   }
   .hero h1 {
     font-size: clamp(43px, 10vw, 58px);
@@ -1001,6 +1000,9 @@ code {
   .hero > p {
     font-size: 16px;
     max-width: 360px;
+  }
+  .hanging {
+    height: 225px;
   }
   .hanging span:after {
     width: 42px;
@@ -1519,3 +1521,14 @@ code {
 @media(max-width:900px){.delivery-heading{align-items:flex-start;flex-direction:column}.ledger-context{grid-template-columns:1fr}.ledger-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.batch-counts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:540px){.delivery-workspace{gap:24px}.ledger-steps,.ledger-form{grid-template-columns:1fr}.ledger-metrics{gap:12px}.ledger-metrics .panel{padding:16px}.batch-counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.batch-card{padding:20px}.delivery-workspace .actions{align-items:stretch;flex-direction:column}.delivery-workspace .actions label{width:100%}}
 @media print{.delivery-workspace button,.delivery-workspace form,.delivery-workspace .batch-payment,header nav{display:none}.delivery-workspace .panel{box-shadow:none;break-inside:avoid;border:1px solid #999}.delivery-workspace{padding:0}.delivery-workspace h1{font-size:28pt}}
+
+/* Keep the product badge readable when its description wraps. */
+.hero > .badge {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.hero > .badge > span {
+  min-width: 0;
+  white-space: normal;
+}
