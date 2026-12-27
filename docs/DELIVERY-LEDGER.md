@@ -15,6 +15,12 @@ Fulfill's current focus is a shared ledger for small wholesalers and their busin
 
 ## Records and controls
 
+Each order supports up to 100 batches; each batch supports up to 500 revisions, including creation. Every revision records its author, ledger timestamp, action and full batch state. Batch labels and allocated quantities cannot be edited or deleted. No personal or confidential information should be entered.
+
+Buyer classifications must conserve the sent quantity and cannot reduce received units below already-paid units. Payments require both the expected batch revision and current core sequence; stale requests fail. Supplier responses cannot change buyer classifications or release money. Direct payments through the original settlement page remain possible and are shown separately from batch-attributed payments.
+
+Batch lists use pagination and search. Revision history is paginated separately. Exports include every current batch, regardless of the visible page or filter; they are public reconciliation records, not tax invoices or independent delivery evidence.
+
 ## Architecture and deployment
 
 Core settlement: `CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL`.

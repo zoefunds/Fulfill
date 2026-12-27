@@ -56,3 +56,11 @@ A subsequent HTTP check returned 200 for the homepage. Served asset `/assets/mai
 Final follow-up: `VITE_FULFILL_LIVE_TEST=1 npm test -- --run src/live-profile.test.tsx src/live-ledger.test.tsx` from `web` passed both tests against testnet (2 files, 2 tests). These verify account/order discovery and shared-ledger reads, not browser wallet signatures.
 
 Follow-up settlement audit: `cargo test --workspace --locked` passed 23 tests (16 core, 7 companion) after adding unauthorized-funding and failed-refund rollback/retry coverage. No deployed contract logic changed. The native sequence-advance replay test does not exercise public-network archival or restoration; its name and comment now state that scope.
+
+## Clean checkout and hero layout follow-up
+
+A separate clone of commit `29093e7` in `/tmp/fulfill-release-check.0s6WxT/repo` installed dependencies with `npm ci` run from its `web` directory (201 packages, zero audit vulnerabilities), built successfully and passed 74 frontend tests with three opt-in network tests skipped. Node 26.0.0 and npm 11.12.1 were used. The first attempt using an absolute `npm ci --prefix` from the original repository failed with “Missing: web@0.1.0 from lock file”; running inside the cloned web directory succeeded without changing the lockfile. This verifies the directory-based command and does not establish why that npm prefix invocation failed.
+
+User screenshot exposed overlapping homepage decorations. Commit `abea088` reserves a normal-flow decoration area (365px desktop, 225px mobile), allows the product badge to wrap and moves the footer caption into normal flow. TypeScript/Vite build passed. Browser access is currently unavailable, so rendered visual verification of this fix remains pending.
+
+Hero fix deployment `dpl_2v8DXVMZer8SZM3b78BsVUZb27u8` returned READY and was aliased to the live site. HTTP verification confirms the homepage references the corrected `main-1TjFwOxj.css` asset.
