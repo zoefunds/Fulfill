@@ -382,3 +382,82 @@ fn supplier_cannot_ship_before_agreement_or_above_remaining_quantity() {
     assert!(f.c().try_dispute(&f.key, &r, &0, &1).is_err());
     f.check();
 }
+
+#[test]
+fn invalid_terms_and_missing_funding_auth_leave_no_order() {
+    let f = F::new();
+    f.e.mock_auths(&[]);
+    assert!(f.c().try_create(&f.key, &f.t).is_err());
+    for case in 0..8 {
+        let mut t = f.t.clone();
+        match case {
+            0 => t.quantity = 0,
+            1 => t.unit_price = 0,
+            2 => t.arbitrator = t.buyer.clone(),
+            3 => t.fallback_supplier_bps = 10_001,
+            4 => t.accept_by = 10,
+            5 => t.inspection_seconds = 0,
+            6 => t.ship_by = t.accept_by,
+            _ => t.arbitration_seconds = 0,
+        }
+        f.auth(&f.t.buyer, "create", (&f.key, &t).into_val(&f.e));
+        assert_eq!(f.c().try_create(&f.key, &t), Err(Ok(Error::Invalid)));
+        assert_eq!(f.c().try_get_order(&f.key), Err(Ok(Error::Missing)));
+        assert_eq!(f.balance(&f.t.buyer), 1000);
+        assert_eq!(f.balance(&f.id), 0);
+    }
+    let mut t = f.t.clone();
+    t.unit_price = i128::MAX;
+    f.auth(&f.t.buyer, "create", (&f.key, &t).into_val(&f.e));
+    assert_eq!(f.c().try_create(&f.key, &t), Err(Ok(Error::Overflow)));
+    t = f.t.clone();
+    t.ship_by = u64::MAX;
+    f.auth(&f.t.buyer, "create", (&f.key, &t).into_val(&f.e));
+    assert_eq!(f.c().try_create(&f.key, &t), Err(Ok(Error::Overflow)));
+}
+
+#[test]
+fn multiple_batches_conserve_liabilities_through_payment_refund_and_resolution() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(40);
+    f.deliver(30);
+    f.pay(25);
+    f.check();
+    f.dispute();
+    f.check();
+    let r = f.rev();
+    f.auth(
+        &f.t.arbitrator,
+        "resolve",
+        (&f.key, r, 0u32, 3333u32).into_val(&f.e),
+    );
+    f.c().resolve(&f.key, &r, &0, &3333);
+    f.check();
+    let r = f.rev();
+    f.auth(
+        &f.t.supplier,
+        "propose_refund",
+        (&f.key, r, &f.t.supplier, Some(1u32), 10u64).into_val(&f.e),
+    );
+    f.c()
+        .propose_refund(&f.key, &r, &f.t.supplier, &Some(1), &10);
+    let r = f.rev();
+    f.auth(&f.t.buyer, "approve_refund", (&f.key, r).into_val(&f.e));
+    f.c().approve_refund(&f.key, &r);
+    f.check();
+    f.e.ledger().set_timestamp(60);
+    f.e.mock_auths(&[]);
+    f.c().dispute(&f.key, &f.rev(), &1, &0);
+    f.check();
+    f.e.ledger().set_timestamp(200);
+    f.c().resolve(&f.key, &f.rev(), &1, &2500);
+    f.check();
+    let r = f.rev();
+    f.auth(&f.t.buyer, "refund_unshipped", (&f.key, r).into_val(&f.e));
+    f.c().refund_unshipped(&f.key, &r);
+    f.check();
+    assert_eq!(f.balance(&f.id), 0);
+    assert_eq!(f.balance(&f.t.buyer) + f.balance(&f.t.supplier), 1000);
+}

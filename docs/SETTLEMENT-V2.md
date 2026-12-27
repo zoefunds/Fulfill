@@ -1,6 +1,6 @@
 # Settlement v2 implementation plan
 
-User authorized December 27, 2026. The initial contract implementation and local tests are in contracts/settlement-v2. It is not deployed or connected to the frontend. Existing funded orders retain their immutable buyer-controlled terms.
+User authorized December 27, 2026. The initial contract implementation and local tests are in contracts/settlement-v2. An initial testnet deployment exists for integration tests; the public frontend is not connected to it. Existing funded orders retain their immutable buyer-controlled terms.
 
 ## Required behavior
 
@@ -30,3 +30,7 @@ The arbitrator may split disputed funds before the resolution deadline (inspecti
 The buyer can refund only unshipped units after the shipment deadline, or the full unaccepted proposal after its acceptance deadline. Shipped and disputed funds are excluded. Early refunds require a proposal and counterparty approval, bound to the current order revision. Any intervening mutation invalidates the old proposal. The initial proposal path covers unshipped or pending-inspection units; disputed balances use the agreed arbitrator/fallback process.
 
 Existing v1 and companion-ledger orders retain their original interfaces and permissions. Version 2 needs new bindings, routes, operational reconciliation integration, public testnet evidence and browser validation before it can be presented as live functionality.
+
+## Initial integration deployment
+
+Contract `CCI7L564F5A4KDCVGCHCAXPQHJGHS5UBJ2FZYNDOZEXSGVZDB4THM4XB`, Stellar testnet. [Deployment transaction](https://stellar.expert/explorer/testnet/tx/821423a89debc82ef57bfafad5b846674116c33be052fdaa7a22f0e7e5fcef0f). Wasm hash `ae4df4b7fbbf97f352e6c9c83f009f8ddbb6862acdddfb3bd95c7db68a6be3a4`. Constructor token is the existing Circle testnet USDC SAC. This is a development deployment, not a completed product release. Typed bindings are in web/src/v2-bindings; the adapter requires explicit configuration and has no legacy fallback.

@@ -74,3 +74,7 @@ After the owner approved an agreed arbitrator and an explicitly agreed fallback 
 `stellar contract build --package fulfill-settlement-v2 --locked` succeeded: optimized Wasm 17,486 bytes, hash `ae4df4b7fbbf97f352e6c9c83f009f8ddbb6862acdddfb3bd95c7db68a6be3a4`. This initial version is not deployed or frontend-connected. Existing funded contracts were not changed. Additional input, accounting-sequence, event, wallet and real-network checks remain before rollout.
 
 The MIT notice frontend release completed as Vercel deployment `dpl_48EqhGfnFAjT5jXZyX58JLv6FNtk` and was aliased to the live site. This deployment did not include settlement v2.
+
+V2 follow-up: 12 v2 tests passed after adding invalid-term/overflow/no-auth checks and a multi-batch payment/refund/resolution sequence. Existing contract code was unchanged. Frontend TypeScript/Vite build passed with the generated v2 bindings and explicit-config adapter. Initial testnet v2 upload transaction: `ea2c9bb689a72f220c8b759598108e637751bad069e723336b5130d7125d420a`; deployment: `821423a89debc82ef57bfafad5b846674116c33be052fdaa7a22f0e7e5fcef0f`; address: `CCI7L564F5A4KDCVGCHCAXPQHJGHS5UBJ2FZYNDOZEXSGVZDB4THM4XB`. CLI returned Deployed. No v2 purchase, payout or refund has yet been confirmed; the main frontend remains on v1.
+
+A read-only CLI invocation of v2 `token` with `--send=no` returned `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`, matching the configured Circle testnet USDC SAC.
