@@ -126,3 +126,9 @@ The previously tested buyer-authorized Wasm `5802b5e2ef7c999665ea96e246a85916d5b
 The new `/faucet` page provides Friendbot XLM, a wallet-signed USDC trustline and a link to Circle's faucet. Browser display of the new USDC order was inspected against testnet state. The new trustline button has not been exercised end to end with a browser wallet. The oracle functions are experimental and not present in the live website contract. They have since been tested in a separate testnet sandbox; see the GenLayer README.
 
 A separate two-unit USDC order `3dcbbabf2f7cdb5c11d7ca156e66b852256bdc37689e7c7584ef73d74c06330e` was [funded](https://stellar.expert/explorer/testnet/tx/4ed989ecb4817ad95099c7ba86139a9d9855ce18706da12649e5e57661855bd6) with 2 USDC and [refunded after expiry](https://stellar.expert/explorer/testnet/tx/392d773592ddee640710dfd40683a42b7e8ff66bbb650611e3ef72c5e71d76cc). Two earlier refund simulations returned NotExpired and were not submitted. The confirmed refund transferred 2 testnet USDC to the buyer.
+
+## Oracle frontend simulation and synthetic evidence test
+
+On 2026-12-27 the generated frontend contract bindings simulated, without signing or submitting, an oracle-enabled order for one unit at 0.1 USDC, a supplier claim, buyer counterevidence, and a buyer acceptance against Stellar testnet. The simulated acceptance returned one accepted unit and 1 USDC released for the separate 1 USDC test order described in [the GenLayer notes](../genlayer/README.md). These are simulations, not confirmed transactions or browser-wallet tests.
+
+The same notes link the confirmed synthetic test order and the two party submissions. Its GenLayer assessment fetched both deliberately fictional sources and returned `UNSUPPORTED`; no payment was made. One testnet USDC remains locked in that order until acceptance or a buyer-signed refund after its documented expiry. No real goods were shipped or represented as delivered by this test.

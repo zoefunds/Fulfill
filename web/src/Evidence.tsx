@@ -54,7 +54,15 @@ export function Evidence({
   const [settleConsent, setSettleConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [transactionHash, setTransactionHash] = useState(() => {
+    const candidate = query.get("tx") || "";
+    return /^[0-9a-f]{64}$/i.test(candidate) ? candidate : "";
+  });
+  const [notice, setNotice] = useState(() =>
+    /^[0-9a-f]{64}$/i.test(query.get("tx") || "")
+      ? "A transaction hash was included in this link. Verify its status on Stellar."
+      : "",
+  );
   useEffect(() => {
     setConsent(false);
     setSettleConsent(false);
@@ -184,6 +192,7 @@ export function Evidence({
         contractId: ORACLE_CONTRACT,
         kind: kind === "supplier" ? "claim" : "counterevidence",
       });
+      setTransactionHash(hash);
       setNotice(`Confirmed testnet transaction: ${hash}`);
       setConsent(false);
       setLinks("");
@@ -242,6 +251,7 @@ export function Evidence({
             : undefined,
         kind,
       });
+      setTransactionHash(hash);
       setNotice(`Confirmed testnet transaction: ${hash}`);
       setSettleConsent(false);
       setSettleQuantity("");
@@ -257,6 +267,7 @@ export function Evidence({
     setSnapshot(null);
     setError("");
     setNotice("");
+    setTransactionHash("");
     setSettleConsent(false);
     setConsent(false);
   };
@@ -336,6 +347,7 @@ export function Evidence({
                   setSnapshot(null);
                   setError("");
                   setNotice("");
+                  setTransactionHash("");
                   setSettleConsent(false);
                   setConsent(false);
                 }}
@@ -356,6 +368,18 @@ export function Evidence({
           {notice && (
             <p className="notice-inline" role="status">
               {notice}
+              {transactionHash && (
+                <>
+                  {" "}
+                  <a
+                    href={`https://stellar.expert/explorer/testnet/tx/${transactionHash}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View on Stellar Expert <ExternalLink size={14} />
+                  </a>
+                </>
+              )}
             </p>
           )}
           {snapshot && (

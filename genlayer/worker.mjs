@@ -17,7 +17,7 @@ import {
   PINNED_CODE_SHA256,
 } from "./observe-verdict.mjs";
 import { checkCaseDeployment } from "./case-deployment.mjs";
-import { scanClaimEvents } from "./worker-events.mjs";
+import { EventRpcUnavailable, scanClaimEvents } from "./worker-events.mjs";
 import { openWorkerStore } from "./worker-store.mjs";
 import { workerTick } from "./worker-tick.mjs";
 
@@ -165,6 +165,8 @@ async function main() {
         submit,
       }),
   };
+  let lastReport = "";
+  let lastReportAt = 0;
   try {
     do {
       const currentPolicy = await policy();
@@ -177,29 +179,47 @@ async function main() {
         ) !== identity
       )
         throw Error("Worker policy or identity changed; stop and reconcile");
-      const failures = await workerTick(store.state, d);
+      let failures;
+      try {
+        failures = await workerTick(store.state, d);
+      } catch (error) {
+        if (!(error instanceof EventRpcUnavailable) || once) throw error;
+        const report =
+          "Stellar event RPC unavailable; no cursor or case state changed. Retrying.";
+        if (lastReport !== report || Date.now() - lastReportAt >= 300000) {
+          console.error(report);
+          lastReport = report;
+          lastReportAt = Date.now();
+        }
+        if (!stopping)
+          await new Promise((resolve) => setTimeout(resolve, pollMs));
+        continue;
+      }
       const counts = {};
       for (const task of Object.values(store.state.tasks))
         counts[task.phase] = (counts[task.phase] || 0) + 1;
-      console.log(
-        JSON.stringify({
-          network: "testnet",
-          counts,
-          failures: failures.map((x) => ({
-            phase: x.phase,
-            case: x.key.slice(-12),
-            reason: [
-              "Claim is still under review",
-              "Daily testnet deployment budget exhausted",
-              "Submission outcome is unknown; manual reconciliation required",
-              "Unverified call finality or execution",
-              "Unverified deploy finality or execution",
-            ].includes(x.reason)
-              ? x.reason
-              : "Check case, network and operator policy",
-          })),
-        }),
-      );
+      const report = JSON.stringify({
+        network: "testnet",
+        counts,
+        failures: failures.map((x) => ({
+          phase: x.phase,
+          case: x.key.slice(-12),
+          reason: [
+            "Claim is still under review",
+            "Daily testnet deployment budget exhausted",
+            "Submission outcome is unknown; manual reconciliation required",
+            "Unverified call finality or execution",
+            "Unverified deploy finality or execution",
+          ].includes(x.reason)
+            ? x.reason
+            : "Check case, network and operator policy",
+        })),
+      });
+      if (lastReport !== report || Date.now() - lastReportAt >= 300000) {
+        console.log(report);
+        lastReport = report;
+        lastReportAt = Date.now();
+      }
       if (!once && !stopping)
         await new Promise((resolve) => setTimeout(resolve, pollMs));
     } while (!once && !stopping);

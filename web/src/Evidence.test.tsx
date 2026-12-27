@@ -101,10 +101,30 @@ function consent() {
   );
 }
 describe("evidence actions", () => {
+  it("does not treat a transaction hash in a URL as confirmation", () => {
+    const hash = "ab".repeat(32);
+    window.history.replaceState({}, "", `/?tx=${hash}`);
+    try {
+      render(<Evidence wallet="" connect={() => {}} />);
+      expect(screen.getByRole("status").textContent).toMatch(
+        /verify its status/i,
+      );
+      expect(screen.queryByText(/confirmed testnet transaction/i)).toBeNull();
+      expect(
+        screen
+          .getByRole("link", { name: /view on stellar expert/i })
+          .getAttribute("href"),
+      ).toContain(hash);
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
   it("clears settlement confirmation when the connected wallet changes", async () => {
-    const view=render(<Evidence wallet={buyer} connect={() => {}} />);
+    const view = render(<Evidence wallet={buyer} connect={() => {}} />);
     await load();
-    const checkbox=screen.getByRole("checkbox", {name:/buyer-signed action is irreversible/i}) as HTMLInputElement;
+    const checkbox = screen.getByRole("checkbox", {
+      name: /buyer-signed action is irreversible/i,
+    }) as HTMLInputElement;
     fireEvent.click(checkbox);
     expect(checkbox.checked).toBe(true);
     view.rerender(<Evidence wallet={supplier} connect={() => {}} />);

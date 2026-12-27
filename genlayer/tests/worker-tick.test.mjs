@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { workerTick } from "../worker-tick.mjs";
+import { EventRpcUnavailable } from "../worker-events.mjs";
 const claim = { stellarContract: "C", orderId: "a", deliveryId: "b" };
 test("persists discovered claims and cursor before case preparation", async () => {
   const state = { position: { startLedger: 1 }, tasks: {} },
@@ -36,4 +37,29 @@ test("does not advance the cursor when the queue limit would be exceeded", async
   );
   assert.equal(state.position.cursor, "old");
   assert.equal(saves, 0);
+});
+
+test("a failed event read leaves the queue untouched and can be retried", async () => {
+  const state = { position: { cursor: "old", lastLedger: 10 }, tasks: {} };
+  let calls = 0,
+    saves = 0;
+  const d = {
+    scan: async () => {
+      if (++calls === 1) throw new EventRpcUnavailable();
+      return { cursor: "new", lastLedger: 20, claims: [claim] };
+    },
+    save: async () => {
+      saves++;
+    },
+    prepare: async () => ({ expected: {} }),
+  };
+  await assert.rejects(workerTick(state, d), EventRpcUnavailable);
+  assert.deepEqual(state, {
+    position: { cursor: "old", lastLedger: 10 },
+    tasks: {},
+  });
+  assert.equal(saves, 0);
+  await workerTick(state, d);
+  assert.equal(state.position.cursor, "new");
+  assert.equal(state.tasks["C:a:b"].phase, "prepared");
 });

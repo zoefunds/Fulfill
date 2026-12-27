@@ -7,6 +7,14 @@ const hex32 = (value) =>
     ? Buffer.from(value).toString("hex")
     : null;
 
+/** No event-page request has changed state, so a failed read can be retried. */
+export class EventRpcUnavailable extends Error {
+  constructor() {
+    super("Stellar event RPC is unavailable");
+    this.name = "EventRpcUnavailable";
+  }
+}
+
 /** Strictly decode only ClaimOpened v1 events from explicitly allowed contracts. */
 export function decodeClaimEvent(event, allowedContracts, oracle) {
   const contract = event.contractId?.contractId();
@@ -54,7 +62,34 @@ export async function scanClaimEvents(
   const request = position.cursor
     ? { filters, cursor: position.cursor, limit: 100 }
     : { filters, startLedger: position.startLedger, limit: 100 };
-  const result = await server.getEvents(request);
+  const previousLedger = position.cursor
+    ? position.lastLedger
+    : position.startLedger;
+  if (!Number.isSafeInteger(previousLedger))
+    throw Error("Invalid event ledger position");
+  let health;
+  try {
+    health = await server.getHealth();
+  } catch {
+    throw new EventRpcUnavailable();
+  }
+  if (
+    !Number.isSafeInteger(health.oldestLedger) ||
+    !Number.isSafeInteger(health.latestLedger)
+  )
+    throw Error("Event retention range is unavailable");
+  if (previousLedger < health.oldestLedger)
+    throw Error(
+      "Event history has expired; backfill and reconcile before continuing",
+    );
+  if (previousLedger > health.latestLedger)
+    throw Error("Event position is ahead of the RPC ledger");
+  let result;
+  try {
+    result = await server.getEvents(request);
+  } catch {
+    throw new EventRpcUnavailable();
+  }
   if (
     typeof result.cursor !== "string" ||
     !result.cursor ||
@@ -63,9 +98,6 @@ export async function scanClaimEvents(
     !Number.isSafeInteger(result.oldestLedger)
   )
     throw Error("Event cursor is unavailable");
-  const previousLedger = position.cursor
-    ? position.lastLedger
-    : position.startLedger;
   if (
     !Number.isSafeInteger(previousLedger) ||
     previousLedger < result.oldestLedger
