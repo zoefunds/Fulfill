@@ -439,6 +439,43 @@ export function Evidence({
           )}
           {snapshot && (
             <div className="panel terms">
+              <h2>Evidence review status</h2>
+              <p>
+                <strong>
+                  {!snapshot.claim
+                    ? "Waiting for a supplier claim"
+                    : snapshot.order.status.tag !== "Open"
+                      ? "Order is closed"
+                      : snapshot.claim.sequence !== snapshot.order.next_sequence
+                        ? "Claim is no longer current"
+                        : snapshot.ledgerTime >= snapshot.order.expiry
+                          ? "Order has expired"
+                          : snapshot.ledgerTime < snapshot.claim.review_ends
+                            ? "Evidence review window is open"
+                            : "Evidence review window has closed"}
+                </strong>
+              </p>
+              <p>
+                {!snapshot.claim
+                  ? "The supplier must submit a claim for this delivery ID before evidence can be assessed."
+                  : snapshot.order.status.tag !== "Open" ||
+                      snapshot.claim.sequence !==
+                        snapshot.order.next_sequence ||
+                      snapshot.ledgerTime >= snapshot.order.expiry
+                    ? "The current contract state cannot establish whether GenLayer assessed this claim. Check the order and any oracle receipt before taking further action."
+                    : snapshot.ledgerTime < snapshot.claim.review_ends
+                      ? "The buyer may submit counterevidence before the review closes. Fulfill’s worker waits until the window closes before starting assessment."
+                      : "The local worker may now process an eligible claim. This page cannot currently see its queue or GenLayer verdict, so a closed window does not mean assessment or payment has happened."}
+              </p>
+              <p className="hint">
+                Status is based on the last Stellar testnet read. Refresh to
+                check again. Ask the operator for the assessment transaction
+                hash if one has been submitted.
+              </p>
+            </div>
+          )}
+          {snapshot && (
+            <div className="panel terms">
               <h2>On-chain claim</h2>
               <dl>
                 <div>
@@ -697,7 +734,8 @@ export function Evidence({
               a commit-specific link so the referenced bytes do not change.
               Private repositories, GitHub page links, and links with query
               strings are not supported. Never include personal or confidential
-              information. A public file can be fabricated and is not proof of delivery.
+              information. A public file can be fabricated and is not proof of
+              delivery.
             </p>
             <label htmlFor="evidence-links">Public HTTPS URLs</label>
             <textarea

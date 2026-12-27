@@ -1423,3 +1423,56 @@ code {
 .evidence-layout dd code { overflow-wrap: anywhere; }
 .evidence-layout .action-card .button + .button { margin-top: .75rem; }
 .notice-inline { padding: 1rem; border-radius: 12px; background: #e7f4dc; overflow-wrap: anywhere; }
+
+/* Shared luminous edges keep each page in the same visual system. */
+.panel,
+.lookup-card,
+.feature-grid article,
+.detail-cards article,
+.risk-note,
+.stat {
+  border: 1px solid rgba(93, 123, 230, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 0 0 1px rgba(125, 150, 255, 0.04), 0 8px 28px rgba(68, 96, 205, 0.09);
+}
+.header {
+  border-color: rgba(102, 130, 231, 0.3);
+  box-shadow: 0 13px 38px #00000013, 0 0 24px rgba(76, 112, 239, 0.1);
+}
+.profile-page > .panel { margin-top: 32px; }
+.profile-section { padding: 64px 0 0; }
+.profile-orders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 28px 0;
+}
+.profile-order {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 15px;
+  background: linear-gradient(145deg, #fff 0%, #f5f7ff 100%);
+  border-color: rgba(70, 106, 238, 0.32);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(82, 117, 246, 0.07), 0 14px 38px rgba(54, 89, 212, 0.13);
+}
+.profile-order h3 { margin: 0; }
+.profile-order p { width: 100%; overflow-wrap: anywhere; }
+.profile-order-type {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 7px 11px;
+  background: #e8edff;
+  color: #3155c6;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+.profile-progress { width: 100%; height: 7px; accent-color: var(--blue); }
+.profile-order .button { margin-top: auto; }
+.profile-section form { display: grid; gap: 12px; margin-top: 32px; }
+.profile-section form .button { justify-self: start; }
+@media (max-width: 700px) {
+  .profile-orders { grid-template-columns: 1fr; gap: 16px; }
+  .profile-section { padding-top: 48px; }
+}

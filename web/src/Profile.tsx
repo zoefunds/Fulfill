@@ -205,7 +205,7 @@ export function Profile({
     };
   }, [wallet]);
   return (
-    <main id="main-content" tabIndex={-1} className="section">
+    <main id="main-content" tabIndex={-1} className="section profile-page">
       <span className="eyebrow">STELLAR TESTNET · WALLET PROFILE</span>
       <h1>
         Your wallet, <em>in one place.</em>
@@ -264,7 +264,7 @@ export function Profile({
             </button>
           </div>
           {funds?.active && (
-            <section className="section">
+            <section className="section profile-section">
               <h2>Assets and trustlines</h2>
               <p>
                 Balances returned by Stellar testnet Horizon. Asset codes can be
@@ -291,7 +291,7 @@ export function Profile({
               )}
             </section>
           )}
-          <section className="section">
+          <section className="section profile-section">
             <h2>Orders linked to this wallet</h2>
             <p>
               Orders are included only after reading the contract and matching
@@ -310,9 +310,17 @@ export function Profile({
                 ID to check older orders.
               </p>
             )}
-            <div className="cards">
+            <div className="profile-orders">
               {rows.map(({ id, contract, order, deliveries }) => (
-                <article className="panel" key={`${contract}:${id}`}>
+                <article
+                  className="panel profile-order"
+                  key={`${contract}:${id}`}
+                >
+                  <span className="profile-order-type">
+                    {contract === ORACLE_CONTRACT
+                      ? "EVIDENCE REVIEW"
+                      : "BUYER CONTROLLED"}
+                  </span>
                   <h3>
                     {order.buyer === wallet ? "Buyer" : "Supplier"} ·{" "}
                     {order.status.tag}
@@ -320,6 +328,20 @@ export function Profile({
                   <p>
                     <code>{id}</code>
                   </p>
+                  <progress
+                    className="profile-progress"
+                    max="100"
+                    value={
+                      order.quantity_total > 0n
+                        ? Number(
+                            (order.quantity_accepted * 10000n) /
+                              order.quantity_total,
+                          ) / 100
+                        : 0
+                    }
+                    aria-label="Accepted units"
+                    aria-valuetext={`${order.quantity_accepted} of ${order.quantity_total} units accepted`}
+                  />
                   <p>
                     {order.quantity_accepted.toString()} of{" "}
                     {order.quantity_total.toString()} units accepted ·{" "}
@@ -371,7 +393,7 @@ export function Profile({
               </button>
             </form>
           </section>
-          <section className="section">
+          <section className="section profile-section">
             <h2>Recent wallet activity</h2>
             <p>
               The latest ten transactions returned by Stellar testnet Horizon,

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import React from "react";
-import { Buffer } from "buffer";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -37,7 +36,10 @@ const wallet = "GC7UJMSYEH4RUBZOBXMFNLW3FOYT5JJD6URWLME2ADI5M2W2V5AVKVWF";
 const contract = "CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL";
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubGlobal("Uint8Array", Object.getPrototypeOf(new TextEncoder().encode("")).constructor);
+  vi.stubGlobal(
+    "Uint8Array",
+    Object.getPrototypeOf(new TextEncoder().encode("")).constructor,
+  );
   const store = new Map<string, string>();
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => store.get(key) ?? null,
@@ -81,7 +83,10 @@ beforeEach(() => {
     },
   });
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 describe("wallet profile", () => {
   it("shows balances and only orders whose contract state matches the wallet", async () => {
     render(
@@ -115,7 +120,7 @@ describe("wallet profile", () => {
   it("links a discovered evidence claim to its order and delivery IDs", async () => {
     const oracle = "CBJXGDYPYW55PVY2XLZESR6WMXCBN35VUCQWAKYT6YYNRSOVNLNFSNG6";
     const bytes = (n: number) =>
-      nativeToScVal(Buffer.alloc(32, n), { type: "bytes" });
+      nativeToScVal(new Uint8Array(32).fill(n), { type: "bytes" });
     m.getEvents.mockResolvedValue({
       events: [
         {

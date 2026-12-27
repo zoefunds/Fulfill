@@ -106,6 +106,26 @@ function consent() {
   );
 }
 describe("evidence actions", () => {
+  it("explains the review window without claiming a verdict or payment", async () => {
+    m.getClaim.mockResolvedValue({ result: claim });
+    render(<Evidence wallet="" connect={() => {}} />);
+    await load();
+    expect(screen.getByText("Evidence review window is open")).toBeTruthy();
+    m.getLatestLedger.mockResolvedValue({ closeTime: "1900000000" });
+    fireEvent.click(screen.getByRole("button", { name: "Load claim" }));
+    expect(
+      await screen.findByText("Evidence review window has closed"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/cannot currently see its queue or GenLayer verdict/i),
+    ).toBeTruthy();
+  });
+  it("distinguishes a claim superseded by another settlement", async () => {
+    m.getClaim.mockResolvedValue({ result: { ...claim, sequence: 0n } });
+    render(<Evidence wallet="" connect={() => {}} />);
+    await load();
+    expect(screen.getByText("Claim is no longer current")).toBeTruthy();
+  });
   it("recovers from a stalled claim read and ignores a late response", async () => {
     render(<Evidence wallet="" connect={() => {}} />);
     fireEvent.click(
