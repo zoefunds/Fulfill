@@ -12,7 +12,7 @@ The buyer signs a receipt checklist for usable, damaged, missing and awaiting un
 
 Either trading party may propose an early refund; the counterparty must approve the exact current proposal. Disputed funds follow the selected arbitrator before the resolution deadline, then only the explicitly agreed fallback split. The buyer can reclaim eligible unshipped units after the relevant deadline. Nothing pays or refunds merely because time passes.
 
-The profile verifies buyer, supplier and arbitrator roles from contract state. Recent-event discovery is bounded by RPC retention and 100 events; remembered and manually entered IDs are rechecked. It is not a complete index. A full JSON order statement includes terms, deliveries, history and settlement totals.
+The profile verifies buyer, supplier and arbitrator roles from contract state. Recent-event discovery is bounded by RPC retention and 100 events; remembered and manually entered IDs are rechecked. It is not a complete index. A full JSON order statement includes terms, current deliveries and settlement totals.
 
 ## Confirmed example
 

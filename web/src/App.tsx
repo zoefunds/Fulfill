@@ -593,7 +593,7 @@ function Home() {
             {
               question: "Can both businesses download the same reconciliation?",
               answer:
-                "Yes. The order page exports a complete JSON statement with terms, deliveries, revision history and settlement totals. Both parties read the same public contract records. It is not a tax invoice or independent delivery certificate.",
+                "Yes. The order page exports a complete JSON statement with terms, current deliveries and settlement totals. Both parties read the same public contract records. It is not a tax invoice or independent delivery certificate.",
             },
             {
               question: "What if a transaction is delayed?",

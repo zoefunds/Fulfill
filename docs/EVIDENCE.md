@@ -108,3 +108,6 @@ UI/integration release `2313e45` pushed to the private repository. Vercel deploy
 ## Single current workflow release
 
 Removed the obsolete buyer-controlled creation component and its three screen-specific tests; replaced coverage with three current-form review/validation tests. Added three current-profile role/read tests. Standard frontend run: 86 passed, 4 opt-in tests skipped. Separate real-network `live-agreement` and `live-profile` tests both passed. The profile checked the confirmed schema-2 order, not a legacy substitute. Browser review confirmed the old `/agreements/new` URL redirects to `/orders/new`, the current order route reads the completed checklist order, and the six-step demo displays the current confirmed transactions. TypeScript/Vite build passed with the existing bundle-size warning. No new fund-moving transactions were sent during this routing cleanup.
+
+
+Consolidated workflow deployment: `dpl_5CSX8Mt2oPkcdJ3GQPqNnQSFW9eY`, commit `30cc336`, READY and aliased to the live site. A subsequent full `cargo test --workspace --locked` run passed all 38 tests: 16 core, 7 companion and 15 current settlement tests. These are native tests. Export documentation was corrected to describe current-state JSON, with revision history separately available in the UI.

@@ -1,40 +1,34 @@
-# Build alignment audit: December 27, 2026
+# Current build alignment audit
 
-Scope: repository implementation, current buyer-controlled testnet product, shared delivery ledger, primary frontend, deployment evidence and known release gaps. This is an engineering review, not an independent security audit. Original BUILD.md remains the baseline; user-approved scope changes supersede its earlier exclusion of shared operational records. Nothing here claims hackathon eligibility or uniqueness.
+December 27, 2026. Scope: current agreed-order contract, website workflow, recovery of earlier funded records and actual test evidence. This is an engineering review, not an independent security audit. The user-approved supplier agreement, arbitrator/fallback and replacement workflow supersedes the original buyer-only product scope.
 
-| Requirement | Current result |
+| Requirement | Evidence and status |
 | --- | --- |
-| Immutable core terms, buyer authorization, partial payout and expiry refund | Existing deployed core retained; 16 core tests and confirmed USDC evidence |
-| Supplier batches and responses | Companion contract authenticates supplier; public immutable allocations and revision history |
-| Buyer classifications | Categories sum to sent quantity; paid units cannot be reclassified; buyer signature required |
-| Incremental batch payment | Separate confirmation, atomic core call, scoped delivery ID and stale-sequence/revision rejection |
-| Failed transfers and expiry | Tests show both core and companion roll back without partial payment |
-| Shared views and statements | Contract-backed page, search, pagination, revision history, all-batch CSV/JSON export |
-| Existing orders | Direct acceptance/refund retained; batch attribution limits explicitly displayed |
-| Wallet profile | Verified recent core orders and balance/activity views; no exhaustive historical index |
-| Responsive interface | Desktop and 390px shared-ledger inspection; no horizontal overflow observed |
-| Removed experiment | Frontend route, source, dependencies, contract extensions and hosted worker removed |
-| Testnet-only operation | Circle testnet USDC, no mainnet fallback or real funds |
+| One public creation flow | `/orders/new` creates current agreed terms; obsolete creation code removed; old agreement URL redirects |
+| Supplier accepts before shipment | Contract authorization and deadline tests; confirmed CLI agreement and shipment in EVIDENCE.md |
+| Permanent order and delivery IDs | Deterministic scoped delivery ID; confirmed same ID throughout 80/20 replacement sequence |
+| Receipt checklist and incremental payment | Native category/replay tests; confirmed 80-unit report pays 0.08 USDC |
+| Replacement declaration and buyer confirmation | Supplier declaration moves no funds; confirmed buyer confirmation pays the remaining 0.02 USDC |
+| Mutual early refund | Counterparty and stale-revision native tests pass; real-network path remains unverified |
+| Arbitrator and fallback split | Authorization, boundary, rounding and second-transfer rollback native tests pass; real-network paths remain unverified |
+| Unshipped refund isolation | Native test prevents unshipped refund touching disputed shipment funds |
+| Current profile | Contract-verified buyer/supplier/arbitrator roles, bounded event discovery and manual lookup; real read-only profile test passes |
+| Statements/history | Current order JSON snapshot includes all current deliveries; numbered history is separately paginated in the UI, not included in this export |
+| Recovery of existing funds | Earlier records retained under `/recovery`; original permissions remain unchanged; no obsolete creation option |
+| Frontend | 86 tests passed, 4 opt-in skipped; two current read-only live tests passed; TypeScript/Vite build passed |
+| Contract tests | Current workspace run: 38 passed, comprising 16 core, 7 companion, 15 current-contract tests |
+| Responsive design | Existing visual identity retained; smaller typography, evenly spaced surfaces and readable inline notice colours reviewed in desktop/mobile/tablet browsers |
+| Secrets/network | Testnet only; no keys in frontend; no mainnet deployment or submission |
 
-## Remaining gaps and boundaries
+## Remaining requirements and uncertainty
 
-- No independent security review, public-network archive/restore demonstration, or production operating procedures. Local TTL tests do not prove live restoration. Testnet may reset.
-- The new ledger's wallet signatures were tested with dedicated CLI identities. A real Varial extension signing walkthrough for batch creation, reconciliation and nested payment remains to be performed. Mocked frontend tests and read-only browser checks are different evidence.
-- Wallet profile discovery is bounded by retained RPC events and 50 remembered IDs. A complete cross-device historical index is not built; public order IDs still permit lookup.
-- Ledger data is public and bounded to 100 batches and 500 revisions per batch. Allocations and labels are immutable. There is no private attachment storage, multi-line inventory, ERP integration, tax invoicing, business identity verification or independent delivery judgment. These are not advertised as available.
-- Direct core payments can be made outside batch attribution. The UI discloses this; there is no automatic matching of an old payment to a shipment.
-- The frontend bundle has a size warning. No performance claim is made.
-- An attempt to cancel the old hosted-payout automation was denied by its tool. The hosted worker is deleted and the last funded positive-path test order is terminal; cancellation of that separate scheduler is not proven.
-- Official hackathon countdown and eligibility require entrant confirmation. The owner approved MIT but explicitly chose to keep the repository private; the public-source submission requirement is therefore unmet. No entry submitted or mainnet deployment performed.
-- Partial receipt and escrow competitors exist. “B2B payments and procurement reconciliation” is positioning, not a claim of uniqueness or validated customer demand.
+- Real-network mutual-refund, arbitration and fallback examples still need confirmation. Local SDK tests do not prove public-network or browser-wallet behavior.
+- Actual Varial signing of current creation/report/replacement/dispute actions remains unverified. Read-only browser and jsdom checks are separate evidence.
+- Public-network archival/restoration, comprehensive adversarial testing and independent security review remain open. Reading contract state does not persist TTL extensions.
+- Profile discovery is limited to retained recent events and 50 remembered IDs. It is not a full cross-device historical index.
+- The JSON export is a current snapshot, not an export of every historical revision. Current CSV export is not implemented; older recovery-ledger exports are not represented as current features.
+- The build still has a large-bundle warning. No performance claim is made.
+- Testnet can reset; issuer restrictions and missing trustlines can block transfers. Fulfill does not independently establish delivery or condition.
+- Public source remains unmet because the owner explicitly chose a private repository. No hackathon submission or uniqueness/customer-validation claim is made.
 
-## Verification for this change
-
-- `cargo test --workspace --locked`: 16 core + 7 companion tests passed. Includes no-auth rejection, categories, revision conflicts, allocation, partial/repeated payment, supplier proposals, expiry rollback and blocked-token rollback across both contracts.
-- Frontend normal and opt-in integration results are recorded in EVIDENCE.md after final execution.
-- Browser desktop and 390px read-only page inspected with actual RPC data. Page width matched viewport. Console messages observed were from installed third-party extensions; this is not an exhaustive console audit of every app route.
-- No new third-party runtime dependency was added. The companion uses the already pinned Soroban SDK and generated bindings.
-
-### Follow-up settlement coverage
-
-Added explicit unauthorized-funding and failed-refund rollback tests. A blocked buyer token balance causes refund failure without changing the order, prior delivery, contract liability or balances. Reauthorizing the test buyer permits exactly one refund; a repeated refund is rejected. All 23 workspace tests passed (16 core, 7 companion). These are native SDK tests, not new on-chain transactions. The local sequence-advance replay test was renamed to avoid implying that it proves public-network archival/restoration.
+The historical core/companion review is in AUDIT-legacy.md. Current evidence and deployments are recorded in EVIDENCE.md. The overall goal remains active; this audit does not claim full completion.

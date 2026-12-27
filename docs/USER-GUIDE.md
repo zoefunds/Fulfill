@@ -36,7 +36,7 @@ The buyer may reclaim an unaccepted proposal after its acceptance deadline, or e
 
 ## Profile, lookup and statements
 
-Use the profile to find verified buyer, supplier or arbitrator orders. It checks recent events and remembered IDs, not all historical activity. Use an order ID for older records. Read-only access does not require a wallet. Open the order to inspect terms, balances, deliveries, revision history and action availability. Download the full JSON statement for the complete record; it is not a tax invoice or delivery certificate.
+Use the profile to find verified buyer, supplier or arbitrator orders. It checks recent events and remembered IDs, not all historical activity. Use an order ID for older records. Read-only access does not require a wallet. Open the order to inspect terms, balances, deliveries, revision history and action availability. Download the JSON statement for the current order snapshot; revision history is viewed separately on each delivery. The statement it is not a tax invoice or delivery certificate.
 
 ## Unknown transactions
 
