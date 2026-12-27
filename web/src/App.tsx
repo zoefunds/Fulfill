@@ -80,11 +80,13 @@ export function App() {
   const [menu, setMenu] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const walletRequest = useRef(0);
+  const connectingWallet = useRef(false);
   const [, setPendingRevision] = useState(0);
   const pendingTransaction = pending();
   useEffect(() => {
     let active = true;
     const restore = async () => {
+      if (connectingWallet.current) return;
       const request = ++walletRequest.current;
       try {
         const address = await restoreWallet();
@@ -111,6 +113,8 @@ export function App() {
     };
   }, []);
   async function connect() {
+    if (connectingWallet.current) return;
+    connectingWallet.current = true;
     const request = ++walletRequest.current;
     setWaiting(true);
     try {
@@ -121,6 +125,7 @@ export function App() {
     } catch (e) {
       setMessage(err(e));
     } finally {
+      connectingWallet.current = false;
       setWaiting(false);
     }
   }

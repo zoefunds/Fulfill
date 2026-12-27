@@ -31,6 +31,8 @@ const mocks = vi.hoisted(() => ({
   addUsdcTrustline: vi.fn(),
   oracleClient: vi.fn(),
   createOracleOrder: vi.fn(),
+  restoreWallet: vi.fn(),
+  connectWallet: vi.fn(),
 }));
 vi.mock("./navigation", () => ({ loadPage: mocks.loadPage }));
 vi.mock("./stellar/oracle", async (importOriginal) => ({
@@ -45,6 +47,8 @@ vi.mock("./stellar/client", async (importOriginal) => {
     client: mocks.client,
     submit: mocks.submit,
     checkPending: mocks.checkPending,
+    restoreWallet: mocks.restoreWallet,
+    connectWallet: mocks.connectWallet,
     testnetFunds: mocks.testnetFunds,
     fundTestnetXlm: mocks.fundTestnetXlm,
     addUsdcTrustline: mocks.addUsdcTrustline,
@@ -74,6 +78,7 @@ beforeEach(() => {
     removeItem: (key: string) => store.delete(key),
   });
   mocks.networkCheck.mockResolvedValue(undefined);
+  mocks.restoreWallet.mockResolvedValue("");
   mocks.getLatestLedger.mockResolvedValue({ sequence: 123, closeTime: "1" });
   mocks.getHealth.mockResolvedValue({ oldestLedger: 1, latestLedger: 123 });
   mocks.getEvents.mockResolvedValue({ events: [] });
@@ -138,6 +143,21 @@ function fillOrder() {
     screen.getByRole("checkbox", { name: /acceptance is irreversible/i }),
   );
 }
+
+describe("wallet connection", () => {
+  it("does not let a focus restore supersede an in-flight wallet approval", async () => {
+    let approve!: (address: string) => void;
+    mocks.connectWallet.mockReturnValue(new Promise<string>((resolve) => { approve = resolve; }));
+    render(<MemoryRouter><App /></MemoryRouter>);
+    await waitFor(() => expect(mocks.restoreWallet).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: /connect wallet/i }));
+    fireEvent.focus(window);
+    expect(mocks.restoreWallet).toHaveBeenCalledTimes(1);
+    await act(async () => { approve(buyer); });
+    expect(await screen.findByText("Wallet connected to Stellar testnet.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /GBA5ZP/i })).toBeTruthy();
+  });
+});
 function renderOrder(wallet = "") {
   return render(
     <MemoryRouter initialEntries={[`/orders/${id}`]}>

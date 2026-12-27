@@ -4,7 +4,7 @@ Fulfill is an unaudited experiment on Stellar testnet. Use dedicated test accoun
 
 ## Prepare both parties
 
-1. Install Varial and select Stellar testnet. Each participant connects their own wallet. The app attempts to restore an existing connection after reload, subject to the wallet's permissions; real extension reconnection remains to be verified.
+1. Install Varial and select Stellar testnet. Each participant connects their own wallet. The app attempts to restore an existing connection after reload, subject to the wallet's permissions. One user reported a successful reload and reconnection with their testnet wallet; other extension states and signing flows are not fully verified.
 2. Open [Get test funds](https://fulfill-topaz.vercel.app/faucet). Activate an unfunded account with Friendbot and retain XLM for reserves and fees. Both buyer and supplier need a trustline to the configured Circle testnet USDC issuer. Sign the trustline transaction if it is missing.
 3. The buyer obtains testnet USDC from [Circle Faucet](https://faucet.circle.com/), which controls availability and verification. Refresh balances after it arrives. Testnet can reset, so previously funded accounts and deployed contracts can disappear.
 

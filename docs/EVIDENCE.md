@@ -8,6 +8,8 @@ Three opt-in jsdom integration checks passed against live services: `npm run tes
 
 The worker queue test `node --test genlayer/tests/worker-tick.test.mjs` also passed a local scenario where one claim cannot advance and a second claim is processed on the next one-task batch. This tests queue rotation with mocked dependencies, not Cloudflare availability or eventual settlement.
 
+On 2026-12-27 the user reported that their dedicated testnet Varial wallet reconnected after a page reload and appeared on the profile. This is user-reported browser verification of reconnection, not independent evidence of a signed transaction or coverage of every wallet state. A separate mocked component test covers focus returning during an in-flight connection approval.
+
 Recorded 2026-12-26 UTC. This is unaudited testnet software. The current frontend uses Circle testnet USDC, described in the final section below. Acceptance is the buyer's attestation, not proof of delivery. The following earlier deployment and the [previous interface](EVIDENCE-v1.md) are historical.
 
 ## Historical deployment and asset
