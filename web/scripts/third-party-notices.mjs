@@ -9,7 +9,7 @@ const output = [
   "Fulfill frontend - third-party notices",
   "Generated from installed production/shared dependencies in package-lock.json.",
   "Optional packages not installed on this platform are not included.",
-  "The Fulfill source itself has no selected license; these notices apply to third-party code.",
+  "Fulfill source is MIT-licensed under the repository LICENSE; the following notices apply to third-party code.",
 ];
 
 for (const [location, info] of Object.entries(lock.packages)) {
@@ -35,4 +35,4 @@ for (const [location, info] of Object.entries(lock.packages)) {
 }
 
 output.push("\n" + "=".repeat(72), "The Stellar logo in stellar.svg is from Simple Icons (CC0-1.0); Stellar's trademark policy applies. Fulfill's own mark is project artwork.");
-fs.writeFileSync(path.join(root, "public/THIRD-PARTY-NOTICES.txt"), output.join("\n\n") + "\n");
+fs.writeFileSync(path.join(root, "public/THIRD-PARTY-NOTICES.txt"), output.join("\n\n").replace(/\r\n/g, "\n") + "\n");

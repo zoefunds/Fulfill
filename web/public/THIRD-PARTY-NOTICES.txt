@@ -4,7 +4,7 @@ Generated from installed production/shared dependencies in package-lock.json.
 
 Optional packages not installed on this platform are not included.
 
-The Fulfill source itself has no selected license; these notices apply to third-party code.
+Fulfill source is MIT-licensed under the repository LICENSE; the following notices apply to third-party code.
 
 
 ========================================================================

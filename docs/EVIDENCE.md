@@ -64,3 +64,5 @@ A separate clone of commit `29093e7` in `/tmp/fulfill-release-check.0s6WxT/repo`
 User screenshot exposed overlapping homepage decorations. Commit `abea088` reserves a normal-flow decoration area (365px desktop, 225px mobile), allows the product badge to wrap and moves the footer caption into normal flow. TypeScript/Vite build passed. Browser access is currently unavailable, so rendered visual verification of this fix remains pending.
 
 Hero fix deployment `dpl_2v8DXVMZer8SZM3b78BsVUZb27u8` returned READY and was aliased to the live site. HTTP verification confirms the homepage references the corrected `main-1TjFwOxj.css` asset.
+
+The clean checkout of `29093e7` also passed all 23 Rust workspace tests (16 core, 7 companion), compiling into its own fresh target directory. Current contract builds passed with Stellar CLI 30.0.1 and Rust 1.95.0. The companion Wasm hash remains `a3f3c4b61036e9c084b93ed246a0149edce6c0b88cce5147a4660402d5e9123a`; the rebuilt core hash is `349a6f93880a6874e763a8035cd1eba41994769d9cb094f999478c2d3d464153`. These are local build results, not new deployments.

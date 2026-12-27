@@ -25,7 +25,7 @@ Scope: repository implementation, current buyer-controlled testnet product, shar
 - Direct core payments can be made outside batch attribution. The UI discloses this; there is no automatic matching of an old payment to a shipment.
 - The frontend bundle has a size warning. No performance claim is made.
 - An attempt to cancel the old hosted-payout automation was denied by its tool. The hosted worker is deleted and the last funded positive-path test order is terminal; cancellation of that separate scheduler is not proven.
-- Official hackathon countdown, eligibility, public-source requirements and license choice require entrant decisions. Repository visibility was private at the previous check. No entry submitted or mainnet deployment performed.
+- Official hackathon countdown and eligibility require entrant confirmation. The owner approved MIT but explicitly chose to keep the repository private; the public-source submission requirement is therefore unmet. No entry submitted or mainnet deployment performed.
 - Partial receipt and escrow competitors exist. “B2B payments and procurement reconciliation” is positioning, not a claim of uniqueness or validated customer demand.
 
 ## Verification for this change
