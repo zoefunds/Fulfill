@@ -66,3 +66,11 @@ User screenshot exposed overlapping homepage decorations. Commit `abea088` reser
 Hero fix deployment `dpl_2v8DXVMZer8SZM3b78BsVUZb27u8` returned READY and was aliased to the live site. HTTP verification confirms the homepage references the corrected `main-1TjFwOxj.css` asset.
 
 The clean checkout of `29093e7` also passed all 23 Rust workspace tests (16 core, 7 companion), compiling into its own fresh target directory. Current contract builds passed with Stellar CLI 30.0.1 and Rust 1.95.0. The companion Wasm hash remains `a3f3c4b61036e9c084b93ed246a0149edce6c0b88cce5147a4660402d5e9123a`; the rebuilt core hash is `349a6f93880a6874e763a8035cd1eba41994769d9cb094f999478c2d3d464153`. These are local build results, not new deployments.
+
+## Settlement v2 development evidence
+
+After the owner approved an agreed arbitrator and an explicitly agreed fallback split, a separate `fulfill-settlement-v2` package was implemented. `cargo test --workspace --locked` passed 33 tests: 16 legacy core, 7 companion and 10 v2. V2 tests use explicit SDK authorization mocks and cover supplier agreement, partial payment/arbitration, inspection and acceptance boundaries, fallback rounding, counterparty-only refund approval, stale proposals, unshipped-only refund and two-transfer rollback. These are local tests, not new confirmed transactions or a security audit.
+
+`stellar contract build --package fulfill-settlement-v2 --locked` succeeded: optimized Wasm 17,486 bytes, hash `ae4df4b7fbbf97f352e6c9c83f009f8ddbb6862acdddfb3bd95c7db68a6be3a4`. This initial version is not deployed or frontend-connected. Existing funded contracts were not changed. Additional input, accounting-sequence, event, wallet and real-network checks remain before rollout.
+
+The MIT notice frontend release completed as Vercel deployment `dpl_48EqhGfnFAjT5jXZyX58JLv6FNtk` and was aliased to the live site. This deployment did not include settlement v2.

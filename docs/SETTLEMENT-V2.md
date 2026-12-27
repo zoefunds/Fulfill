@@ -1,6 +1,6 @@
 # Settlement v2 implementation plan
 
-User authorized December 27, 2026. This is planned work, not deployed functionality. Existing funded orders retain their immutable buyer-controlled terms.
+User authorized December 27, 2026. The initial contract implementation and local tests are in contracts/settlement-v2. It is not deployed or connected to the frontend. Existing funded orders retain their immutable buyer-controlled terms.
 
 ## Required behavior
 
@@ -9,12 +9,24 @@ User authorized December 27, 2026. This is planned work, not deployed functional
 - Either party can propose an early refund for unsettled quantities. The counterparty must approve the exact proposal revision and quantities before any refund executes. A stale proposal cannot release funds after intervening payments or disputes.
 - Buyer can dispute quantities during inspection with a bounded reason code and public reference. Those units cannot also be accepted, refunded or allocated to another dispute.
 - Disputed funds remain segregated from undisputed balances. The original blanket expiry refund must not be available for disputed units.
-- Resolution authority and unresolved-dispute fallback must be explicitly accepted in the original terms. Those decisions are pending the owner's response. No operator authority is implied.
+- Resolution authority and unresolved-dispute fallback must be explicitly accepted in the original terms. The owner chose an agreed arbitrator plus an explicitly agreed fallback split. No operator authority is implied.
 
 ## Implementation and verification gates
 
-1. Finalize resolution authority, deadline behavior and inspection timeout consequences before implementing dependent fund movements.
+1. Implement the approved arbitrator and fallback model with exact deadline boundaries.
 2. Implement a separate versioned contract and model tests for quantity partitions, accounting, party authorization, stale approvals, duplicate actions, exact deadline boundaries, disputed-fund isolation and atomic token-transfer rollback.
 3. Adapt shared shipment records and frontend actions to the new version. Clearly label legacy orders and retain their original acceptance/refund paths.
 4. Deploy only on Stellar testnet and verify real funding, supplier acceptance, partial payment, mutual refund and dispute resolution using dedicated identities.
 5. Update guides and run desktop/mobile and real wallet-signing checks. Do not advertise new protection until these paths are deployed and verified.
+
+## Approved policy and implemented initial semantics
+
+The buyer names an arbitrator distinct from both trading parties and specifies the supplier fallback share in basis points (0 through 10,000). Supplier acceptance authorizes these immutable terms. Inspection and arbitration durations are also fixed at funding. The implementation does not select a default split or operate an arbitrator service.
+
+Supplier delivery declarations start inspection. The buyer may pay portions before the inspection deadline and dispute the entire remaining pending quantity of that batch. To accept some and dispute the rest, pay the accepted portion first. At or after the deadline, anyone can move unpaid pending units into dispute; this record change transfers no funds. A supplier declaration is not proof of arrival and its timestamp is publicly visible.
+
+The arbitrator may split disputed funds before the resolution deadline (inspection end plus arbitration duration). At or after that deadline, anyone may execute only the agreed fallback split. Supplier share rounds down to atomic USDC units and buyer receives the exact remainder. Neither fallback nor inspection timeout runs automatically: transactions are required, and token restrictions can still prevent transfer.
+
+The buyer can refund only unshipped units after the shipment deadline, or the full unaccepted proposal after its acceptance deadline. Shipped and disputed funds are excluded. Early refunds require a proposal and counterparty approval, bound to the current order revision. Any intervening mutation invalidates the old proposal. The initial proposal path covers unshipped or pending-inspection units; disputed balances use the agreed arbitrator/fallback process.
+
+Existing v1 and companion-ledger orders retain their original interfaces and permissions. Version 2 needs new bindings, routes, operational reconciliation integration, public testnet evidence and browser validation before it can be presented as live functionality.

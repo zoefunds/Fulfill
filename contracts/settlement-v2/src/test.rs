@@ -1,0 +1,384 @@
+use super::*;
+use soroban_sdk::{
+    testutils::{Address as _, Ledger as _, MockAuth, MockAuthInvoke},
+    IntoVal, Val, Vec,
+};
+struct F {
+    e: Env,
+    id: Address,
+    token: Address,
+    admin: Address,
+    t: Terms,
+    key: BytesN<32>,
+}
+impl F {
+    fn new() -> Self {
+        let e = Env::default();
+        e.ledger().set_timestamp(10);
+        let admin = Address::generate(&e);
+        let asset = e.register_stellar_asset_contract_v2(admin.clone());
+        asset
+            .issuer()
+            .set_flag(soroban_sdk::testutils::IssuerFlags::RevocableFlag);
+        let token = asset.address();
+        let id = e.register(SettlementV2, (token.clone(),));
+        let t = Terms {
+            buyer: Address::generate(&e),
+            supplier: Address::generate(&e),
+            arbitrator: Address::generate(&e),
+            quantity: 100,
+            unit_price: 10,
+            accept_by: 100,
+            ship_by: 200,
+            inspection_seconds: 50,
+            arbitration_seconds: 100,
+            fallback_supplier_bps: 2500,
+        };
+        let key = BytesN::from_array(&e, &[1; 32]);
+        e.mock_auths(&[MockAuth {
+            address: &admin,
+            invoke: &MockAuthInvoke {
+                contract: &token,
+                fn_name: "mint",
+                args: (&t.buyer, 1000i128).into_val(&e),
+                sub_invokes: &[],
+            },
+        }]);
+        token::StellarAssetClient::new(&e, &token).mint(&t.buyer, &1000);
+        Self {
+            e,
+            id,
+            token,
+            admin,
+            t,
+            key,
+        }
+    }
+    fn c(&self) -> SettlementV2Client<'_> {
+        SettlementV2Client::new(&self.e, &self.id)
+    }
+    fn auth(&self, who: &Address, name: &str, args: Vec<Val>) {
+        self.e.mock_auths(&[MockAuth {
+            address: who,
+            invoke: &MockAuthInvoke {
+                contract: &self.id,
+                fn_name: name,
+                args,
+                sub_invokes: &[],
+            },
+        }]);
+    }
+    fn create(&self) {
+        self.e.mock_auths(&[MockAuth {
+            address: &self.t.buyer,
+            invoke: &MockAuthInvoke {
+                contract: &self.id,
+                fn_name: "create",
+                args: (&self.key, &self.t).into_val(&self.e),
+                sub_invokes: &[MockAuthInvoke {
+                    contract: &self.token,
+                    fn_name: "transfer",
+                    args: (&self.t.buyer, &self.id, 1000i128).into_val(&self.e),
+                    sub_invokes: &[],
+                }],
+            },
+        }]);
+        self.c().create(&self.key, &self.t);
+    }
+    fn rev(&self) -> u64 {
+        self.c().get_order(&self.key).revision
+    }
+    fn agree(&self) {
+        self.auth(
+            &self.t.supplier,
+            "agree",
+            (&self.key, self.rev()).into_val(&self.e),
+        );
+        self.c().agree(&self.key, &self.rev());
+    }
+    fn deliver(&self, q: u64) {
+        let label = String::from_str(&self.e, "Fictional cartons");
+        self.auth(
+            &self.t.supplier,
+            "deliver",
+            (&self.key, self.rev(), &label, q).into_val(&self.e),
+        );
+        self.c().deliver(&self.key, &self.rev(), &label, &q);
+    }
+    fn pay(&self, q: u64) {
+        self.auth(
+            &self.t.buyer,
+            "pay",
+            (&self.key, self.rev(), 0u32, q).into_val(&self.e),
+        );
+        self.c().pay(&self.key, &self.rev(), &0, &q);
+    }
+    fn dispute(&self) {
+        self.auth(
+            &self.t.buyer,
+            "dispute",
+            (&self.key, self.rev(), 0u32, 1u32).into_val(&self.e),
+        );
+        self.c().dispute(&self.key, &self.rev(), &0, &1);
+    }
+    fn balance(&self, a: &Address) -> i128 {
+        token::Client::new(&self.e, &self.token).balance(a)
+    }
+    fn check(&self) {
+        let o = self.c().get_order(&self.key);
+        assert_eq!(
+            o.deposited,
+            o.released + o.refunded + self.balance(&self.id)
+        );
+        assert_eq!(self.balance(&self.t.supplier), o.released);
+        assert_eq!(self.balance(&self.t.buyer), o.refunded);
+        for i in 0..o.batches {
+            let b = self.c().get_batch(&self.key, &i);
+            assert_eq!(
+                b.sent,
+                b.pending + b.disputed + b.paid + b.refunded + b.resolved
+            );
+        }
+    }
+}
+#[test]
+fn agreement_partial_payment_dispute_and_arbitrator_award() {
+    let f = F::new();
+    f.create();
+    f.e.mock_auths(&[]);
+    assert!(f.c().try_agree(&f.key, &0).is_err());
+    f.agree();
+    f.deliver(100);
+    f.pay(70);
+    f.dispute();
+    f.check();
+    assert_eq!(f.balance(&f.id), 300);
+    let rev = f.rev();
+    f.e.mock_auths(&[]);
+    assert!(f.c().try_resolve(&f.key, &rev, &0, &6000).is_err());
+    f.auth(
+        &f.t.arbitrator,
+        "resolve",
+        (&f.key, rev, 0u32, 6000u32).into_val(&f.e),
+    );
+    let b = f.c().resolve(&f.key, &rev, &0, &6000);
+    assert_eq!(
+        (b.supplier_award, b.buyer_award, b.resolved),
+        (180, 120, 30)
+    );
+    f.check();
+    assert_eq!(
+        (f.balance(&f.t.supplier), f.balance(&f.t.buyer)),
+        (880, 120)
+    );
+    assert!(f.c().try_resolve(&f.key, &rev, &0, &6000).is_err());
+}
+#[test]
+fn timeout_uses_agreed_split_and_cannot_refund_shipped_funds() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(100);
+    f.pay(70);
+    f.e.ledger().set_timestamp(60);
+    f.e.mock_auths(&[]);
+    f.c().dispute(&f.key, &f.rev(), &0, &0);
+    f.e.ledger().set_timestamp(160);
+    let r = f.rev();
+    assert_eq!(
+        f.c().try_resolve(&f.key, &r, &0, &10000),
+        Err(Ok(Error::Invalid))
+    );
+    let b = f.c().resolve(&f.key, &r, &0, &2500);
+    assert_eq!((b.supplier_award, b.buyer_award), (75, 225));
+    f.check();
+}
+#[test]
+fn stale_mutual_refund_cannot_spend_after_payment() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(100);
+    let r = f.rev();
+    f.auth(
+        &f.t.supplier,
+        "propose_refund",
+        (&f.key, r, &f.t.supplier, Some(0u32), 30u64).into_val(&f.e),
+    );
+    let p = f
+        .c()
+        .propose_refund(&f.key, &r, &f.t.supplier, &Some(0), &30);
+    f.pay(10);
+    f.auth(
+        &f.t.buyer,
+        "approve_refund",
+        (&f.key, f.rev()).into_val(&f.e),
+    );
+    assert_eq!(
+        f.c().try_approve_refund(&f.key, &f.rev()),
+        Err(Ok(Error::Stale))
+    );
+    assert!(f.c().try_approve_refund(&f.key, &p.revision).is_err());
+    f.check();
+}
+#[test]
+fn mutual_refund_requires_counterparty_and_executes_once() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(100);
+    let r = f.rev();
+    f.auth(
+        &f.t.buyer,
+        "propose_refund",
+        (&f.key, r, &f.t.buyer, Some(0u32), 30u64).into_val(&f.e),
+    );
+    let p = f.c().propose_refund(&f.key, &r, &f.t.buyer, &Some(0), &30);
+    f.auth(
+        &f.t.buyer,
+        "approve_refund",
+        (&f.key, p.revision).into_val(&f.e),
+    );
+    assert!(f.c().try_approve_refund(&f.key, &p.revision).is_err());
+    f.auth(
+        &f.t.supplier,
+        "approve_refund",
+        (&f.key, p.revision).into_val(&f.e),
+    );
+    f.c().approve_refund(&f.key, &p.revision);
+    assert!(f.c().try_approve_refund(&f.key, &p.revision).is_err());
+    f.check();
+    assert_eq!(f.balance(&f.t.buyer), 300);
+}
+#[test]
+fn unshipped_deadline_refund_does_not_touch_disputed_batch() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(60);
+    f.dispute();
+    f.e.ledger().set_timestamp(199);
+    let r = f.rev();
+    f.auth(&f.t.buyer, "refund_unshipped", (&f.key, r).into_val(&f.e));
+    assert_eq!(
+        f.c().try_refund_unshipped(&f.key, &r),
+        Err(Ok(Error::Deadline))
+    );
+    f.e.ledger().set_timestamp(200);
+    f.auth(&f.t.buyer, "refund_unshipped", (&f.key, r).into_val(&f.e));
+    f.c().refund_unshipped(&f.key, &r);
+    assert_eq!((f.balance(&f.id), f.balance(&f.t.buyer)), (600, 400));
+    assert_eq!(f.c().get_batch(&f.key, &0).disputed, 60);
+    f.check();
+}
+#[test]
+fn failed_second_transfer_rolls_back_entire_resolution() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(100);
+    f.dispute();
+    let before = f.c().get_order(&f.key);
+    let batch = f.c().get_batch(&f.key, &0);
+    f.e.mock_auths(&[MockAuth {
+        address: &f.admin,
+        invoke: &MockAuthInvoke {
+            contract: &f.token,
+            fn_name: "set_authorized",
+            args: (&f.t.buyer, false).into_val(&f.e),
+            sub_invokes: &[],
+        },
+    }]);
+    token::StellarAssetClient::new(&f.e, &f.token).set_authorized(&f.t.buyer, &false);
+    f.auth(
+        &f.t.arbitrator,
+        "resolve",
+        (&f.key, before.revision, 0u32, 5000u32).into_val(&f.e),
+    );
+    assert!(f
+        .c()
+        .try_resolve(&f.key, &before.revision, &0, &5000)
+        .is_err());
+    assert_eq!(f.c().get_order(&f.key), before);
+    assert_eq!(f.c().get_batch(&f.key, &0), batch);
+    f.check();
+    assert_eq!(f.balance(&f.t.supplier), 0);
+}
+
+#[test]
+fn acceptance_deadline_and_unaccepted_refund_are_exact() {
+    let f = F::new();
+    f.create();
+    f.e.ledger().set_timestamp(100);
+    f.auth(&f.t.supplier, "agree", (&f.key, 0u64).into_val(&f.e));
+    assert_eq!(f.c().try_agree(&f.key, &0), Err(Ok(Error::Deadline)));
+    f.auth(
+        &f.t.buyer,
+        "refund_unshipped",
+        (&f.key, 0u64).into_val(&f.e),
+    );
+    f.c().refund_unshipped(&f.key, &0);
+    f.check();
+    assert_eq!(f.balance(&f.t.buyer), 1000);
+}
+#[test]
+fn inspection_boundary_rejects_payment_and_allows_timeout_dispute() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(100);
+    f.e.ledger().set_timestamp(60);
+    let r = f.rev();
+    f.auth(&f.t.buyer, "pay", (&f.key, r, 0u32, 1u64).into_val(&f.e));
+    assert_eq!(f.c().try_pay(&f.key, &r, &0, &1), Err(Ok(Error::Deadline)));
+    f.e.mock_auths(&[]);
+    f.c().dispute(&f.key, &r, &0, &0);
+    f.check();
+    assert_eq!(f.c().get_batch(&f.key, &0).disputed, 100);
+}
+#[test]
+fn fallback_rounding_conserves_every_atomic_unit() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(1);
+    f.e.ledger().set_timestamp(60);
+    f.e.mock_auths(&[]);
+    f.c().dispute(&f.key, &f.rev(), &0, &0);
+    f.e.ledger().set_timestamp(160);
+    let b = f.c().resolve(&f.key, &f.rev(), &0, &2500);
+    assert_eq!((b.supplier_award, b.buyer_award), (2, 8));
+    f.check();
+    assert_eq!(f.balance(&f.id), 990);
+}
+#[test]
+fn supplier_cannot_ship_before_agreement_or_above_remaining_quantity() {
+    let f = F::new();
+    f.create();
+    let label = String::from_str(&f.e, "Batch");
+    f.auth(
+        &f.t.supplier,
+        "deliver",
+        (&f.key, 0u64, &label, 100u64).into_val(&f.e),
+    );
+    assert_eq!(
+        f.c().try_deliver(&f.key, &0, &label, &100),
+        Err(Ok(Error::NotAgreed))
+    );
+    f.agree();
+    f.deliver(60);
+    let r = f.rev();
+    f.auth(
+        &f.t.supplier,
+        "deliver",
+        (&f.key, r, &label, 41u64).into_val(&f.e),
+    );
+    assert_eq!(
+        f.c().try_deliver(&f.key, &r, &label, &41),
+        Err(Ok(Error::Invalid))
+    );
+    f.e.mock_auths(&[]);
+    assert!(f.c().try_pay(&f.key, &r, &0, &1).is_err());
+    assert!(f.c().try_dispute(&f.key, &r, &0, &1).is_err());
+    f.check();
+}
