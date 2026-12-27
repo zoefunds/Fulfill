@@ -4,7 +4,7 @@ Scope: repository implementation, current buyer-controlled testnet product, shar
 
 | Requirement | Current result |
 | --- | --- |
-| Immutable core terms, buyer authorization, partial payout and expiry refund | Existing deployed core retained; 14 core tests and confirmed USDC evidence |
+| Immutable core terms, buyer authorization, partial payout and expiry refund | Existing deployed core retained; 16 core tests and confirmed USDC evidence |
 | Supplier batches and responses | Companion contract authenticates supplier; public immutable allocations and revision history |
 | Buyer classifications | Categories sum to sent quantity; paid units cannot be reclassified; buyer signature required |
 | Incremental batch payment | Separate confirmation, atomic core call, scoped delivery ID and stale-sequence/revision rejection |
@@ -30,7 +30,11 @@ Scope: repository implementation, current buyer-controlled testnet product, shar
 
 ## Verification for this change
 
-- `cargo test --workspace --locked`: 14 core + 7 companion tests passed. Includes no-auth rejection, categories, revision conflicts, allocation, partial/repeated payment, supplier proposals, expiry rollback and blocked-token rollback across both contracts.
+- `cargo test --workspace --locked`: 16 core + 7 companion tests passed. Includes no-auth rejection, categories, revision conflicts, allocation, partial/repeated payment, supplier proposals, expiry rollback and blocked-token rollback across both contracts.
 - Frontend normal and opt-in integration results are recorded in EVIDENCE.md after final execution.
 - Browser desktop and 390px read-only page inspected with actual RPC data. Page width matched viewport. Console messages observed were from installed third-party extensions; this is not an exhaustive console audit of every app route.
 - No new third-party runtime dependency was added. The companion uses the already pinned Soroban SDK and generated bindings.
+
+### Follow-up settlement coverage
+
+Added explicit unauthorized-funding and failed-refund rollback tests. A blocked buyer token balance causes refund failure without changing the order, prior delivery, contract liability or balances. Reauthorizing the test buyer permits exactly one refund; a repeated refund is rejected. All 23 workspace tests passed (16 core, 7 companion). These are native SDK tests, not new on-chain transactions. The local sequence-advance replay test was renamed to avoid implying that it proves public-network archival/restoration.

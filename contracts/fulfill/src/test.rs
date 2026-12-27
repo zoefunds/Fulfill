@@ -414,7 +414,9 @@ fn persistent_records_extend_before_expiry_and_still_reject_replay() {
 }
 
 #[test]
-fn archived_delivery_cannot_be_replayed_without_restoration() {
+fn replay_is_rejected_after_advancing_the_local_ledger_sequence() {
+    // The native test environment retains entries. This is not a public-network
+    // archival/restore test; it only checks replay after advancing the sequence.
     let f = Fixture::new();
     f.create(1, 100, 10, 100);
     f.accept(1, 2, 70);
@@ -518,4 +520,62 @@ fn stale_sequence_is_rejected_even_with_a_new_delivery_id() {
         .try_accept_delivery(&id, &delivery, &0, &20);
     assert_eq!(result, Err(Ok(Error::InvalidSequence)));
     assert_eq!((f.bal(&f.supplier), f.bal(&f.id)), (200, 800));
+}
+
+#[test]
+fn funding_requires_buyer_authorization_without_creating_liability() {
+    let f = Fixture::new();
+    let client = FulfillClient::new(&f.env, &f.id);
+    let id = f.hash(1);
+    assert!(client
+        .mock_auths(&[])
+        .try_create_order(&id, &f.buyer, &f.supplier, &100, &10, &100)
+        .is_err());
+    assert_eq!(client.try_get_order(&id), Err(Ok(Error::OrderMissing)));
+    assert_eq!(
+        (f.bal(&f.buyer), f.bal(&f.id), f.bal(&f.supplier)),
+        (5000, 0, 0)
+    );
+}
+
+#[test]
+fn failed_refund_preserves_liability_and_can_be_retried_once() {
+    let f = Fixture::new();
+    f.create(1, 100, 10, 100);
+    let before = f.accept(1, 2, 70);
+    f.env.ledger().set_timestamp(100);
+    let set_authorized = |authorized: bool| {
+        token::StellarAssetClient::new(&f.env, &f.token)
+            .mock_auths(&[MockAuth {
+                address: &f.admin,
+                invoke: &MockAuthInvoke {
+                    contract: &f.token,
+                    fn_name: "set_authorized",
+                    args: (&f.buyer, authorized).into_val(&f.env),
+                    sub_invokes: &[],
+                },
+            }])
+            .set_authorized(&f.buyer, &authorized);
+    };
+    set_authorized(false);
+    assert!(f.try_refund(1).is_err());
+    let client = FulfillClient::new(&f.env, &f.id);
+    assert_eq!(client.get_order(&f.hash(1)), before);
+    assert_eq!(
+        (f.bal(&f.buyer), f.bal(&f.id), f.bal(&f.supplier)),
+        (4000, 300, 700)
+    );
+    assert_eq!(client.get_delivery(&f.hash(1), &f.hash(2)).amount, 700);
+    set_authorized(true);
+    let refunded = f.refund(1);
+    assert_eq!(
+        (refunded.status, refunded.refunded),
+        (Status::Refunded, 300)
+    );
+    assert_eq!(
+        (f.bal(&f.buyer), f.bal(&f.id), f.bal(&f.supplier)),
+        (4300, 0, 700)
+    );
+    assert_eq!(f.try_refund(1), Err(Ok(Error::NotOpen)));
+    assert_eq!((f.bal(&f.buyer), f.bal(&f.id)), (4300, 0));
 }
