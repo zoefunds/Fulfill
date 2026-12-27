@@ -2,7 +2,9 @@
 
 **Pay for what arrives. Protect what doesn't.** Fulfill is a testnet-only, quantity-aware purchase-order settlement experiment for buyers and suppliers who receive goods in batches. A buyer funds a fixed-price order; buyer-authorized acceptance pays only for accepted units and uses a monotonic sequence and stable delivery ID. Anyone with an order ID can inspect its state. [Open the demo](https://fulfill-topaz.vercel.app/demo) · [Testnet evidence](docs/EVIDENCE.md) · [Security limitations](docs/SECURITY.md)
 
-This is unaudited prototype software, not a production payment service. New orders use Circle testnet USDC, which has no real-world value. Acceptance is an attestation by the buyer, not proof of physical delivery. The buyer can withhold acceptance even if goods arrive; suppliers must agree to the terms before shipping. There is no arbitration or supplier consent handshake.
+This is unaudited prototype software, not a production payment service. New orders use Circle testnet USDC, which has no real-world value. Standard orders require buyer acceptance, which the buyer can withhold. An optional experimental order instead also permits a trusted relayer to act on a GenLayer assessment; the relayer can be wrong, compromised or unavailable. Neither mode proves physical delivery. There is no appeal process or supplier consent handshake.
+
+See the [current user and operator guide](docs/USER-GUIDE.md) for the complete testnet workflow, supported evidence, wallet requirements, status meanings and known limitations. Historical transaction evidence is preserved separately.
 
 ## Try it
 

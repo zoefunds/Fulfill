@@ -373,7 +373,8 @@ export function Evidence({
           </h1>
           <p>
             Read a claim or submit public evidence to the separate
-            trusted-oracle sandbox.
+            trusted-oracle sandbox. Standard buyer-controlled orders do not
+            support this workflow and cannot be converted after creation.
           </p>
         </div>
       </div>
@@ -828,7 +829,9 @@ export function Evidence({
               . The worker must separately approve each host. Up to six distinct
               links can be included across both parties; image support is
               limited to two direct images. Links and manifests are public on
-              chain.
+              chain. The hosted worker currently accepts example.org,
+              example.net and raw.githubusercontent.com only. The frontend
+              host list alone does not guarantee the worker accepts a link.
             </p>
             <p className="hint">
               For a public GitHub file, open the file and copy its Raw link. Use
@@ -836,7 +839,8 @@ export function Evidence({
               Private repositories, GitHub page links, and links with query
               strings are not supported. Never include personal or confidential
               information. A public file can be fabricated and is not proof of
-              delivery.
+              delivery. Direct PNG, JPEG and WebP images up to 1 MB may be
+              assessed; other files and authenticated sites are not supported.
             </p>
             <label htmlFor="evidence-links">Public HTTPS URLs</label>
             <textarea

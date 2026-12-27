@@ -1116,7 +1116,10 @@ export function Create({
               can release funds without the buyer's signature, can be wrong or
               compromised, and may be offline. Frontend evidence hosts: {EVIDENCE_HOSTS.length ? EVIDENCE_HOSTS.join(", ") : "none configured"}.
               The worker must separately approve each host. Do not use real
-              funds or private information.
+              funds or private information. The hosted worker currently accepts
+              example.org, example.net and raw.githubusercontent.com only and
+              has a limited daily case deployment budget. A supported verdict does
+              not prove delivery or guarantee a payout.
             </p>
             <label htmlFor="review-seconds">Minimum review period in seconds</label>
             <input
