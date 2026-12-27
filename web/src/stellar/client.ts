@@ -274,13 +274,22 @@ export async function testnetFunds(address: string) {
   const root = await fetch(`${HORIZON}/`, { credentials: "omit", cache: "no-store" });
   if (!root.ok || (await root.json()).network_passphrase !== Networks.TESTNET) throw new Error("Horizon is not on Stellar testnet.");
   const response = await fetch(`${HORIZON}/accounts/${encodeURIComponent(address)}`, { credentials: "omit", cache: "no-store" });
-  if (response.status === 404) return { active: false, xlm: "0", usdc: null as string | null };
+  if (response.status === 404) return { active: false, xlm: "0", usdc: null as string | null, assets: [] as Array<{ name: string; balance: string; issuer?: string; authorized?: boolean }> };
   if (!response.ok) throw new Error("Could not read testnet account. Try again.");
   const account = await response.json();
   const balances = Array.isArray(account.balances) ? account.balances : [];
   const native = balances.find((balance: { asset_type?: string }) => balance.asset_type === "native");
   const usdc = balances.find((balance: { asset_code?: string; asset_issuer?: string }) => balance.asset_code === "USDC" && balance.asset_issuer === TESTNET_USDC.getIssuer());
-  return { active: true, xlm: String(native?.balance ?? "0"), usdc: usdc ? String(usdc.balance) : null };
+  const assets: Array<{ name: string; balance: string; issuer?: string; authorized?: boolean }> = balances.flatMap((item: unknown) => {
+    if (!item || typeof item !== "object") return [];
+    const entry = item as Record<string, unknown>;
+    if (typeof entry.balance !== "string") return [];
+    if (entry.asset_type === "native") return [{ name: "XLM", balance: entry.balance }];
+    if (typeof entry.asset_code === "string" && typeof entry.asset_issuer === "string") return [{ name: entry.asset_code, balance: entry.balance, issuer: entry.asset_issuer, ...(typeof entry.is_authorized === "boolean" ? { authorized: entry.is_authorized } : {}) }];
+    if (entry.asset_type === "liquidity_pool_shares" && typeof entry.liquidity_pool_id === "string") return [{ name: `Liquidity pool ${entry.liquidity_pool_id}`, balance: entry.balance }];
+    return [];
+  });
+  return { active: true, xlm: String(native?.balance ?? "0"), usdc: usdc ? String(usdc.balance) : null, assets };
 }
 
 /** Friendbot sends only testnet XLM; USDC comes separately from Circle. */

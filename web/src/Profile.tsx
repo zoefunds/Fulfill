@@ -220,6 +220,34 @@ export function Profile({
               Refresh profile
             </button>
           </div>
+          {funds?.active && (
+            <section className="section">
+              <h2>Assets and trustlines</h2>
+              <p>
+                Balances returned by Stellar testnet Horizon. Asset codes can be
+                reused by different issuers, so check the issuer before relying
+                on an asset.
+              </p>
+              {funds.assets.length === 0 ? (
+                <p>No asset balances were returned.</p>
+              ) : (
+                <ul>
+                  {funds.assets.map((asset, index) => (
+                    <li key={`${asset.name}:${asset.issuer ?? index}`}>
+                      <strong>{asset.name}</strong>: {asset.balance}
+                      {asset.issuer && (
+                        <>
+                          {" "}
+                          · issuer <code>{asset.issuer}</code>
+                        </>
+                      )}
+                      {asset.authorized === false && " · not authorized"}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
           <section className="section">
             <h2>Orders linked to this wallet</h2>
             <p>

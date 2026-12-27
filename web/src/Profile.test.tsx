@@ -36,7 +36,15 @@ const contract = "CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL";
 beforeEach(() => {
   vi.clearAllMocks();
   m.networkCheck.mockResolvedValue(undefined);
-  m.testnetFunds.mockResolvedValue({ active: true, xlm: "10", usdc: "2" });
+  m.testnetFunds.mockResolvedValue({
+    active: true,
+    xlm: "10",
+    usdc: "2",
+    assets: [
+      { name: "XLM", balance: "10" },
+      { name: "USDC", balance: "2", issuer: "issuer" },
+    ],
+  });
   m.testnetAccountActivity.mockResolvedValue([
     {
       hash: "ab".repeat(32),
@@ -74,6 +82,9 @@ describe("wallet profile", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText(/XLM: 10/)).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Assets and trustlines" }),
+    ).toBeTruthy();
     expect(await screen.findByText(/Buyer · Open/)).toBeTruthy();
     expect(screen.getByText(/Succeeded/)).toBeTruthy();
     expect(screen.getByText(/last 1,000 ledgers/)).toBeTruthy();

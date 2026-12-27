@@ -320,7 +320,13 @@ describe("testnet funding onboarding", () => {
         {asset_code: "USDC", asset_issuer: "untrusted", balance: "999"},
         {asset_code: "USDC", asset_issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5", balance: "12.0000000"},
       ]})}));
-    expect(await testnetFunds(account)).toEqual({active: true, xlm: "5.0000000", usdc: "12.0000000"});
+    const result = await testnetFunds(account);
+    expect(result).toMatchObject({active: true, xlm: "5.0000000", usdc: "12.0000000"});
+    expect(result.assets).toEqual([
+      { name: "XLM", balance: "5.0000000" },
+      { name: "USDC", balance: "999", issuer: "untrusted" },
+      { name: "USDC", balance: "12.0000000", issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5" },
+    ]);
   });
   it("refuses a Horizon endpoint reporting the wrong network", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ok: true, json: async () => ({network_passphrase: Networks.PUBLIC})}));
