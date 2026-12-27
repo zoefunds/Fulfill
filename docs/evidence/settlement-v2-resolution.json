@@ -1,0 +1,456 @@
+{
+  "network": "Stellar testnet",
+  "contract": "CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT",
+  "cases": [
+    {
+      "name": "mutual-refund",
+      "id": "8b36ce748d21b6cf86a95b48f849100bd0ea84a981ea6de4b3e823f9f5b78a9c",
+      "steps": [
+        {
+          "method": "create",
+          "source_role": "buyer",
+          "args": {
+            "id": "8b36ce748d21b6cf86a95b48f849100bd0ea84a981ea6de4b3e823f9f5b78a9c",
+            "terms": {
+              "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+              "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+              "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+              "quantity": 10,
+              "unit_price": "10000",
+              "accept_by": 1798405310,
+              "ship_by": 1798407110,
+              "inspection_seconds": 600,
+              "arbitration_seconds": 600,
+              "fallback_supplier_bps": 2500
+            }
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "74b122ccf80285b262f5d36de3ff1c9ef20bf33b6cbc7beac1c8ef9971a4b341"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6475973
+        },
+        {
+          "method": "agree",
+          "source_role": "supplier",
+          "args": {
+            "id": "8b36ce748d21b6cf86a95b48f849100bd0ea84a981ea6de4b3e823f9f5b78a9c",
+            "revision": 0
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "4443a4ecc0f5e0e82cfbe0c080bd99f40dc258100fc487227bbb8d2559e9e471"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6475975
+        },
+        {
+          "method": "propose_refund",
+          "source_role": "buyer",
+          "args": {
+            "id": "8b36ce748d21b6cf86a95b48f849100bd0ea84a981ea6de4b3e823f9f5b78a9c",
+            "revision": 1,
+            "proposer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+            "batch": null,
+            "quantity": 10
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "716bf45ed8aa59620ad4a386f5f16b6ca3e1be7d8e261e0b9c58f9ad91f23489"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6475977
+        },
+        {
+          "method": "approve_refund",
+          "source_role": "supplier",
+          "args": {
+            "id": "8b36ce748d21b6cf86a95b48f849100bd0ea84a981ea6de4b3e823f9f5b78a9c",
+            "revision": 2
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "10d5ee47b84c565c388be82d676a80505b41b62a4bcb3cae012c8cdc8fc0a679"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6475979
+        }
+      ],
+      "balances_before": {
+        "buyer": 238000000,
+        "supplier": 10000000,
+        "contract": 0
+      },
+      "terms": {
+        "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+        "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+        "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+        "quantity": 10,
+        "unit_price": "10000",
+        "accept_by": 1798405310,
+        "ship_by": 1798407110,
+        "inspection_seconds": 600,
+        "arbitration_seconds": 600,
+        "fallback_supplier_bps": 2500
+      },
+      "final_order": {
+        "agreed": true,
+        "batches": 0,
+        "deposited": "100000",
+        "refunded": "100000",
+        "released": "0",
+        "revision": 3,
+        "terms": {
+          "accept_by": 1798405310,
+          "arbitration_seconds": 600,
+          "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+          "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+          "fallback_supplier_bps": 2500,
+          "inspection_seconds": 600,
+          "quantity": 10,
+          "ship_by": 1798407110,
+          "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+          "unit_price": "10000"
+        },
+        "unshipped": 0
+      },
+      "balances_after": {
+        "buyer": 238000000,
+        "supplier": 10000000,
+        "contract": 0
+      },
+      "verified": true
+    },
+    {
+      "name": "arbitrator-award",
+      "id": "b4ce682f5051bcd90a09811ec48262c7aaa7d16a92eb1e5a926bcf672ad9bed2",
+      "steps": [
+        {
+          "method": "create",
+          "source_role": "buyer",
+          "args": {
+            "id": "b4ce682f5051bcd90a09811ec48262c7aaa7d16a92eb1e5a926bcf672ad9bed2",
+            "terms": {
+              "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+              "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+              "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+              "quantity": 10,
+              "unit_price": "10000",
+              "accept_by": 1798405360,
+              "ship_by": 1798407160,
+              "inspection_seconds": 600,
+              "arbitration_seconds": 600,
+              "fallback_supplier_bps": 2500
+            }
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "2302685c98ec329d289e41bbee47443ef5f71fcc8de6083285aee7ff58732bed"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6475985
+        },
+        {
+          "method": "agree",
+          "source_role": "supplier",
+          "args": {
+            "id": "b4ce682f5051bcd90a09811ec48262c7aaa7d16a92eb1e5a926bcf672ad9bed2",
+            "revision": 0
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "2300a3b97ed7a679450d81bcbd5391dca564b9de06cd3f79bf55f64578ea39b1"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6475987
+        },
+        {
+          "method": "deliver",
+          "source_role": "supplier",
+          "args": {
+            "id": "b4ce682f5051bcd90a09811ec48262c7aaa7d16a92eb1e5a926bcf672ad9bed2",
+            "revision": 1,
+            "quantity": 10,
+            "label": "Fictional resolution test"
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "495be66faeda478737cb48af121902b519ef25a858401f0fed77a688de832c22"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6475989
+        },
+        {
+          "method": "dispute",
+          "source_role": "buyer",
+          "args": {
+            "id": "b4ce682f5051bcd90a09811ec48262c7aaa7d16a92eb1e5a926bcf672ad9bed2",
+            "revision": 2,
+            "index": 0,
+            "reason": 1
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "e9f867efd21e86ac14a88a85716ffbda4d5b6454a93ff426248fda6567f114f8"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6475991
+        },
+        {
+          "method": "resolve",
+          "source_role": "deployer",
+          "args": {
+            "id": "b4ce682f5051bcd90a09811ec48262c7aaa7d16a92eb1e5a926bcf672ad9bed2",
+            "revision": 3,
+            "index": 0,
+            "supplier_bps": 6000
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "c4fcffbe79cd8a69400173db9b872400e23add97b676c1d180951f6edff42ceb"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6475993
+        }
+      ],
+      "balances_before": {
+        "buyer": 238000000,
+        "supplier": 10000000,
+        "contract": 0
+      },
+      "terms": {
+        "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+        "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+        "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+        "quantity": 10,
+        "unit_price": "10000",
+        "accept_by": 1798405360,
+        "ship_by": 1798407160,
+        "inspection_seconds": 600,
+        "arbitration_seconds": 600,
+        "fallback_supplier_bps": 2500
+      },
+      "final_batch": {
+        "awaiting": 0,
+        "buyer_award": "40000",
+        "damaged": 0,
+        "delivery_id": "42bb2a31cc5b5f7d0759cfdd5312f0965f8423969d8ea1a41ebce25f2803dc6e",
+        "disputed": 0,
+        "inspection_end": 1798404205,
+        "label": "Fictional resolution test",
+        "missing": 0,
+        "paid": 0,
+        "pending": 0,
+        "reason": 1,
+        "refunded": 0,
+        "replacement_pending": 0,
+        "replacement_reference": "",
+        "resolution_end": 1798404805,
+        "resolved": 10,
+        "revision": 3,
+        "sent": 10,
+        "supplier_award": "60000"
+      },
+      "final_order": {
+        "agreed": true,
+        "batches": 1,
+        "deposited": "100000",
+        "refunded": "40000",
+        "released": "60000",
+        "revision": 4,
+        "terms": {
+          "accept_by": 1798405360,
+          "arbitration_seconds": 600,
+          "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+          "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+          "fallback_supplier_bps": 2500,
+          "inspection_seconds": 600,
+          "quantity": 10,
+          "ship_by": 1798407160,
+          "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+          "unit_price": "10000"
+        },
+        "unshipped": 0
+      },
+      "balances_after": {
+        "buyer": 237940000,
+        "supplier": 10060000,
+        "contract": 0
+      },
+      "verified": true
+    },
+    {
+      "name": "fallback-rounding",
+      "id": "c4cb74fcd835cd0076370e3a0016b92d307ad16fc2658cae89c6d061de42b81b",
+      "steps": [
+        {
+          "method": "create",
+          "source_role": "buyer",
+          "args": {
+            "id": "c4cb74fcd835cd0076370e3a0016b92d307ad16fc2658cae89c6d061de42b81b",
+            "terms": {
+              "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+              "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+              "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+              "quantity": 3,
+              "unit_price": "10001",
+              "accept_by": 1798405435,
+              "ship_by": 1798407235,
+              "inspection_seconds": 10,
+              "arbitration_seconds": 10,
+              "fallback_supplier_bps": 2500
+            }
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "88cb7ea690700388ec1b1909de028684ead234bcfd858a4e7e17bb1e975c761a"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6475998
+        },
+        {
+          "method": "agree",
+          "source_role": "supplier",
+          "args": {
+            "id": "c4cb74fcd835cd0076370e3a0016b92d307ad16fc2658cae89c6d061de42b81b",
+            "revision": 0
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "6fceb9e52e58cd04eecd0e2844769817bd419385496d19117579f5e19f58ca21"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6476000
+        },
+        {
+          "method": "deliver",
+          "source_role": "supplier",
+          "args": {
+            "id": "c4cb74fcd835cd0076370e3a0016b92d307ad16fc2658cae89c6d061de42b81b",
+            "revision": 1,
+            "quantity": 3,
+            "label": "Fictional resolution test"
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "ddecb8b5577593c7ffac268fc2f0b58bffc4a0a18bf45f76968cc34eaf15d409"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6476002
+        },
+        {
+          "method": "dispute",
+          "source_role": "buyer",
+          "args": {
+            "id": "c4cb74fcd835cd0076370e3a0016b92d307ad16fc2658cae89c6d061de42b81b",
+            "revision": 2,
+            "index": 0,
+            "reason": 1
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "41d0b8c7f500076ab1012d6d9d54b389c2a8cce9242ba74f68ffa36feb949a52"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6476004
+        },
+        {
+          "method": "resolve",
+          "source_role": "buyer",
+          "args": {
+            "id": "c4cb74fcd835cd0076370e3a0016b92d307ad16fc2658cae89c6d061de42b81b",
+            "revision": 3,
+            "index": 0,
+            "supplier_bps": 2500
+          },
+          "status": "confirmed",
+          "exit": 0,
+          "hashes": [
+            "f2d94d13063f1b0d7350d121fed59704436234cde8e4a04a2416ad18b4d807bf"
+          ],
+          "verified_rpc_status": "SUCCESS",
+          "ledger": 6476009
+        }
+      ],
+      "balances_before": {
+        "buyer": 237940000,
+        "supplier": 10060000,
+        "contract": 0
+      },
+      "terms": {
+        "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+        "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+        "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+        "quantity": 3,
+        "unit_price": "10001",
+        "accept_by": 1798405435,
+        "ship_by": 1798407235,
+        "inspection_seconds": 10,
+        "arbitration_seconds": 10,
+        "fallback_supplier_bps": 2500
+      },
+      "final_batch": {
+        "awaiting": 0,
+        "buyer_award": "22503",
+        "damaged": 0,
+        "delivery_id": "2089ebf2796030a2fedd44e89d3b60fa67e54c50c3272f200047a95facc74252",
+        "disputed": 0,
+        "inspection_end": 1798403680,
+        "label": "Fictional resolution test",
+        "missing": 0,
+        "paid": 0,
+        "pending": 0,
+        "reason": 5,
+        "refunded": 0,
+        "replacement_pending": 0,
+        "replacement_reference": "",
+        "resolution_end": 1798403690,
+        "resolved": 3,
+        "revision": 3,
+        "sent": 3,
+        "supplier_award": "7500"
+      },
+      "final_order": {
+        "agreed": true,
+        "batches": 1,
+        "deposited": "30003",
+        "refunded": "22503",
+        "released": "7500",
+        "revision": 4,
+        "terms": {
+          "accept_by": 1798405435,
+          "arbitration_seconds": 10,
+          "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+          "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+          "fallback_supplier_bps": 2500,
+          "inspection_seconds": 10,
+          "quantity": 3,
+          "ship_by": 1798407235,
+          "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+          "unit_price": "10001"
+        },
+        "unshipped": 0
+      },
+      "balances_after": {
+        "buyer": 237932500,
+        "supplier": 10067500,
+        "contract": 0
+      },
+      "verified": true
+    }
+  ]
+}

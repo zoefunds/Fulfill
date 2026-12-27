@@ -1,3 +1,9 @@
+# Current status
+
+The current schema-2 workflow is deployed, with supplier agreement, receipt-linked payment, replacement confirmation, mutual refund, arbitrator award and timeout fallback demonstrated on Stellar testnet. The latest three cases reconcile actual token balances; see EVIDENCE.md and evidence/settlement-v2-resolution.json. Browser signing, archival/restoration and the remaining audit are still open. Goal remains active.
+
+The entries below are chronological history, not current feature-status instructions.
+
 # Release work
 
 Current product: **B2B payments and procurement reconciliation**. Supplier batches, buyer classifications, supplier responses, shared history, incremental payments and exports are implemented. The companion contract is deployed; the real test order reached 80 paid units and 20 unresolved. See EVIDENCE.md and AUDIT.md.

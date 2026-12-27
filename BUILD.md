@@ -190,3 +190,8 @@ Open decisions: exact test asset, wallet adapter, expiry/TTL implementation, com
 ## User-approved scope addendum: December 27, 2026
 
 The current product category is **B2B payments and procurement reconciliation**. The approved extension adds supplier-recorded batches, buyer classifications (received, damaged, missing and awaiting), supplier responses, explicit buyer-authorized incremental payments, unresolved quantities and deadlines, immutable shared history, and downloadable reconciliation statements. The companion ledger binds the existing buyer-controlled settlement contract. It does not independently verify physical delivery or resolve disputes. See docs/DELIVERY-LEDGER.md for implemented limits and docs/EVIDENCE.md for actual testnet results. Removed experimental assessment infrastructure is outside the current product.
+
+
+### Superseding agreed-order workflow
+
+The owner subsequently approved a named agreed arbitrator and an explicitly agreed fallback split, supplier on-chain agreement before shipment, buyer receipt checklists, and replacement confirmation under fixed order/delivery IDs. These supersede the original buyer-only refund and no-arbitration rules for new orders. The current implementation is the schema-2 contract described in docs/SETTLEMENT-V2.md. Earlier funded records retain their original rules and are accessible only through the recovery workflow. Current routes, limitations and measured verification are documented in docs/AUDIT.md and docs/EVIDENCE.md; historical milestones above are not evidence of current completion.

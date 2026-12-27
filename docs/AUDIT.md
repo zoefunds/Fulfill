@@ -9,8 +9,8 @@ December 27, 2026. Scope: current agreed-order contract, website workflow, recov
 | Permanent order and delivery IDs | Deterministic scoped delivery ID; confirmed same ID throughout 80/20 replacement sequence |
 | Receipt checklist and incremental payment | Native category/replay tests; confirmed 80-unit report pays 0.08 USDC |
 | Replacement declaration and buyer confirmation | Supplier declaration moves no funds; confirmed buyer confirmation pays the remaining 0.02 USDC |
-| Mutual early refund | Counterparty and stale-revision native tests pass; real-network path remains unverified |
-| Arbitrator and fallback split | Authorization, boundary, rounding and second-transfer rollback native tests pass; real-network paths remain unverified |
+| Mutual early refund | Counterparty and stale-revision native tests pass; confirmed mutual refund and exact token balance reconciliation in EVIDENCE.md |
+| Arbitrator and fallback split | Native authorization/boundary/rollback tests; confirmed 60% arbitrator award and 25% timeout fallback with exact balance reconciliation |
 | Unshipped refund isolation | Native test prevents unshipped refund touching disputed shipment funds |
 | Current profile | Contract-verified buyer/supplier/arbitrator roles, bounded event discovery and manual lookup; real read-only profile test passes |
 | Statements/history | Current order JSON snapshot includes all current deliveries; numbered history is separately paginated in the UI, not included in this export |
@@ -22,7 +22,7 @@ December 27, 2026. Scope: current agreed-order contract, website workflow, recov
 
 ## Remaining requirements and uncertainty
 
-- Real-network mutual-refund, arbitration and fallback examples still need confirmation. Local SDK tests do not prove public-network or browser-wallet behavior.
+- Mutual-refund, arbitration and fallback network examples are confirmed using dedicated CLI signers. They do not establish browser-wallet interoperability or comprehensive adversarial coverage.
 - Actual Varial signing of current creation/report/replacement/dispute actions remains unverified. Read-only browser and jsdom checks are separate evidence.
 - Public-network archival/restoration, comprehensive adversarial testing and independent security review remain open. Reading contract state does not persist TTL extensions.
 - Profile discovery is limited to retained recent events and 50 remembered IDs. It is not a full cross-device historical index.

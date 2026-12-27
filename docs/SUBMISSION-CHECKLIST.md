@@ -16,7 +16,7 @@ This is a readiness record, not a submitted entry. The owner has instructed that
 | Real browser signing | New delivery-ledger signing walkthrough remains unverified |
 | Archival and restoration | Live public-network restoration remains unverified |
 | Eligibility and deadline | Entrant must verify current official rules and countdown |
-| Version 2 protections | Checklist contract deployed and receipt/replacement sequence confirmed; real refund/dispute and browser signing checks still incomplete |
+| Version 2 protections | Checklist contract deployed and receipt/replacement sequence confirmed; mutual refund, arbitration and fallback also confirmed; browser signing still incomplete |
 | Final submission | Requires explicit owner authorization; none submitted |
 
-The demonstration must distinguish CLI-signed transactions, browser read-only checks, local tests and simulations. Do not confuse implemented arbitration controls with completed real-network arbitration validation.
+The demonstration must distinguish CLI-signed transactions, browser read-only checks, local tests and simulations. The confirmed CLI arbitration example does not establish browser-wallet interoperability or comprehensive security coverage.

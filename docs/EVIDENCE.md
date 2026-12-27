@@ -113,3 +113,18 @@ Removed the obsolete buyer-controlled creation component and its three screen-sp
 Consolidated workflow deployment: `dpl_5CSX8Mt2oPkcdJ3GQPqNnQSFW9eY`, commit `30cc336`, READY and aliased to the live site. A subsequent full `cargo test --workspace --locked` run passed all 38 tests: 16 core, 7 companion and 15 current settlement tests. These are native tests. Export documentation was corrected to describe current-state JSON, with revision history separately available in the UI.
 
 Final copy correction deployed from `c812bcd` as `dpl_8vUhUpFrdk9xprCJAxEagzaeBP5C` (READY, production alias). This clarifies that JSON statements contain current deliveries and totals, while history is viewed separately.
+
+
+## Current-contract refund and resolution verification
+
+Three dedicated-account, fictional-goods cases completed on Stellar testnet using the deployed schema-2 contract. The CLI returned confirmed transaction hashes, followed by authoritative order, batch and USDC balance reads. These were CLI-signed tests, not browser-wallet tests. A separate Stellar JS SDK RPC lookup returned SUCCESS for all 14 transaction hashes; their ledger numbers are recorded. Public inputs, all 14 transaction hashes and before/after balances are retained in [the resolution evidence JSON](evidence/settlement-v2-resolution.json). Atomic amounts use seven decimal places.
+
+| Case | Deposit | Supplier received | Buyer refunded | Final transaction |
+| --- | --- | --- | --- | --- |
+| Mutual early refund, buyer proposes and supplier approves | 0.0100000 USDC | 0 | 0.0100000 USDC | [10d5ee47](https://stellar.expert/explorer/testnet/tx/10d5ee47b84c565c388be82d676a80505b41b62a4bcb3cae012c8cdc8fc0a679) |
+| Agreed arbitrator awards 60% of disputed funds | 0.0100000 USDC | 0.0060000 USDC | 0.0040000 USDC | [c4fcffbe](https://stellar.expert/explorer/testnet/tx/c4fcffbe79cd8a69400173db9b872400e23add97b676c1d180951f6edff42ceb) |
+| Buyer invokes agreed 25% fallback after resolution deadline | 0.0030003 USDC | 0.0007500 USDC | 0.0022503 USDC | [f2d94d13](https://stellar.expert/explorer/testnet/tx/f2d94d13063f1b0d7350d121fed59704436234cde8e4a04a2416ad18b4d807bf) |
+
+For each case, deposited equaled released plus refunded, buyer balance decreased by exactly the supplier payout, supplier balance increased by that payout, and the contract token balance returned to zero. The fallback rounded the supplier share down to atomic units and assigned the remainder to the buyer. Its short inspection period elapsed before the dispute transaction, so the contract recorded the timeout reason (5), rather than the submitted reason (1); this is an actual deadline-path observation.
+
+The initial ledger-time query using Python urllib returned HTTP 403 before any order was created. Replacing that read with the installed Stellar JS SDK succeeded. No uncertain financial operation was retried. This completes these three network examples, not the outstanding browser-signing, archival/restoration or comprehensive audit requirements.
