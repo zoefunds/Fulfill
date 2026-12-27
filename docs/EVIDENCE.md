@@ -160,3 +160,10 @@ Initial execution failed on old-style XDR accessors; inspection of the installed
 Cloned commit `900ce35` with `git clone --no-hardlinks` into `/tmp/fulfill-current-release.ayfWTE/repo`. From its `web` directory, `npm ci` installed 201 packages and reported zero audit vulnerabilities; `npm test` passed 90 tests with 4 opt-in skips; `npm run build` passed TypeScript and Vite with the existing large-bundle warning. `cargo test --workspace --locked` built into the clone's fresh target directory and passed all 40 tests (16 core, 7 companion, 17 current settlement). Existing machine toolchains and Cargo download cache were used; this is not a clean operating-system installation.
 
 Added ARCHITECTURE.md describing the actual current modules, routes, signing boundaries and storage limits. Added BROWSER-TEST.md with a 0.10-USDC, 10-unit receipt/replacement test plan after the owner requested step-by-step instructions. Those manual steps are pending, not recorded as successful transactions.
+
+
+## Production snapshot download verification
+
+The browser-tab connector remained unavailable, but native Chrome controls allowed a limited production check. The current completed order page rendered 0.10 USDC released and zero held, with JSON and CSV snapshot buttons. Chrome reported both downloads complete (JSON 1,727 bytes, CSV 1,955 bytes). The actual downloaded files were located in the browser's configured download folder and parsed: all 43 CSV field records were readable, and JSON/CSV agreed on released atomic amount 1000000, the fixed delivery ID and 100 paid units; JSON showed zero damaged units. This verifies real button-to-file downloads, beyond unit or asset checks.
+
+The active browser tab subsequently changed, so further native interaction stopped. No wallet signature or new transaction was performed. The history-expansion attempt did not yield verified rendered revision rows and is not counted as a new history check.

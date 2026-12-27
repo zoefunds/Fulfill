@@ -13,7 +13,7 @@ December 27, 2026. Scope: current agreed-order contract, website workflow, recov
 | Arbitrator and fallback split | Native authorization/boundary/rollback tests; confirmed 60% arbitrator award and 25% timeout fallback with exact balance reconciliation |
 | Unshipped refund isolation | Native test prevents unshipped refund touching disputed shipment funds |
 | Current profile | Contract-verified buyer/supplier/arbitrator roles, bounded event discovery and manual lookup; real read-only profile test passes |
-| Statements/history | Current order JSON and CSV snapshots include all current deliveries; numbered history is separately paginated in the UI, not included in this export |
+| Statements/history | Current order JSON and CSV snapshots include all current deliveries; production JSON/CSV downloads parsed and matched; numbered history is separately paginated in the UI, not included in this export |
 | Recovery of existing funds | Earlier records retained under `/recovery`; original permissions remain unchanged; no obsolete creation option |
 | Frontend | 90 tests passed, 4 opt-in skipped; two current read-only live tests passed; TypeScript/Vite build passed |
 | Contract tests | Current workspace run: 40 passed, comprising 16 core, 7 companion, 17 current-contract tests |
