@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import React from "react";
+import { Buffer } from "buffer";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { nativeToScVal } from "@stellar/stellar-sdk";
 import { Profile } from "./Profile";
 
 const m = vi.hoisted(() => ({
@@ -35,8 +37,12 @@ const wallet = "GC7UJMSYEH4RUBZOBXMFNLW3FOYT5JJD6URWLME2ADI5M2W2V5AVKVWF";
 const contract = "CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL";
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubGlobal("Uint8Array", Object.getPrototypeOf(new TextEncoder().encode("")).constructor);
   const store = new Map<string, string>();
-  vi.stubGlobal("localStorage", { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) });
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => store.set(key, value),
+  });
   m.networkCheck.mockResolvedValue(undefined);
   m.testnetFunds.mockResolvedValue({
     active: true,
@@ -75,7 +81,7 @@ beforeEach(() => {
     },
   });
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 describe("wallet profile", () => {
   it("shows balances and only orders whose contract state matches the wallet", async () => {
     render(
@@ -106,13 +112,49 @@ describe("wallet profile", () => {
     expect(await screen.findByText(/No matching orders found/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "View order" })).toBeNull();
   });
+  it("links a discovered evidence claim to its order and delivery IDs", async () => {
+    const oracle = "CBJXGDYPYW55PVY2XLZESR6WMXCBN35VUCQWAKYT6YYNRSOVNLNFSNG6";
+    const bytes = (n: number) =>
+      nativeToScVal(Buffer.alloc(32, n), { type: "bytes" });
+    m.getEvents.mockResolvedValue({
+      events: [
+        {
+          contractId: { contractId: () => oracle },
+          topic: [
+            nativeToScVal("claim_opened", { type: "symbol" }),
+            nativeToScVal("v1", { type: "symbol" }),
+            bytes(1),
+            bytes(2),
+          ],
+          value: "",
+        },
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <Profile wallet={wallet} connect={() => {}} />
+      </MemoryRouter>,
+    );
+    const link = await screen.findByRole("link", { name: /review claim/i });
+    expect(link.getAttribute("href")).toContain(
+      `order=${"01".repeat(32)}&delivery=${"02".repeat(32)}`,
+    );
+  });
   it("rechecks saved orders after they disappear from recent events", async () => {
-    const first = render(<MemoryRouter><Profile wallet={wallet} connect={() => {}} /></MemoryRouter>);
+    const first = render(
+      <MemoryRouter>
+        <Profile wallet={wallet} connect={() => {}} />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText(/Buyer · Open/)).toBeTruthy();
     first.unmount();
     m.getEvents.mockResolvedValue({ events: [] });
     m.getOrder.mockClear();
-    render(<MemoryRouter><Profile wallet={wallet} connect={() => {}} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Profile wallet={wallet} connect={() => {}} />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText(/Buyer · Open/)).toBeTruthy();
     expect(m.getOrder).toHaveBeenCalled();
   });
@@ -124,7 +166,9 @@ describe("wallet profile", () => {
       </MemoryRouter>,
     );
     expect(
-      await screen.findByText(/Recent order discovery is unavailable/),
+      await screen.findByText(
+        /Recent order and claim discovery is unavailable/,
+      ),
     ).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Find an older order by ID"), {
       target: { value: "01".repeat(32) },

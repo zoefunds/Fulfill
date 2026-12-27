@@ -35,6 +35,8 @@ it.skipIf(import.meta.env.VITE_FULFILL_LIVE_TEST !== "1")(
         .getAllByRole("link", { name: "View order" })
         .map((link) => link.getAttribute("href")),
     ).toContain(`/evidence?order=${id}`);
+    const claimLink = screen.getByRole("link", { name: /review claim.*45583d30/i });
+    expect(claimLink.getAttribute("href")).toContain(`order=${id}&delivery=45583d30b032ef39a1f20bb25e374b3bb3c37d99a8d9b15235b66e1a8a081a61`);
   },
   45000,
 );

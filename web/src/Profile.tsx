@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
 import type { Order } from "./bindings/src/types";
 import { formatAmount, hexToBytes } from "./domain/money";
 import { withReadTimeout } from "./domain/readTimeout";
@@ -15,12 +16,14 @@ import {
 } from "./stellar/client";
 import { ORACLE_CONTRACT } from "./stellar/oracle";
 
-type Row = { id: string; contract: string; order: Order };
+type Row = { id: string; contract: string; order: Order; deliveries: string[] };
 type Funds = Awaited<ReturnType<typeof testnetFunds>>;
 type Activity = Awaited<ReturnType<typeof testnetAccountActivity>>;
 const ids = [CONTRACT, ORACLE_CONTRACT];
 const asHex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+const symbol = (name: string) =>
+  nativeToScVal(name, { type: "symbol" }).toXDR("base64");
 
 export function Profile({
   wallet,
@@ -53,6 +56,7 @@ export function Profile({
           const reader = client();
           let eventFailure = false;
           let eventCount = 0;
+          const deliveries = new Map<string, Set<string>>();
           const candidates = new Map<
             string,
             { id: string; contract: string }
@@ -72,13 +76,36 @@ export function Profile({
                   contractIds: ids,
                   topics: [reader.fundedEventFilter()],
                 },
+                {
+                  type: "contract",
+                  contractIds: [ORACLE_CONTRACT],
+                  topics: [[symbol("claim_opened"), symbol("v1"), "*", "*"]],
+                },
               ],
               limit: 100,
             });
             eventCount = events.events.length;
             for (const event of events.events) {
-              const parsed = reader.parseEvent(event.topic, event.value);
               const contract = event.contractId?.contractId();
+              const topics = event.topic.map(scValToNative);
+              if (
+                contract === ORACLE_CONTRACT &&
+                topics[0] === "claim_opened" &&
+                topics[1] === "v1" &&
+                topics[2] instanceof Uint8Array &&
+                topics[2].length === 32 &&
+                topics[3] instanceof Uint8Array &&
+                topics[3].length === 32
+              ) {
+                const id = asHex(topics[2]);
+                const delivery = asHex(topics[3]);
+                candidates.set(`${contract}:${id}`, { id, contract });
+                const entries = deliveries.get(id) ?? new Set<string>();
+                entries.add(delivery);
+                deliveries.set(id, entries);
+                continue;
+              }
+              const parsed = reader.parseEvent(event.topic, event.value);
               if (
                 parsed?.name === "Funded" &&
                 contract &&
@@ -109,7 +136,15 @@ export function Profile({
               const order = (
                 await c.get_order({ id: hexToBytes(id) })
               ).result.unwrap();
-              return { id, contract, order };
+              return {
+                id,
+                contract,
+                order,
+                deliveries:
+                  contract === ORACLE_CONTRACT
+                    ? [...(deliveries.get(id) ?? [])]
+                    : [],
+              };
             }),
           );
           const found = checks.flatMap((check) =>
@@ -140,7 +175,7 @@ export function Profile({
         ids,
       );
       setNotice(
-        `${result.eventFailure ? "Recent order discovery is unavailable." : "Showing matching orders from the last 1,000 ledgers, subject to RPC retention and the 100-event limit."}${result.count >= 100 ? " The event limit was reached; some orders may be missing." : ""}${result.failed ? " Some order reads were unavailable or did not exist; results may be incomplete." : ""}${result.manual ? " The supplied ID was checked against both contracts." : ""} Up to 50 verified IDs may be remembered in this browser and are checked again on chain. Older orders can be checked by ID below.`,
+        `${result.eventFailure ? "Recent order and claim discovery is unavailable." : "Showing matching orders and claim links from the last 1,000 ledgers, subject to RPC retention and the 100-event limit."}${result.count >= 100 ? " The event limit was reached; some orders or claims may be missing." : ""}${result.failed ? " Some order reads were unavailable or did not exist; results may be incomplete." : ""}${result.manual ? " The supplied ID was checked against both contracts." : ""} Up to 50 verified IDs may be remembered in this browser and are checked again on chain. Older orders can be checked by ID below.`,
       );
     } catch (e) {
       if (version !== request.current) return;
@@ -276,7 +311,7 @@ export function Profile({
               </p>
             )}
             <div className="cards">
-              {rows.map(({ id, contract, order }) => (
+              {rows.map(({ id, contract, order, deliveries }) => (
                 <article className="panel" key={`${contract}:${id}`}>
                   <h3>
                     {order.buyer === wallet ? "Buyer" : "Supplier"} ·{" "}
@@ -304,6 +339,17 @@ export function Profile({
                   >
                     View order
                   </Link>
+                  {deliveries.map((delivery) => (
+                    <p key={delivery}>
+                      <Link
+                        reloadDocument
+                        className="text-link"
+                        to={`/evidence?order=${id}&delivery=${delivery}`}
+                      >
+                        Review claim <code>{delivery}</code>
+                      </Link>
+                    </p>
+                  ))}
                 </article>
               ))}
             </div>
