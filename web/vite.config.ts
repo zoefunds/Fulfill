@@ -9,6 +9,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: page("./index.html"),
+        agreements: page("./agreements.html"),
         demo: page("./demo/index.html"),
         faucet: page("./faucet/index.html"),
         profile: page("./profile/index.html"),

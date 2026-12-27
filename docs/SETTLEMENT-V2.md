@@ -1,6 +1,6 @@
-# Settlement v2 implementation plan
+# Settlement v2 implementation and validation
 
-User authorized December 27, 2026. The initial contract implementation and local tests are in contracts/settlement-v2. An initial testnet deployment exists for integration tests; the public frontend is not connected to it. Existing funded orders retain their immutable buyer-controlled terms.
+User authorized December 27, 2026. The checklist contract and local tests are in contracts/settlement-v2. Dedicated agreement routes are implemented for the schema-2 testnet deployment below. The primary legacy creation flow remains available. Existing funded orders retain their immutable buyer-controlled terms.
 
 ## Required behavior
 
@@ -29,7 +29,7 @@ The arbitrator may split disputed funds before the resolution deadline (inspecti
 
 The buyer can refund only unshipped units after the shipment deadline, or the full unaccepted proposal after its acceptance deadline. Shipped and disputed funds are excluded. Early refunds require a proposal and counterparty approval, bound to the current order revision. Any intervening mutation invalidates the old proposal. The initial proposal path covers unshipped or pending-inspection units; disputed balances use the agreed arbitrator/fallback process.
 
-Existing v1 and companion-ledger orders retain their original interfaces and permissions. Version 2 needs new bindings, routes, operational reconciliation integration, public testnet evidence and browser validation before it can be presented as live functionality.
+Existing v1 and companion-ledger orders retain their original interfaces and permissions. Version 2 has separate bindings and agreement routes. Profile discovery and full browser-wallet signing checks are still pending.
 
 ## Initial integration deployment
 
@@ -37,10 +37,17 @@ Contract `CCI7L564F5A4KDCVGCHCAXPQHJGHS5UBJ2FZYNDOZEXSGVZDB4THM4XB`, Stellar tes
 
 ## Checklist and replacement extension
 
-The newer local schema adds a deterministic, permanent delivery ID scoped to contract, order ID and batch index. Every shipment mutation stores an immutable numbered snapshot with action, timestamp and author where an authenticated party acts. Timeout/fallback actions have no attributed party because they are permissionless.
+The checklist schema adds a deterministic, permanent delivery ID scoped to contract, order ID and batch index. Every shipment mutation stores an immutable numbered snapshot with action, timestamp and author where an authenticated party acts. Timeout/fallback actions have no attributed party because they are permissionless.
 
 A buyer-signed `report` atomically records usable, damaged, missing and awaiting quantities and pays only `usable - already paid`. These quantities plus already refunded/resolved units must equal the original shipment. Paid units cannot be reclassified. Supplier `replace` records a public reference and replacement quantity against the same delivery without reallocating or paying units. A new declaration supersedes any unconfirmed declaration in the current view but retains its history. Buyer `confirm_replacement` explicitly identifies damaged and missing units replaced, pays only those newly usable units and reduces the corresponding unresolved balance.
 
 Before inspection expiry, pending replacements can be confirmed directly. After inspection expiry, pending units must first enter dispute; buyer confirmation remains possible before the original resolution deadline. Neither replacement declaration nor confirmation extends deadlines. The remaining dispute follows arbitration/fallback. Mutual refunds consume awaiting, then missing, then damaged units and clear unconfirmed replacement quantities; these semantics must be disclosed in the approval review.
 
-Local checklist schema version is 2, Wasm hash `489535197ab60ea9e7d221e718298bfc4674ae1b6a700345b404c7b579d1647c`. The first v2 test deployment above does not support this schema and must not be used with the new bindings. The explicit environment value has been cleared pending a matching deployment. The adapter checks schema and token before enabling actions. ReceiptChecklist.tsx is implemented but not yet wired into a live order route.
+Checklist schema version is 2, Wasm hash `489535197ab60ea9e7d221e718298bfc4674ae1b6a700345b404c7b579d1647c`. The first v2 test deployment above does not support this schema and must not be used with the new bindings. The matching deployment is `CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT`. The adapter checks schema and token before enabling actions. ReceiptChecklist.tsx is wired into `/agreements/:id`, alongside supplier agreement, mutual refund, delivery, dispute and resolution controls. `/agreements/new` creates these separate orders. Local role/review tests and a real read-only frontend integration test pass; this does not establish real browser-wallet signing success.
+
+
+## Confirmed replacement test
+
+Order `3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011` funded 100 fictional units at 0.001 testnet USDC. Supplier agreement, delivery, an 80-usable/20-damaged report, supplier replacement declaration and buyer confirmation all returned confirmed transactions. The 80-unit report paid 0.08 USDC and replacement confirmation paid 0.02. Fixed delivery ID: `920ed5c2f13684e8601ec19bccdc7ae4df4a3b352d542ecf3a3cb39c74fa625b`. All test identities were controlled by the operator. This is not independent delivery verification. Transaction links and remaining gates are in EVIDENCE.md.
+
+Remaining validation: real-network mutual-refund/arbitration/fallback paths, extension signing of v2 actions, profile discovery of v2 orders, archival restoration and independent security review. The application remains testnet-only.

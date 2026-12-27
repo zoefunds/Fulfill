@@ -11,3 +11,8 @@ Remaining verification and entrant decisions are listed in AUDIT.md. The goal is
 Latest frontend fix: commit `abea088`, production deployment `dpl_2v8DXVMZer8SZM3b78BsVUZb27u8`; corrected CSS verified over HTTP. MIT approved and committed in `cce76a7`; repository remains private. Clean checkout passed frontend build/74 tests and all 23 Rust tests. Settlement v2 is now authorized but not implemented; its dispute authority and fallback choices are pending. See SETTLEMENT-V2.md and SUBMISSION-CHECKLIST.md.
 
 The owner approved an agreed arbitrator plus an explicitly agreed fallback split. Initial settlement-v2 contract implementation is underway in a separate workspace package. It is not deployed or exposed as a live frontend feature.
+
+
+## December 27: active v2 integration and UI refinement
+
+Progress: schema-2 contract deployed; real supplier agreement and 80/20 receipt/replacement sequence confirmed. Separate agreement creation/detail routes, receipt forms, review gates, revision history and JSON statements integrated. Empty SDK error messages fixed in the adapter; real frontend read test passes. Smaller typography applied across all pages while retaining current visual identity; inline notices separated from toast styling to prevent white text on pale backgrounds. Standard frontend suite: 83 passed, 4 skipped; build passed. Browser checks cover desktop/mobile/tablet views, not extension signing. Goal remains active: v2 profile discovery and real refund/dispute/browser-wallet validation remain. See EVIDENCE.md for hashes and limits.

@@ -254,7 +254,7 @@ export function Deliveries({
         </div>
       )}
       {notice && (
-        <div className="notice" role="status">
+        <div className="ledger-notice" role="status">
           {notice}{" "}
           {notice.startsWith("Confirmed transaction:") && (
             <a
@@ -339,7 +339,7 @@ export function Deliveries({
             ))}
           </section>
           {order.quantity_accepted !== summary.paid && (
-            <div className="notice">
+            <div className="ledger-notice">
               {(order.quantity_accepted - summary.paid).toString()} accepted
               units were paid directly through settlement, outside this batch
               ledger. They are not automatically assigned to a shipment. The
@@ -875,7 +875,7 @@ function BatchCard({
         </div>
       )}
       {!open && due > 0n && (
-        <p className="notice">
+        <p className="ledger-notice">
           This order is completed, refunded or expired. Unpaid usable units
           remain visible, but cannot be paid from this order. Review settlement
           with the other party.

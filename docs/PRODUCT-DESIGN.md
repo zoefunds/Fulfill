@@ -6,7 +6,7 @@ Design direction: **The delivery desk.** B2B payments and procurement reconcilia
 
 Use Fulfill's own mark, a warm off-white canvas, ink typography and cobalt for primary actions. Apply teal to confirmed settlement, amber to unresolved delivery issues, and burgundy to disputes/errors. Every status includes a text label; color alone conveys nothing. Lime is a small brand accent, not a success substitute.
 
-Use one font family with a clear hierarchy: editorial headings for the overview, restrained 32–48px workspace headings, 16px reading text, and tabular numerals for quantities and money. Keep addresses and IDs in monospace, wrapped or deliberately shortened with copy controls. Never use oversized headlines where users are inspecting financial details.
+Use one font family with a clear hierarchy: editorial headings for the overview, restrained 28–40px workspace headings, 16px reading text, and tabular numerals for quantities and money. Keep addresses and IDs in monospace, wrapped or deliberately shortened with copy controls. Never use oversized headlines where users are inspecting financial details.
 
 Use an 8px spacing rhythm, 24px desktop gutters, 16px mobile gutters, 24–32px between major sections and 16px within groups. Border radius distinguishes page panels (24px), embedded rows (12px) and buttons (pill). All panels use a subtle visible border; selected or actionable panels may receive a restrained semantic glow. Avoid glowing every nested surface or making unresolved money look like a reward.
 
@@ -51,4 +51,4 @@ Use real labels, visible focus, keyboard-accessible disclosure controls, polite 
 3. Refine the overview/demo as a concise, distinct product narrative with real evidence.
 4. Inspect every route, role, empty/error/pending state and desktop/tablet/mobile width in a rendered browser. Test actual flows before describing them as live.
 
-Current gaps: v2 routes and the latest checklist contract rollout are unfinished; reusable receipt forms and local contract tests exist. The latest homepage overlap fix is deployed but its final rendered review remains pending because browser access was unavailable. This design specification is not evidence of completed visual QA.
+Current status: retain the current visual identity, with 28–40px page titles, 23–30px section headings, 20px card headings and 16px body text. V2 agreement routes and checklist deployment are integrated. Desktop and 390px mobile views were reviewed on December 27; full role-based signing checks and v2 profile integration remain pending. This design specification is not evidence that every proposed enhancement is complete.

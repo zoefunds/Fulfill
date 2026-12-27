@@ -80,3 +80,23 @@ V2 follow-up: 12 v2 tests passed after adding invalid-term/overflow/no-auth chec
 A read-only CLI invocation of v2 `token` with `--send=no` returned `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`, matching the configured Circle testnet USDC SAC.
 
 Checklist extension: all 15 v2 local tests passed, including 80 usable/20 damaged then replacement confirmation, fixed IDs and history, paid-unit regression rejection, partial replacement during dispute and original-deadline fallback. Shared test assertions check category conservation and replacement bounds. Checklist Wasm built successfully with hash `489535197ab60ea9e7d221e718298bfc4674ae1b6a700345b404c7b579d1647c`. Updated bindings and reusable forms compile; routes and a matching deployment are not yet integrated. These are local results, not confirmed payment evidence.
+
+
+## Checklist v2 integration and typography release, December 27
+
+Schema-2 testnet address: `CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT`. Wasm `489535197ab60ea9e7d221e718298bfc4674ae1b6a700345b404c7b579d1647c`. Upload transaction `f7d6da30d2886625a3e309f13baa56bd85291a7c5428d7335e0a1c09c4abf8cb`; deployment transaction `0b2a5840a298620b71996ea08339765e29706637ef63d6478ebad6b75ae97e61`. This supersedes the earlier incompatible integration address for new checklist orders, without changing legacy orders.
+
+A real testnet test used dedicated operator-controlled accounts and fictional goods: 100 units at 0.001 USDC, 0.10 USDC deposited. Order `3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011`. Confirmed CLI results:
+
+| Step | Transaction |
+| --- | --- |
+| create | [b26b259249de643e40755d14211d42b13b9516de7ebe7520c7e8ceca4ab4bcc0](https://stellar.expert/explorer/testnet/tx/b26b259249de643e40755d14211d42b13b9516de7ebe7520c7e8ceca4ab4bcc0) |
+| agree | [e7abb167ce7dd8326cc419b295a86333d3f0c47fc86a5f59b46837c6a3bd8ae7](https://stellar.expert/explorer/testnet/tx/e7abb167ce7dd8326cc419b295a86333d3f0c47fc86a5f59b46837c6a3bd8ae7) |
+| deliver | [2b4669e0c5591e6bfa4cbe7d6fa0fe584dc2ae6854fa332e19a154f5856e066c](https://stellar.expert/explorer/testnet/tx/2b4669e0c5591e6bfa4cbe7d6fa0fe584dc2ae6854fa332e19a154f5856e066c) |
+| report | [f074f1e9b31dcaab3c8b517d9d3fe858034a3ea5081059471ee34957ec82bc35](https://stellar.expert/explorer/testnet/tx/f074f1e9b31dcaab3c8b517d9d3fe858034a3ea5081059471ee34957ec82bc35) |
+| replace | [314553221cf6fa57b67c1a54e87242c3fba0f73aa76320ee651e5b9c9969d658](https://stellar.expert/explorer/testnet/tx/314553221cf6fa57b67c1a54e87242c3fba0f73aa76320ee651e5b9c9969d658) |
+| confirm_replacement | [0791e31410777b54efeb79f9ec82e93d28cbab987b42fe57952003199dba440d](https://stellar.expert/explorer/testnet/tx/0791e31410777b54efeb79f9ec82e93d28cbab987b42fe57952003199dba440d) |
+
+The receipt reported 80 usable and 20 damaged, paying 0.08 USDC. Replacement confirmation paid the remaining 0.02. The same delivery ID was preserved; the final batch has paid=100, pending=0, damaged=0. These are confirmed CLI transactions, not browser-wallet tests. The frontend's opt-in live integration test read this order successfully after fixing an SDK empty-error-message issue for missing refund proposals.
+
+Frontend validation: 83 tests passed, 4 opt-in tests skipped in the standard run. The dedicated live agreement read test passed separately. TypeScript and Vite build passed, with the existing large-bundle warning. Browser review covered desktop homepage/agreement and 390px mobile agreement, creation, profile, faucet, legacy creation and demo; no wallet actions were signed in that browser review. Typography was reduced globally while preserving existing colours, cards, borders and navigation. Remaining v2 refund/dispute network checks, v2 profile discovery, wallet signing and archival restoration must not be reported as complete.

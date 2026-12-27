@@ -57,6 +57,7 @@ import {
   submit,
 } from "./stellar/client";
 import { loadPage } from "./navigation";
+import { Agreement, NewAgreement } from "./Agreement";
 import { Deliveries } from "./Deliveries";
 import { Profile } from "./Profile";
 import { Pagination, pageSize } from "./components/Pagination";
@@ -155,17 +156,17 @@ export function App() {
           <span>fulfill</span>
         </Link>
         <nav className={menu ? "nav open" : "nav"} aria-label="Main navigation">
-          <Link reloadDocument onClick={() => setMenu(false)} to="/">
+          <Link reloadDocument aria-current={route.pathname === "/" ? "page" : undefined} onClick={() => setMenu(false)} to="/">
             Overview
           </Link>
           <a onClick={() => setMenu(false)} href="/#how-it-works">
             How it works
           </a>
-          <Link reloadDocument onClick={() => setMenu(false)} to="/faucet">Get test funds</Link>
-          <Link reloadDocument onClick={() => setMenu(false)} to="/demo">
+          <Link reloadDocument aria-current={route.pathname === "/faucet" ? "page" : undefined} onClick={() => setMenu(false)} to="/faucet">Get test funds</Link>
+          <Link reloadDocument aria-current={route.pathname === "/demo" ? "page" : undefined} onClick={() => setMenu(false)} to="/demo">
             Testnet demo
           </Link>
-          <Link reloadDocument onClick={() => setMenu(false)} to="/profile">Profile</Link>
+          <Link reloadDocument aria-current={route.pathname === "/profile" ? "page" : undefined} onClick={() => setMenu(false)} to="/profile">Profile</Link>
           <a
             href={explorer("contract", CONTRACT)}
             target="_blank"
@@ -235,13 +236,15 @@ export function App() {
             >
               View transaction <ExternalLink size={14} />
             </a>
-            {pendingTransaction.orderId && <Link reloadDocument to={`/orders/${pendingTransaction.orderId}`}>
+            {pendingTransaction.orderId && <Link reloadDocument to={`${pendingTransaction.kind.startsWith("v2:") ? "/agreements" : "/orders"}/${pendingTransaction.orderId}`}>
               View order <ArrowRight size={14} />
             </Link>}
           </div>
         </div>
       )}
       <Routes>
+        <Route path="/agreements/new" element={<NewAgreement wallet={wallet} connect={connect} />} />
+        <Route path="/agreements/:id" element={<Agreement key={`${route.pathname}:${wallet}`} wallet={wallet} connect={connect} />} />
         <Route path="/" element={<Home />} />
         <Route
           path="/orders/new"
@@ -722,6 +725,14 @@ function Demo() {
       </h1>
       <p>These are real Stellar testnet USDC orders. Testnet USDC has no real-world value.</p>
       <div className="demo-grid">
+        <article className="panel">
+          <span className="profile-order-type">AGREED TERMS · CHECKLIST V2</span>
+          <h3>Damaged goods, replaced and paid</h3>
+          <p>A confirmed testnet sequence funded 100 fictional units at 0.001 USDC each. The supplier agreed, the buyer paid for 80 usable units, then confirmed 20 replacements. Total released: 0.10 USDC. The delivery ID stayed fixed throughout.</p>
+          <Link reloadDocument className="button dark" to="/agreements/3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011">Inspect checklist agreement</Link>
+          <Link reloadDocument className="text-link" to="/agreements/new">Create an agreed-terms test order</Link>
+          <p className="tiny">Separate v2 contract. Supplier acceptance, mutual refunds and agreed dispute rules apply. Browser-wallet signing and real-network dispute settlement validation remain in progress.</p>
+        </article>
         <article className="panel">
           <h3>Shared shipment reconciliation</h3>
           <p>A self-controlled test recorded 100 cartons at 0.01 testnet USDC each, classified discrepancies, paid 70 usable units, and then exercised a replacement response and further reconciliation. These are test declarations, not a real shipment.</p>
