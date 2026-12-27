@@ -8,6 +8,9 @@ export const ORACLE_CONTRACT =
   "CBJXGDYPYW55PVY2XLZESR6WMXCBN35VUCQWAKYT6YYNRSOVNLNFSNG6";
 export const TEST_ORACLE =
   "GBOQZK7OFMNMKRDGOTA4KAFSUXUCZ7CZ7KND7GYHDOC7DB74NL563WMG";
+export const SAMPLE_EVIDENCE_ORDER = "28aeac2d65a8cdf4258c4d1d6411a95bdcf66299c4d5888a1142ddad0498a4dc";
+export const SAMPLE_EVIDENCE_DELIVERY = "d281e13c41f88a0b9744a447e676a32a814544fe362053b4885eea990339ac95";
+export const SAMPLE_ASSESSMENT = "0x337707af67df6ebcd6fd7f950731a36f18ec15c40683504acfec5047fecd75e6";
 /** A malformed configuration disables submissions rather than widening access. */
 export function parseConfiguredHosts(input: string): string[] {
   const hosts = input.split(",").map((host) => host.trim().toLowerCase());

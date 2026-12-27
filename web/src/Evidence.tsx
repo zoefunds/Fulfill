@@ -17,6 +17,8 @@ import {
   ORACLE_CONTRACT,
   oracleClient,
   parseManifest,
+  SAMPLE_EVIDENCE_DELIVERY,
+  SAMPLE_EVIDENCE_ORDER,
   TEST_ORACLE,
 } from "./stellar/oracle";
 
@@ -28,10 +30,6 @@ type Snapshot = {
   orderId: string;
   deliveryId: string;
 };
-const sampleOrder =
-  "28aeac2d65a8cdf4258c4d1d6411a95bdcf66299c4d5888a1142ddad0498a4dc";
-const sampleDelivery =
-  "d281e13c41f88a0b9744a447e676a32a814544fe362053b4885eea990339ac95";
 const message = (error: unknown) =>
   error instanceof Error ? error.message : "The testnet request failed.";
 const hex = (id: string) => Buffer.from(hexToBytes(id));
@@ -53,7 +51,7 @@ export function Evidence({
   const [consent, setConsent] = useState(false);
   const [settleQuantity, setSettleQuantity] = useState("");
   const [settleConsent, setSettleConsent] = useState(false);
-  const [verdictId, setVerdictId] = useState("");
+  const [verdictId, setVerdictId] = useState(query.get("assessment") ?? "");
   const [receiptMessage, setReceiptMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -387,8 +385,8 @@ export function Evidence({
                 className="button soft"
                 disabled={busy}
                 onClick={() => {
-                  setOrderId(sampleOrder);
-                  setDeliveryId(sampleDelivery);
+                  setOrderId(SAMPLE_EVIDENCE_ORDER);
+                  setDeliveryId(SAMPLE_EVIDENCE_DELIVERY);
                   setSnapshot(null);
                   setError("");
                   setNotice("");

@@ -56,7 +56,7 @@ import {
 } from "./stellar/client";
 import { loadPage } from "./navigation";
 import { Evidence } from "./Evidence";
-import { EVIDENCE_HOSTS, ORACLE_CONTRACT, TEST_ORACLE, oracleClient } from "./stellar/oracle";
+import { EVIDENCE_HOSTS, ORACLE_CONTRACT, SAMPLE_ASSESSMENT, SAMPLE_EVIDENCE_DELIVERY, SAMPLE_EVIDENCE_ORDER, TEST_ORACLE, oracleClient } from "./stellar/oracle";
 import "./styles.css";
 
 const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-6)}`;
@@ -316,12 +316,14 @@ function Questions({
 
 function Home() {
   const [id, setId] = useState("");
+  const [orderType, setOrderType] = useState<"buyer" | "evidence">("buyer");
   const [error, setError] = useState("");
   function find(e: React.FormEvent) {
     e.preventDefault();
     try {
       hexToBytes(id);
-      loadPage(`/orders/${id.toLowerCase()}`);
+      const normalized = id.toLowerCase();
+      loadPage(orderType === "evidence" ? `/evidence?order=${normalized}` : `/orders/${normalized}`);
     } catch (e) {
       setError(err(e));
     }
@@ -383,8 +385,8 @@ function Home() {
             <em>in the open.</em>
           </h2>
           <p>
-            Have an order ID? Anyone can inspect its current settlement state.
-            No wallet needed.
+            Have an order ID? Choose the contract used by the order and inspect
+            its current settlement state. No wallet is needed to read it.
           </p>
         </div>
         <form className="lookup-card" onSubmit={find}>
@@ -393,6 +395,12 @@ function Home() {
           </div>
           <h3>Find an order</h3>
           <p>Paste the 64-character order ID shared with you.</p>
+          <label htmlFor="lookup-type">Order type</label>
+          <select id="lookup-type" value={orderType} onChange={(e) => {setOrderType(e.target.value as "buyer" | "evidence");setError("");}}>
+            <option value="buyer">Buyer-controlled order</option>
+            <option value="evidence">Experimental evidence order</option>
+          </select>
+          {orderType === "evidence" && <p className="hint">On the next page, enter the delivery ID or generate a new one for a new claim.</p>}
           <label htmlFor="lookup">Order ID</label>
           <div className="inline-input">
             <input
@@ -455,8 +463,8 @@ function Home() {
             <small>02 / ACCEPT</small>
             <h3>Pay for what arrived.</h3>
             <p>
-              The buyer signs each acceptance. The contract calculates and
-              releases the exact amount.
+              The buyer signs each acceptance. An optional experimental order
+              can also trust a relayer to act on an evidence assessment.
             </p>
           </article>
           <article>
@@ -474,10 +482,10 @@ function Home() {
         <div className="risk-note">
           <CircleHelp size={20} />
           <p>
-            <strong>Agree before shipping.</strong> The buyer controls
-            acceptance and can withhold it; Fulfill does not verify physical
-            delivery or arbitrate disputes. Suppliers should not ship if they do
-            not accept these terms.
+            <strong>Agree before shipping.</strong> The default order lets the
+            buyer withhold acceptance. Experimental evidence orders additionally
+            trust a relayer, which can be wrong or unavailable. Neither option
+            proves physical delivery or provides a guaranteed dispute service.
           </p>
         </div>
       </section>
@@ -553,7 +561,12 @@ function Home() {
             {
               question: "Who decides whether a delivery is accepted?",
               answer:
-                "The buyer's authorized address signs acceptance. Fulfill cannot tell whether goods arrived or resolve a disagreement, and the buyer may withhold acceptance.",
+                "In a buyer-controlled order, the buyer signs acceptance and may withhold it. An experimental evidence order also authorizes a trusted relayer; its assessment can be wrong or unavailable and does not prove physical delivery.",
+            },
+            {
+              question: "How does experimental evidence review work?",
+              answer:
+                "The supplier submits public links and the buyer may submit counterevidence during the review window. An operator-run worker can ask GenLayer to assess the sources and a trusted relayer may release payment. The worker is not guaranteed to be online, sources can be misleading, and links are publicly visible on chain.",
             },
             {
               question: "What happens if a delivery is submitted twice?",
@@ -638,6 +651,7 @@ export function Faucet({ wallet, connect }: { wallet: string; connect: () => voi
         <h2>2. Get testnet XLM</h2>
         <p>Friendbot funds accounts with test XLM for reserves and transaction fees. Friendbot does not issue USDC and may rate-limit requests.</p>
         <button className="button dark" disabled={!wallet || busy} onClick={() => void act("xlm")}>Request XLM from Friendbot <ArrowRight size={16} /></button>
+        {!wallet && <p className="hint">Connect your testnet wallet in step 1 before requesting XLM.</p>}
       </section>
       <section className="panel small-panel">
         <h2>3. Add the USDC trustline</h2>
@@ -646,7 +660,10 @@ export function Faucet({ wallet, connect }: { wallet: string; connect: () => voi
         {state?.usdc !== null && state?.usdc !== undefined ? (
           <p className="trustline-ready"><Check size={18} aria-hidden="true" /> USDC trustline already active. No signature is needed.</p>
         ) : (
-          <button className="button dark" disabled={!wallet || busy || !state?.active || !!pending()} onClick={() => void act("trust")}>Sign USDC trustline <ArrowRight size={16} /></button>
+          <>
+            <button className="button dark" disabled={!wallet || busy || !state?.active || !!pending()} onClick={() => void act("trust")}>Sign USDC trustline <ArrowRight size={16} /></button>
+            {!wallet ? <p className="hint">Connect your wallet first.</p> : !state && !failure ? <p className="hint">Checking the account before enabling signing.</p> : !state ? <p className="hint">Refresh balances after resolving the account lookup error.</p> : !state.active ? <p className="hint">Request testnet XLM in step 2 to activate this account first.</p> : pending() ? <p className="hint">Check the pending transaction status before signing another.</p> : null}
+          </>
         )}
       </section>
       <section className="panel small-panel">
@@ -687,6 +704,14 @@ function Demo() {
           </p>
           <Link reloadDocument className="button soft" to={`/orders/${DEMO_REFUND}`}>
             Inspect order <ArrowRight size={16} />
+          </Link>
+        </article>
+        <article className="panel">
+          <span className="card-icon violet"><ClipboardCheck /></span>
+          <h3>Experimental evidence review</h3>
+          <p>A separate test claim used two neutral example pages. GenLayer fetched both and returned an inconclusive verdict; the relayer did not release payment.</p>
+          <Link reloadDocument className="button soft" to={`/evidence?order=${SAMPLE_EVIDENCE_ORDER}&delivery=${SAMPLE_EVIDENCE_DELIVERY}&assessment=${SAMPLE_ASSESSMENT}`}>
+            Inspect the evidence claim <ArrowRight size={16} />
           </Link>
         </article>
       </div>

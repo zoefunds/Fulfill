@@ -168,6 +168,20 @@ describe("public navigation", () => {
     fireEvent.submit(input.closest("form")!);
     expect(mocks.loadPage).toHaveBeenCalledWith(`/orders/${id}`);
   });
+  it("opens evidence-enabled orders in the separate evidence workflow", () => {
+    render(<MemoryRouter><App /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("Order type"), {target:{value:"evidence"}});
+    const input=screen.getByLabelText("Order ID");
+    fireEvent.change(input,{target:{value:id.toUpperCase()}});
+    fireEvent.submit(input.closest("form")!);
+    expect(mocks.loadPage).toHaveBeenCalledWith(`/evidence?order=${id}`);
+    expect(screen.getByText(/enter the delivery ID or generate a new one/i)).toBeTruthy();
+  });
+  it("links the evidence walkthrough to its recorded test case", () => {
+    render(<MemoryRouter initialEntries={["/demo"]}><App /></MemoryRouter>);
+    const link=screen.getByRole("link",{name:/inspect the evidence claim/i});
+    expect(link.getAttribute("href")).toContain("assessment=0x337707af");
+  });
   it("opens and closes navigation when moving to the demo", () => {
     render(
       <MemoryRouter>
@@ -603,6 +617,7 @@ describe("testnet funds page", () => {
       </MemoryRouter>,
     );
     await screen.findByText(/Account: not active/);
+    expect(screen.getByText(/Request testnet XLM in step 2 to activate/)).toBeTruthy();
     expect(
       (
         screen.getByRole("button", {
@@ -610,5 +625,10 @@ describe("testnet funds page", () => {
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
+  });
+  it("explains why faucet actions require a connected wallet", () => {
+    render(<MemoryRouter><Faucet wallet="" connect={() => {}} /></MemoryRouter>);
+    expect(screen.getByText(/Connect your testnet wallet in step 1/)).toBeTruthy();
+    expect(screen.getByText("Connect your wallet first.")).toBeTruthy();
   });
 });
