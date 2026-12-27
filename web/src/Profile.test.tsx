@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import React from "react";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { Profile } from "./Profile";
+
+const m = vi.hoisted(() => ({
+  networkCheck: vi.fn(),
+  testnetFunds: vi.fn(),
+  testnetAccountActivity: vi.fn(),
+  getHealth: vi.fn(),
+  getEvents: vi.fn(),
+  getOrder: vi.fn(),
+}));
+vi.mock("./stellar/client", async (original) => ({
+  ...(await original<typeof import("./stellar/client")>()),
+  networkCheck: m.networkCheck,
+  testnetFunds: m.testnetFunds,
+  testnetAccountActivity: m.testnetAccountActivity,
+  server: { getHealth: m.getHealth, getEvents: m.getEvents },
+  client: () => ({
+    token: async () => ({
+      result: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    }),
+    fundedEventFilter: () => [],
+    parseEvent: () => ({
+      name: "Funded",
+      data: { id: new Uint8Array(32).fill(1) },
+    }),
+    get_order: m.getOrder,
+  }),
+}));
+const wallet = "GC7UJMSYEH4RUBZOBXMFNLW3FOYT5JJD6URWLME2ADI5M2W2V5AVKVWF";
+const contract = "CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL";
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.networkCheck.mockResolvedValue(undefined);
+  m.testnetFunds.mockResolvedValue({ active: true, xlm: "10", usdc: "2" });
+  m.testnetAccountActivity.mockResolvedValue([
+    {
+      hash: "ab".repeat(32),
+      successful: true,
+      createdAt: "2026-12-27T00:00:00Z",
+    },
+  ]);
+  m.getHealth.mockResolvedValue({ oldestLedger: 1, latestLedger: 2000 });
+  m.getEvents.mockResolvedValue({
+    events: [
+      { contractId: { contractId: () => contract }, topic: [], value: "" },
+    ],
+  });
+  m.getOrder.mockResolvedValue({
+    result: {
+      unwrap: () => ({
+        buyer: wallet,
+        supplier: "OTHER",
+        quantity_accepted: 1n,
+        quantity_total: 2n,
+        deposited: 20000000n,
+        released: 10000000n,
+        refunded: 0n,
+        status: { tag: "Open" },
+      }),
+    },
+  });
+});
+afterEach(cleanup);
+describe("wallet profile", () => {
+  it("shows balances and only orders whose contract state matches the wallet", async () => {
+    render(
+      <MemoryRouter>
+        <Profile wallet={wallet} connect={() => {}} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/XLM: 10/)).toBeTruthy();
+    expect(await screen.findByText(/Buyer · Open/)).toBeTruthy();
+    expect(screen.getByText(/Succeeded/)).toBeTruthy();
+    expect(screen.getByText(/last 1,000 ledgers/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "View order" }).getAttribute("href"),
+    ).toContain("/orders/");
+  });
+  it("does not show an unrelated account's order", async () => {
+    m.getOrder.mockResolvedValue({
+      result: { unwrap: () => ({ buyer: "OTHER", supplier: "ANOTHER" }) },
+    });
+    render(
+      <MemoryRouter>
+        <Profile wallet={wallet} connect={() => {}} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/No matching orders found/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "View order" })).toBeNull();
+  });
+  it("still checks a supplied order when recent event discovery fails", async () => {
+    m.getEvents.mockRejectedValue(new Error("RPC unavailable"));
+    render(
+      <MemoryRouter>
+        <Profile wallet={wallet} connect={() => {}} />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByText(/Recent order discovery is unavailable/),
+    ).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Find an older order by ID"), {
+      target: { value: "01".repeat(32) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Check order" }));
+    expect(await screen.findAllByText(/Buyer · Open/)).toHaveLength(2);
+  });
+  it("offers a real connection action when disconnected", () => {
+    const connect = vi.fn();
+    render(
+      <MemoryRouter>
+        <Profile wallet="" connect={connect} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Connect wallet" }));
+    expect(connect).toHaveBeenCalledOnce();
+  });
+});

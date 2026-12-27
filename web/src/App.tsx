@@ -50,6 +50,7 @@ import {
   addUsdcTrustline,
   client,
   connectWallet,
+  restoreWallet,
   networkCheck,
   pending,
   server,
@@ -57,6 +58,7 @@ import {
 } from "./stellar/client";
 import { loadPage } from "./navigation";
 import { Evidence } from "./Evidence";
+import { Profile } from "./Profile";
 import { EVIDENCE_HOSTS, ORACLE_CONTRACT, SAMPLE_ASSESSMENT, SAMPLE_EVIDENCE_DELIVERY, SAMPLE_EVIDENCE_ORDER, TEST_ORACLE, oracleClient } from "./stellar/oracle";
 import "./styles.css";
 
@@ -76,8 +78,28 @@ export function App() {
   const [message, setMessage] = useState("");
   const [menu, setMenu] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const walletRequest = useRef(0);
   const [, setPendingRevision] = useState(0);
   const pendingTransaction = pending();
+  useEffect(() => {
+    let active = true;
+    const restore = async () => {
+      const request = ++walletRequest.current;
+      try {
+        const address = await restoreWallet();
+        if (active && request === walletRequest.current) setWallet(address);
+      } catch {
+        if (active && request === walletRequest.current) setWallet("");
+      }
+    };
+    void restore();
+    window.addEventListener("focus", restore);
+    return () => {
+      active = false;
+      walletRequest.current += 1;
+      window.removeEventListener("focus", restore);
+    };
+  }, []);
   useEffect(() => {
     const refreshPending = () => setPendingRevision((revision) => revision + 1);
     window.addEventListener("fulfill:pending", refreshPending);
@@ -88,9 +110,12 @@ export function App() {
     };
   }, []);
   async function connect() {
+    const request = ++walletRequest.current;
     setWaiting(true);
     try {
-      setWallet(await connectWallet());
+      const address = await connectWallet();
+      if (request !== walletRequest.current) return;
+      setWallet(address);
       setMessage("Wallet connected to Stellar testnet.");
     } catch (e) {
       setMessage(err(e));
@@ -136,6 +161,7 @@ export function App() {
             Testnet demo
           </Link>
           <Link reloadDocument onClick={() => setMenu(false)} to="/evidence">Evidence lab</Link>
+          <Link reloadDocument onClick={() => setMenu(false)} to="/profile">Profile</Link>
           <a
             href={explorer("contract", CONTRACT)}
             target="_blank"
@@ -225,6 +251,7 @@ export function App() {
         />
         <Route path="/demo" element={<Demo />} />
         <Route path="/evidence" element={<Evidence wallet={wallet} connect={connect} />} />
+        <Route path="/profile" element={<Profile wallet={wallet} connect={connect} />} />
         <Route path="/faucet" element={<Faucet wallet={wallet} connect={connect} />} />
         <Route
           path="*"
@@ -645,7 +672,7 @@ export function Faucet({ wallet, connect }: { wallet: string; connect: () => voi
     <div className="detail-cards faucet-cards">
       <section className="panel small-panel">
         <h2>1. Connect your wallet</h2>
-        <p>Connect Varial on Stellar testnet. Each page loads separately, so reconnect here before signing.</p>
+        <p>Connect Varial on Stellar testnet. Previously authorized wallets reconnect when the page loads.</p>
         {wallet ? <p>Connected account: <code>{wallet}</code></p> : <button className="button dark" onClick={connect}>Connect wallet <ArrowRight size={16} /></button>}
         {wallet && <div className="faucet-actions"><button className="button soft" onClick={() => void copyAddress()}>Copy wallet address <Copy size={16} /></button><button className="button soft" disabled={busy} onClick={() => void refresh()}>Refresh balances <RefreshCcw size={16} /></button></div>}
         {state && <p>Account: {state.active ? "active" : "not active"} · XLM: {state.xlm} · USDC: {state.usdc ?? "trustline not established"}</p>}
@@ -1009,7 +1036,7 @@ export function Create({
         </div>
         <p className="muted">
           All amounts use {ASSET_CODE}, a test-only asset with 7 decimal places.
-          Each page loads separately; reconnect your wallet on a new page before signing.
+          Previously authorized wallets reconnect when the page loads. Confirm the wallet and network before signing.
         </p>
         <label htmlFor="supplier">Supplier address</label>
         <input

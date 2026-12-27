@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Networks, Horizon, Account, TransactionBuilder, Operation, BASE_FEE } from "@stellar/stellar-sdk";
-import { getNetworkDetails, signTransaction } from "@stellar/varial-sdk";
-import { checkPending, pending, server, submit, testnetFunds, fundTestnetXlm, addUsdcTrustline } from "./client";
+import { getAddress, getNetworkDetails, isAllowed, signTransaction } from "@stellar/varial-sdk";
+import { checkPending, pending, restoreWallet, server, submit, testnetAccountActivity, testnetFunds, fundTestnetXlm, addUsdcTrustline } from "./client";
 
 vi.mock("@stellar/varial-sdk", () => ({
   getNetworkDetails: vi.fn(),
+  getAddress: vi.fn(),
+  isAllowed: vi.fn(),
   requestAccess: vi.fn(),
   signTransaction: vi.fn(),
 }));
@@ -40,6 +42,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("transaction recovery", () => {
+  it("restores only a previously authorized wallet on testnet", async () => {
+    vi.mocked(isAllowed).mockResolvedValue({ isAllowed: true });
+    vi.mocked(getAddress).mockResolvedValue({ address: "GC7UJMSYEH4RUBZOBXMFNLW3FOYT5JJD6URWLME2ADI5M2W2V5AVKVWF" });
+    expect(await restoreWallet()).toBe("GC7UJMSYEH4RUBZOBXMFNLW3FOYT5JJD6URWLME2ADI5M2W2V5AVKVWF");
+    vi.mocked(isAllowed).mockResolvedValue({ isAllowed: false });
+    expect(await restoreWallet()).toBe("");
+    vi.mocked(isAllowed).mockResolvedValue({ isAllowed: true });
+    vi.mocked(getNetworkDetails).mockResolvedValue({ network: "PUBLIC", networkUrl: "", networkPassphrase: Networks.PUBLIC });
+    await expect(restoreWallet()).rejects.toThrow(/Switch your wallet/);
+  });
   it("does not record a pending transaction when the wallet rejects signing", async () => {
     const tx = { sign: vi.fn().mockRejectedValue(new Error("User rejected")) };
     await expect(submit(tx as never, intent)).rejects.toThrow("User rejected");
@@ -292,6 +304,14 @@ describe("transaction recovery", () => {
 
 describe("testnet funding onboarding", () => {
   const account = "GC7UJMSYEH4RUBZOBXMFNLW3FOYT5JJD6URWLME2ADI5M2W2V5AVKVWF";
+  it("shows only well-formed public transactions from testnet Horizon", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => ({ network_passphrase: Networks.TESTNET }) } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ _embedded: { records: [
+        { hash: "ab".repeat(32), successful: true, created_at: "2026-12-27T00:00:00Z" },
+        { hash: "invalid", successful: true, created_at: "x" },
+      ] } }) } as Response);
+    expect(await testnetAccountActivity(account)).toEqual([{ hash: "ab".repeat(32), successful: true, createdAt: "2026-12-27T00:00:00Z" }]);
+  });
   it("recognizes the Circle issuer and ignores assets with the same code from another issuer", async () => {
     vi.stubGlobal("fetch", vi.fn()
       .mockResolvedValueOnce({ok: true, json: async () => ({network_passphrase: Networks.TESTNET})})

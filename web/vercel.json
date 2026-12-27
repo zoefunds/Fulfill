@@ -3,6 +3,7 @@
   "rewrites": [
     { "source": "/faucet", "destination": "/faucet/index.html" },
     { "source": "/evidence", "destination": "/evidence/index.html" },
+    { "source": "/profile", "destination": "/profile/index.html" },
     { "source": "/demo", "destination": "/demo/index.html" },
     { "source": "/orders/new", "destination": "/orders/new/index.html" },
     { "source": "/orders/:id", "destination": "/order.html" },

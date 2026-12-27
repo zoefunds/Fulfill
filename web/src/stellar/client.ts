@@ -1,6 +1,8 @@
 import { Asset, Networks, rpc, Horizon, BASE_FEE, Operation, TransactionBuilder, StrKey } from "@stellar/stellar-sdk";
 import {
+  getAddress,
   getNetworkDetails,
+  isAllowed,
   requestAccess,
   signTransaction,
 } from "@stellar/varial-sdk";
@@ -53,6 +55,15 @@ export async function connectWallet() {
     );
   await checkWalletNetwork();
   return result.address;
+}
+/** Silently restore only a wallet that has already authorized this origin. */
+export async function restoreWallet(): Promise<string> {
+  const allowed = await isAllowed();
+  if (allowed.error || !allowed.isAllowed) return "";
+  const account = await getAddress();
+  if (account.error || !StrKey.isValidEd25519PublicKey(account.address)) return "";
+  await checkWalletNetwork();
+  return account.address;
 }
 export async function checkWalletNetwork() {
   await networkCheck();
@@ -239,6 +250,23 @@ export async function checkPending() {
 
 const horizon = new Horizon.Server(HORIZON);
 const TESTNET_USDC = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
+
+/** Public account activity; limited to the ten latest Horizon transactions. */
+export async function testnetAccountActivity(address: string): Promise<Array<{ hash: string; successful: boolean; createdAt: string }>> {
+  if (!StrKey.isValidEd25519PublicKey(address)) throw new Error("Invalid Stellar account.");
+  const root = await fetch(`${HORIZON}/`, { credentials: "omit", cache: "no-store" });
+  if (!root.ok || (await root.json()).network_passphrase !== Networks.TESTNET) throw new Error("Horizon is not on Stellar testnet.");
+  const response = await fetch(`${HORIZON}/accounts/${encodeURIComponent(address)}/transactions?limit=10&order=desc`, { credentials: "omit", cache: "no-store" });
+  if (!response.ok) throw new Error("Recent account activity is unavailable.");
+  const body = await response.json();
+  if (!Array.isArray(body?._embedded?.records)) throw new Error("Unexpected account activity response.");
+  return body._embedded.records.flatMap((record: unknown) => {
+    if (!record || typeof record !== "object") return [];
+    const item = record as Record<string, unknown>;
+    if (typeof item.hash !== "string" || !/^[a-f0-9]{64}$/i.test(item.hash) || typeof item.successful !== "boolean" || typeof item.created_at !== "string") return [];
+    return [{ hash: item.hash, successful: item.successful, createdAt: item.created_at }];
+  });
+}
 
 /** Read public testnet account state; a missing account is not an error. */
 export async function testnetFunds(address: string) {
