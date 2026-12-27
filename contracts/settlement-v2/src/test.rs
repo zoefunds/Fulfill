@@ -601,3 +601,95 @@ fn replacement_in_dispute_reduces_only_outstanding_damage_and_keeps_deadline() {
     f.check();
     assert_eq!((f.balance(&f.t.supplier), f.balance(&f.t.buyer)), (925, 75));
 }
+
+#[test]
+fn generated_receipt_replacement_refund_sequences_conserve_each_batch() {
+    // Deterministic bounded sequence coverage, not an exhaustive proof or fuzz campaign.
+    for seed in 0..12u64 {
+        let f = F::new();
+        f.create();
+        f.agree();
+        f.deliver(40);
+        f.deliver(60);
+        let mut expected_paid = 0i128;
+        let mut expected_refunded = 0i128;
+        for (index, sent) in [(0u32, 40u64), (1, 60)] {
+            let initial = f.c().get_batch(&f.key, &index);
+            let usable = (seed * 7 + u64::from(index) * 3) % (sent - 10);
+            let damaged = (sent - usable) / 2;
+            let missing = sent - usable - damaged;
+            let r = f.rev();
+            f.auth(&f.t.buyer, "report", (&f.key, r, index, usable, damaged, missing, 0u64, 1u32).into_val(&f.e));
+            f.c().report(&f.key, &r, &index, &usable, &damaged, &missing, &0, &1);
+            expected_paid += i128::from(usable) * 10;
+            assert_eq!(f.balance(&f.t.supplier), expected_paid);
+            f.check();
+            let reference = String::from_str(&f.e, "Fictional replacement");
+            let r = f.rev();
+            let replacement = damaged + missing / 2;
+            f.auth(&f.t.supplier, "replace", (&f.key, r, index, replacement, &reference).into_val(&f.e));
+            f.c().replace(&f.key, &r, &index, &replacement, &reference);
+            assert_eq!(f.balance(&f.t.supplier), expected_paid);
+            f.check();
+            let r = f.rev();
+            f.auth(&f.t.buyer, "confirm_replacement", (&f.key, r, index, damaged, missing / 2).into_val(&f.e));
+            f.c().confirm_replacement(&f.key, &r, &index, &damaged, &(missing / 2));
+            expected_paid += i128::from(replacement) * 10;
+            f.check();
+            // A stale request must not change either batch, order, or balances.
+            let after = f.c().get_order(&f.key);
+            let batch = f.c().get_batch(&f.key, &index);
+            assert_eq!(f.c().try_confirm_replacement(&f.key, &r, &index, &damaged, &(missing / 2)), Err(Ok(Error::Stale)));
+            assert_eq!(f.c().get_order(&f.key), after);
+            assert_eq!(f.c().get_batch(&f.key, &index), batch);
+            f.check();
+            let remainder = missing - missing / 2;
+            let r = f.rev();
+            // Exercise both proposal directions over the generated cases.
+            let (proposer, approver) = if seed % 2 == 0 { (&f.t.buyer, &f.t.supplier) } else { (&f.t.supplier, &f.t.buyer) };
+            f.auth(proposer, "propose_refund", (&f.key, r, proposer, Some(index), remainder).into_val(&f.e));
+            f.c().propose_refund(&f.key, &r, proposer, &Some(index), &remainder);
+            f.check();
+            let r = f.rev();
+            f.auth(approver, "approve_refund", (&f.key, r).into_val(&f.e));
+            f.c().approve_refund(&f.key, &r);
+            expected_refunded += i128::from(remainder) * 10;
+            let final_batch = f.c().get_batch(&f.key, &index);
+            assert_eq!(final_batch.delivery_id, initial.delivery_id);
+            assert_eq!((final_batch.inspection_end, final_batch.resolution_end), (initial.inspection_end, initial.resolution_end));
+            assert_eq!(final_batch.pending + final_batch.disputed, 0);
+            assert_eq!(f.balance(&f.t.supplier), expected_paid);
+            assert_eq!(f.balance(&f.t.buyer), expected_refunded);
+            f.check();
+        }
+        assert_eq!(expected_paid + expected_refunded, 1000);
+        assert_eq!(f.balance(&f.id), 0);
+    }
+}
+
+#[test]
+fn failed_receipt_payment_preserves_report_history_and_all_balances() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(100);
+    let before = f.c().get_order(&f.key);
+    let batch = f.c().get_batch(&f.key, &0);
+    f.e.mock_auths(&[MockAuth {
+        address: &f.admin,
+        invoke: &MockAuthInvoke {
+            contract: &f.token,
+            fn_name: "set_authorized",
+            args: (&f.t.supplier, false).into_val(&f.e),
+            sub_invokes: &[],
+        },
+    }]);
+    token::StellarAssetClient::new(&f.e, &f.token).set_authorized(&f.t.supplier, &false);
+    let r = before.revision;
+    f.auth(&f.t.buyer, "report", (&f.key, r, 0u32, 80u64, 20u64, 0u64, 0u64, 1u32).into_val(&f.e));
+    assert!(f.c().try_report(&f.key, &r, &0, &80, &20, &0, &0, &1).is_err());
+    assert_eq!(f.c().get_order(&f.key), before);
+    assert_eq!(f.c().get_batch(&f.key, &0), batch);
+    assert!(matches!(f.c().try_get_revision(&f.key, &0, &(batch.revision + 1)), Err(Ok(Error::Missing))));
+    f.check();
+}

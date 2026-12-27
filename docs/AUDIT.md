@@ -16,7 +16,7 @@ December 27, 2026. Scope: current agreed-order contract, website workflow, recov
 | Statements/history | Current order JSON and CSV snapshots include all current deliveries; numbered history is separately paginated in the UI, not included in this export |
 | Recovery of existing funds | Earlier records retained under `/recovery`; original permissions remain unchanged; no obsolete creation option |
 | Frontend | 90 tests passed, 4 opt-in skipped; two current read-only live tests passed; TypeScript/Vite build passed |
-| Contract tests | Current workspace run: 38 passed, comprising 16 core, 7 companion, 15 current-contract tests |
+| Contract tests | Current workspace run: 40 passed, comprising 16 core, 7 companion, 17 current-contract tests |
 | Responsive design | Existing visual identity retained; smaller typography, evenly spaced surfaces and readable inline notice colours reviewed in desktop/mobile/tablet browsers |
 | Secrets/network | Testnet only; no keys in frontend; no mainnet deployment or submission |
 
