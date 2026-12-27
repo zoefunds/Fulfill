@@ -19,11 +19,14 @@ Historical retired-test funds can be inspected and refunded through [the recover
 Requires Node.js >=22.12 and npm. From the repository root:
 
 ```sh
-npm ci --prefix web
-npm run dev --prefix web
+cd web
+npm ci
+npm run dev
 ```
 
 Open the local URL printed by Vite. The frontend defaults to the USDC testnet deployment in `web/src/stellar/client.ts`. A Varial browser extension on Stellar testnet and USDC trustlines are required for buyer and supplier; the buyer also needs testnet USDC. Use the [test funds page](https://fulfill-topaz.vercel.app/faucet) for Friendbot, trustline setup, and Circle Faucet. No wallet is needed to read. To override the public deployment settings, copy `.env.example` to `web/.env.local` and set the matching testnet contract, token, asset code and issuer. The app derives the SAC address from the code and issuer and checks it against the configured token. There is no key in frontend configuration.
+
+Return to the repository root (`cd ..`) for the following commands. See [setup](docs/SETUP.md) for the tested Rust and Stellar CLI versions.
 
 ```sh
 npm run build --prefix web

@@ -7,3 +7,5 @@ Application commit `bbd7417` was pushed to GitHub main and deployed to https://f
 The production delivery page was previously inspected in Chrome with actual contract state. Browser access became unavailable during the final follow-up, so the subsequent verification used HTTP and served assets rather than claiming a new visual review. Existing open tabs need reloading to run the new application bundle.
 
 Remaining verification and entrant decisions are listed in AUDIT.md. The goal is not marked complete: real extension signing for the new ledger, live archive/restoration and final submission requirements remain unresolved.
+
+Latest frontend fix: commit `abea088`, production deployment `dpl_2v8DXVMZer8SZM3b78BsVUZb27u8`; corrected CSS verified over HTTP. MIT approved and committed in `cce76a7`; repository remains private. Clean checkout passed frontend build/74 tests and all 23 Rust tests. Settlement v2 is now authorized but not implemented; its dispute authority and fallback choices are pending. See SETTLEMENT-V2.md and SUBMISSION-CHECKLIST.md.

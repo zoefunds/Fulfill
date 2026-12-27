@@ -5,11 +5,27 @@ Use dedicated testnet wallets only. The default site is configured with the depl
 ## Frontend
 
 ```sh
-npm ci --prefix web
-npm run dev --prefix web
+cd web
+npm ci
+npm run dev
 ```
 
 Node.js >=22.12 is required. Open the URL printed by Vite. The default deployment needs no local environment file. For a different matching deployment, copy `.env.example` to `web/.env.local` and change only public configuration. `VITE_LEDGER_CONTRACT_ID` must have been constructed with `VITE_CONTRACT_ID`; the frontend verifies this before mutable actions.
+
+After using the frontend commands above, return to the repository root with `cd ..` before running the commands below. Running `npm ci` inside `web` was verified in a fresh clone; an absolute `--prefix` invocation failed with npm 11.12.1, as recorded in EVIDENCE.md.
+
+## Contract toolchain
+
+The current contracts were built using Rust 1.95.0, Stellar CLI 30.0.1, and the `wasm32v1-none` target. Soroban SDK 30.0.0 is pinned in both manifests; commit and retain Cargo.lock. Install Rust through [rustup](https://rustup.rs/) and Stellar CLI using its [official installation guide](https://developers.stellar.org/docs/tools/cli). The following checks should succeed before building:
+
+```sh
+rustc --version
+stellar --version
+rustup target add wasm32v1-none
+cargo test --workspace --locked
+```
+
+The clean-checkout frontend verification used Node 26.0.0 and npm 11.12.1. The Rust tests used a fresh target directory but the machine's existing Cargo download cache; this is not an isolated operating-system installation test. Neither building nor testing requires a signing key. Network access is needed for uncached dependencies and live testnet checks.
 
 ## Wallet and test funds
 
