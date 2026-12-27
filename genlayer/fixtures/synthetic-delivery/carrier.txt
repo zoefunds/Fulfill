@@ -1,0 +1,8 @@
+SYNTHETIC TEST FIXTURE: no physical shipment took place.
+
+Scenario: a fictional carrier delivery record for a Fulfill software test.
+Test order ID: 30f4e5cf2db162540f032b78a5529e468d50ba2bfdc32b6ca38931dbb5a3207c
+Test delivery ID: 0d332e43e700880436e893257502837f9b593912f58bb2195cd5ba9ebcea8585
+Quantity: 1 unit
+Simulated carrier status: delivered to the fictional recipient.
+This document is generated solely for a testnet integration test; it is not evidence of an actual shipment.
