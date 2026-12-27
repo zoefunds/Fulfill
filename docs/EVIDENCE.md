@@ -128,3 +128,10 @@ Three dedicated-account, fictional-goods cases completed on Stellar testnet usin
 For each case, deposited equaled released plus refunded, buyer balance decreased by exactly the supplier payout, supplier balance increased by that payout, and the contract token balance returned to zero. The fallback rounded the supplier share down to atomic units and assigned the remainder to the buyer. Its short inspection period elapsed before the dispute transaction, so the contract recorded the timeout reason (5), rather than the submitted reason (1); this is an actual deadline-path observation.
 
 The initial ledger-time query using Python urllib returned HTTP 403 before any order was created. Replacing that read with the installed Stellar JS SDK succeeded. No uncertain financial operation was retried. This completes these three network examples, not the outstanding browser-signing, archival/restoration or comprehensive audit requirements.
+
+
+## Snapshot export and wallet-switch correction
+
+Current order pages now offer JSON and CSV snapshots with exact atomic amounts, immutable terms, all currently loaded deliveries, observed ledger time and export time. CSV uses record/field/value rows and escapes spreadsheet formulas in public text. The labels explicitly say snapshot; immutable revision history remains separately paginated and is not included. Switching the connected buyer clears the creation total and reviewed action along with the form fields. Recovery lookup wording now identifies the earlier settlement contract accurately.
+
+Validation: 90 frontend tests passed, 4 opt-in skipped. New tests exercise integer precision beyond JavaScript safe-number range, CSV formula/quote/newline handling, orders without shipments and wallet-switch review/total reset. TypeScript/Vite build passed with the existing large-bundle warning. Browser inspection was attempted but the browser tool returned “Local browser access is unavailable for this chat”; no new visual or browser-download verification is claimed. No contract logic or settlement authority changed.

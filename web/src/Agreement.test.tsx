@@ -112,7 +112,7 @@ const buyer = "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I";
 const supplier = "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU";
 const arbitrator = "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7";
 async function creation() {
-  render(
+  const view = render(
     <MemoryRouter>
       <NewAgreement wallet={buyer} connect={async () => {}} />
     </MemoryRouter>,
@@ -137,6 +137,7 @@ async function creation() {
   ]) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
+  return view;
 }
 it("reviews all parties and the exact new-order amount before allowing funding", async () => {
   await creation();
@@ -176,4 +177,22 @@ it("invalidates a reviewed order when its quantities change", async () => {
     screen.queryByRole("button", { name: "Sign reviewed action" }),
   ).toBeNull();
   expect(mock.create).not.toHaveBeenCalled();
+});
+
+it("clears the draft total and review when the connected buyer changes", async () => {
+  const view = await creation();
+  fireEvent.click(screen.getByRole("button", { name: "Review create order" }));
+  await screen.findByText(/Fund 7.50 testnet USDC/);
+  view.rerender(
+    <MemoryRouter>
+      <NewAgreement wallet={supplier} connect={async () => {}} />
+    </MemoryRouter>,
+  );
+  expect(screen.queryByText("7.50 USDC")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Sign reviewed action" }),
+  ).toBeNull();
+  expect((screen.getByLabelText("Total units") as HTMLInputElement).value).toBe(
+    "",
+  );
 });

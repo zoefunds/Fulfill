@@ -151,7 +151,7 @@ export function RecoveryProfile({
         [CONTRACT, V2_CONTRACT],
       );
       setNotice(
-        `${result.eventFailure ? "Recent order and claim discovery is unavailable." : "Showing matching orders from the last 1,000 ledgers, subject to RPC retention and the 100-event limit."}${result.count >= 100 ? " The event limit was reached; some orders or claims may be missing." : ""}${result.failed ? " Some order reads were unavailable or did not exist; results may be incomplete." : ""}${result.manual ? " The supplied ID was checked against both contracts." : ""} Up to 50 verified IDs may be remembered in this browser and are checked again on chain. Older orders can be checked by ID below.`,
+        `${result.eventFailure ? "Recent order and claim discovery is unavailable." : "Showing matching orders from the last 1,000 ledgers, subject to RPC retention and the 100-event limit."}${result.count >= 100 ? " The event limit was reached; some orders or claims may be missing." : ""}${result.failed ? " Some order reads were unavailable or did not exist; results may be incomplete." : ""}${result.manual ? " The supplied ID was checked against the earlier settlement contract." : ""} Up to 50 verified IDs may be remembered in this browser and are checked again on chain. Older orders can be checked by ID below.`,
       );
     } catch (e) {
       if (version !== request.current) return;

@@ -13,9 +13,9 @@ December 27, 2026. Scope: current agreed-order contract, website workflow, recov
 | Arbitrator and fallback split | Native authorization/boundary/rollback tests; confirmed 60% arbitrator award and 25% timeout fallback with exact balance reconciliation |
 | Unshipped refund isolation | Native test prevents unshipped refund touching disputed shipment funds |
 | Current profile | Contract-verified buyer/supplier/arbitrator roles, bounded event discovery and manual lookup; real read-only profile test passes |
-| Statements/history | Current order JSON snapshot includes all current deliveries; numbered history is separately paginated in the UI, not included in this export |
+| Statements/history | Current order JSON and CSV snapshots include all current deliveries; numbered history is separately paginated in the UI, not included in this export |
 | Recovery of existing funds | Earlier records retained under `/recovery`; original permissions remain unchanged; no obsolete creation option |
-| Frontend | 86 tests passed, 4 opt-in skipped; two current read-only live tests passed; TypeScript/Vite build passed |
+| Frontend | 90 tests passed, 4 opt-in skipped; two current read-only live tests passed; TypeScript/Vite build passed |
 | Contract tests | Current workspace run: 38 passed, comprising 16 core, 7 companion, 15 current-contract tests |
 | Responsive design | Existing visual identity retained; smaller typography, evenly spaced surfaces and readable inline notice colours reviewed in desktop/mobile/tablet browsers |
 | Secrets/network | Testnet only; no keys in frontend; no mainnet deployment or submission |
@@ -26,7 +26,7 @@ December 27, 2026. Scope: current agreed-order contract, website workflow, recov
 - Actual Varial signing of current creation/report/replacement/dispute actions remains unverified. Read-only browser and jsdom checks are separate evidence.
 - Public-network archival/restoration, comprehensive adversarial testing and independent security review remain open. Reading contract state does not persist TTL extensions.
 - Profile discovery is limited to retained recent events and 50 remembered IDs. It is not a full cross-device historical index.
-- The JSON export is a current snapshot, not an export of every historical revision. Current CSV export is not implemented; older recovery-ledger exports are not represented as current features.
+- JSON and CSV exports contain the current snapshot, not every historical revision; history remains separately paginated in the UI.
 - The build still has a large-bundle warning. No performance claim is made.
 - Testnet can reset; issuer restrictions and missing trustlines can block transfers. Fulfill does not independently establish delivery or condition.
 - Public source remains unmet because the owner explicitly chose a private repository. No hackathon submission or uniqueness/customer-validation claim is made.

@@ -35,6 +35,7 @@ import { ReceiptChecklist } from "./components/ReceiptChecklist";
 import { Pagination, pageSize } from "./components/Pagination";
 import { saveVerifiedOrders } from "./domain/savedOrders";
 import { loadPage } from "./navigation";
+import { orderStatement, statementCsv } from "./domain/orderStatement";
 const message = (e: unknown) =>
   (e instanceof Error ? e.message : String(e)) ||
   "The contract request could not be completed. Refresh the state before trying again.";
@@ -191,6 +192,7 @@ export function NewAgreement({
     [available, setAvailable] = useState(false),
     [error, setError] = useState("");
   const [draftTotal, setDraftTotal] = useState<bigint | null>(null);
+  useEffect(() => setDraftTotal(null), [wallet]);
   useEffect(() => {
     let active = true;
     withReadTimeout(verifySettlementV2())
@@ -528,29 +530,25 @@ export function Agreement({
       </Action>
     );
   }
-  function download() {
-    if (!order || stale) return;
-    const data = JSON.stringify(
-      {
-        network: "Stellar testnet",
-        contract: V2_CONTRACT,
-        orderId: id,
-        checkedAt: new Date().toISOString(),
-        order,
-        deliveries: rows.map((b) => ({
-          ...b,
-          delivery_id: hex(b.delivery_id),
-        })),
-      },
-      (_, v) => (typeof v === "bigint" ? v.toString() : v),
-      2,
-    );
+  function download(format: "json" | "csv") {
+    if (!order || stale || loading) return;
+    const snapshot = orderStatement(V2_CONTRACT, id, order, rows, now);
+    const data =
+      format === "csv"
+        ? statementCsv(snapshot)
+        : JSON.stringify(
+            snapshot,
+            (_, v) => (typeof v === "bigint" ? v.toString() : v),
+            2,
+          );
     const url = URL.createObjectURL(
-      new Blob([data], { type: "application/json" }),
+      new Blob([data], {
+        type: format === "csv" ? "text/csv;charset=utf-8" : "application/json",
+      }),
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = `fulfill-${id}-statement.json`;
+    a.download = `fulfill-${id}-statement.${format}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -596,9 +594,16 @@ export function Agreement({
         <button
           className="button soft"
           disabled={!order || stale}
-          onClick={download}
+          onClick={() => download("json")}
         >
-          Download full statement
+          Download JSON snapshot
+        </button>
+        <button
+          className="button soft"
+          disabled={!order || stale || loading}
+          onClick={() => download("csv")}
+        >
+          Download CSV snapshot
         </button>
       </div>
       {error && (
