@@ -34,3 +34,13 @@ Existing v1 and companion-ledger orders retain their original interfaces and per
 ## Initial integration deployment
 
 Contract `CCI7L564F5A4KDCVGCHCAXPQHJGHS5UBJ2FZYNDOZEXSGVZDB4THM4XB`, Stellar testnet. [Deployment transaction](https://stellar.expert/explorer/testnet/tx/821423a89debc82ef57bfafad5b846674116c33be052fdaa7a22f0e7e5fcef0f). Wasm hash `ae4df4b7fbbf97f352e6c9c83f009f8ddbb6862acdddfb3bd95c7db68a6be3a4`. Constructor token is the existing Circle testnet USDC SAC. This is a development deployment, not a completed product release. Typed bindings are in web/src/v2-bindings; the adapter requires explicit configuration and has no legacy fallback.
+
+## Checklist and replacement extension
+
+The newer local schema adds a deterministic, permanent delivery ID scoped to contract, order ID and batch index. Every shipment mutation stores an immutable numbered snapshot with action, timestamp and author where an authenticated party acts. Timeout/fallback actions have no attributed party because they are permissionless.
+
+A buyer-signed `report` atomically records usable, damaged, missing and awaiting quantities and pays only `usable - already paid`. These quantities plus already refunded/resolved units must equal the original shipment. Paid units cannot be reclassified. Supplier `replace` records a public reference and replacement quantity against the same delivery without reallocating or paying units. A new declaration supersedes any unconfirmed declaration in the current view but retains its history. Buyer `confirm_replacement` explicitly identifies damaged and missing units replaced, pays only those newly usable units and reduces the corresponding unresolved balance.
+
+Before inspection expiry, pending replacements can be confirmed directly. After inspection expiry, pending units must first enter dispute; buyer confirmation remains possible before the original resolution deadline. Neither replacement declaration nor confirmation extends deadlines. The remaining dispute follows arbitration/fallback. Mutual refunds consume awaiting, then missing, then damaged units and clear unconfirmed replacement quantities; these semantics must be disclosed in the approval review.
+
+Local checklist schema version is 2, Wasm hash `489535197ab60ea9e7d221e718298bfc4674ae1b6a700345b404c7b579d1647c`. The first v2 test deployment above does not support this schema and must not be used with the new bindings. The explicit environment value has been cleared pending a matching deployment. The adapter checks schema and token before enabling actions. ReceiptChecklist.tsx is implemented but not yet wired into a live order route.

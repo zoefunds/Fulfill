@@ -134,6 +134,8 @@ impl F {
         assert_eq!(self.balance(&self.t.buyer), o.refunded);
         for i in 0..o.batches {
             let b = self.c().get_batch(&self.key, &i);
+            assert_eq!(b.damaged + b.missing + b.awaiting, b.pending + b.disputed);
+            assert!(b.replacement_pending <= b.damaged + b.missing);
             assert_eq!(
                 b.sent,
                 b.pending + b.disputed + b.paid + b.refunded + b.resolved
@@ -460,4 +462,142 @@ fn multiple_batches_conserve_liabilities_through_payment_refund_and_resolution()
     f.check();
     assert_eq!(f.balance(&f.id), 0);
     assert_eq!(f.balance(&f.t.buyer) + f.balance(&f.t.supplier), 1000);
+}
+
+#[test]
+fn checklist_80_good_20_damaged_then_replacement_pays_exactly_once() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(100);
+    let original = f.c().get_batch(&f.key, &0);
+    let r = f.rev();
+    f.auth(
+        &f.t.buyer,
+        "report",
+        (&f.key, r, 0u32, 80u64, 20u64, 0u64, 0u64, 1u32).into_val(&f.e),
+    );
+    let report = f.c().report(&f.key, &r, &0, &80, &20, &0, &0, &1);
+    assert_eq!((report.paid, report.damaged, report.pending), (80, 20, 20));
+    assert_eq!(f.balance(&f.t.supplier), 800);
+    assert_eq!(report.delivery_id, original.delivery_id);
+    f.check();
+    let reference = String::from_str(&f.e, "Replacement attempt one");
+    let r = f.rev();
+    f.auth(
+        &f.t.supplier,
+        "replace",
+        (&f.key, r, 0u32, 20u64, &reference).into_val(&f.e),
+    );
+    f.c().replace(&f.key, &r, &0, &20, &reference);
+    assert_eq!(f.balance(&f.t.supplier), 800);
+    let r = f.rev();
+    f.e.mock_auths(&[]);
+    assert!(f
+        .c()
+        .try_confirm_replacement(&f.key, &r, &0, &20, &0)
+        .is_err());
+    f.auth(
+        &f.t.buyer,
+        "confirm_replacement",
+        (&f.key, r, 0u32, 20u64, 0u64).into_val(&f.e),
+    );
+    let final_batch = f.c().confirm_replacement(&f.key, &r, &0, &20, &0);
+    assert_eq!(
+        (final_batch.paid, final_batch.damaged, final_batch.pending),
+        (100, 0, 0)
+    );
+    assert_eq!(final_batch.delivery_id, original.delivery_id);
+    assert_eq!(
+        (final_batch.inspection_end, final_batch.resolution_end),
+        (original.inspection_end, original.resolution_end)
+    );
+    assert_eq!(f.balance(&f.t.supplier), 1000);
+    f.check();
+    assert!(f
+        .c()
+        .try_confirm_replacement(&f.key, &r, &0, &20, &0)
+        .is_err());
+    let first = f.c().get_revision(&f.key, &0, &1);
+    let second = f.c().get_revision(&f.key, &0, &2);
+    assert_eq!((first.batch.paid, second.batch.paid), (0, 80));
+    assert_eq!(second.author, Some(f.t.buyer.clone()));
+    assert_eq!(final_batch.revision, 4);
+}
+
+#[test]
+fn reports_reject_unbalanced_counts_and_reclassification_of_paid_units() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(100);
+    f.pay(80);
+    for (usable, damaged) in [(79u64, 21u64), (80, 21)] {
+        let r = f.rev();
+        f.auth(
+            &f.t.buyer,
+            "report",
+            (&f.key, r, 0u32, usable, damaged, 0u64, 0u64, 1u32).into_val(&f.e),
+        );
+        assert_eq!(
+            f.c()
+                .try_report(&f.key, &r, &0, &usable, &damaged, &0, &0, &1),
+            Err(Ok(Error::Quantity))
+        );
+        assert_eq!(f.balance(&f.t.supplier), 800);
+        f.check();
+    }
+}
+
+#[test]
+fn replacement_in_dispute_reduces_only_outstanding_damage_and_keeps_deadline() {
+    let f = F::new();
+    f.create();
+    f.agree();
+    f.deliver(100);
+    let r = f.rev();
+    f.auth(
+        &f.t.buyer,
+        "report",
+        (&f.key, r, 0u32, 80u64, 20u64, 0u64, 0u64, 1u32).into_val(&f.e),
+    );
+    f.c().report(&f.key, &r, &0, &80, &20, &0, &0, &1);
+    f.dispute();
+    f.e.ledger().set_timestamp(80);
+    let r = f.rev();
+    let reference = String::from_str(&f.e, "Replacement");
+    f.auth(
+        &f.t.supplier,
+        "replace",
+        (&f.key, r, 0u32, 20u64, &reference).into_val(&f.e),
+    );
+    f.c().replace(&f.key, &r, &0, &20, &reference);
+    let r = f.rev();
+    f.auth(
+        &f.t.buyer,
+        "confirm_replacement",
+        (&f.key, r, 0u32, 10u64, 0u64).into_val(&f.e),
+    );
+    let b = f.c().confirm_replacement(&f.key, &r, &0, &10, &0);
+    assert_eq!(
+        (b.paid, b.disputed, b.damaged, b.replacement_pending),
+        (90, 10, 10, 10)
+    );
+    f.check();
+    f.e.ledger().set_timestamp(160);
+    let r = f.rev();
+    f.auth(
+        &f.t.buyer,
+        "confirm_replacement",
+        (&f.key, r, 0u32, 10u64, 0u64).into_val(&f.e),
+    );
+    assert_eq!(
+        f.c().try_confirm_replacement(&f.key, &r, &0, &10, &0),
+        Err(Ok(Error::Deadline))
+    );
+    f.e.mock_auths(&[]);
+    let b = f.c().resolve(&f.key, &r, &0, &2500);
+    assert_eq!((b.supplier_award, b.buyer_award), (25, 75));
+    f.check();
+    assert_eq!((f.balance(&f.t.supplier), f.balance(&f.t.buyer)), (925, 75));
 }

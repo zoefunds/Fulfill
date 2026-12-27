@@ -20,6 +20,9 @@ export function settlementV2Client(publicKey?: string, contractId = V2_CONTRACT)
 export async function verifySettlementV2(contractId = V2_CONTRACT) {
   await networkCheck();
   const contract = settlementV2Client(undefined, contractId);
+  if ((await contract.schema_version()).result !== 2) {
+    throw new Error("Settlement contract does not support the required checklist schema.");
+  }
   if ((await contract.token()).result !== TOKEN) {
     throw new Error("Settlement v2 does not use the configured testnet USDC asset.");
   }

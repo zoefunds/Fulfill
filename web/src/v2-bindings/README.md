@@ -1,3 +1,3 @@
-Generated using Stellar CLI 30.0.1 from the settlement-v2 Wasm with hash `ae4df4b7fbbf97f352e6c9c83f009f8ddbb6862acdddfb3bd95c7db68a6be3a4`. The CLI generator is deprecated but remains available in the pinned toolchain. No additional runtime dependency was added.
+Generated using Stellar CLI 30.0.1 from the settlement-v2 Wasm with hash `489535197ab60ea9e7d221e718298bfc4674ae1b6a700345b404c7b579d1647c`. The CLI generator is deprecated but remains available in the pinned toolchain. No additional runtime dependency was added.
 
 Regenerate into a temporary directory using `stellar contract bindings typescript --wasm target/wasm32v1-none/release/fulfill_settlement_v2.wasm --output-dir TEMP_DIRECTORY`, then copy `src/index.ts`. Normalize `id: Buffer` annotations to `id: Uint8Array`, as in the existing ledger binding. The embedded contract spec is unmodified. This binding does not imply a deployed contract or frontend rollout.

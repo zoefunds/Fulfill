@@ -1,7 +1,7 @@
 #![no_std]
 use soroban_sdk::{
-    contract, contracterror, contractevent, contractimpl, contracttype, token, Address, BytesN,
-    Env, String,
+    contract, contracterror, contractevent, contractimpl, contracttype, token, xdr::ToXdr, Address,
+    BytesN, Env, String,
 };
 
 #[contracttype]
@@ -34,6 +34,13 @@ pub struct Order {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Batch {
+    pub delivery_id: BytesN<32>,
+    pub revision: u64,
+    pub damaged: u64,
+    pub missing: u64,
+    pub awaiting: u64,
+    pub replacement_pending: u64,
+    pub replacement_reference: String,
     pub label: String,
     pub sent: u64,
     pub pending: u64,
@@ -46,6 +53,14 @@ pub struct Batch {
     pub reason: u32,
     pub supplier_award: i128,
     pub buyer_award: i128,
+}
+#[contracttype]
+#[derive(Clone)]
+pub struct BatchRevision {
+    pub batch: Batch,
+    pub author: Option<Address>,
+    pub action: u32,
+    pub at: u64,
 }
 #[contracttype]
 #[derive(Clone)]
@@ -62,6 +77,7 @@ enum Key {
     Order(BytesN<32>),
     Batch(BytesN<32>, u32),
     Proposal(BytesN<32>),
+    BatchRevision(BytesN<32>, u32, u64),
 }
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -119,6 +135,49 @@ fn save(e: &Env, id: &BytesN<32>, o: &mut Order) -> Result<(), Error> {
     .publish(e);
     Ok(())
 }
+// Every shipment mutation preserves a numbered snapshot under the same ID.
+fn save_batch(
+    e: &Env,
+    id: &BytesN<32>,
+    index: u32,
+    b: &mut Batch,
+    author: Option<Address>,
+    action: u32,
+) -> Result<(), Error> {
+    b.revision = b.revision.checked_add(1).ok_or(Error::Overflow)?;
+    let snapshot = BatchRevision {
+        batch: b.clone(),
+        author,
+        action,
+        at: e.ledger().timestamp(),
+    };
+    put(
+        e,
+        &Key::BatchRevision(id.clone(), index, b.revision),
+        &snapshot,
+    );
+    put(e, &Key::Batch(id.clone(), index), b);
+    Ok(())
+}
+// Mutual refunds consume awaiting, then missing, then damaged units. This order
+// is fixed and visible to both parties before approval; it never changes paid units.
+fn consume_unresolved(b: &mut Batch, quantity: u64) -> Result<(), Error> {
+    let mut left = quantity;
+    let n = left.min(b.awaiting);
+    b.awaiting -= n;
+    left -= n;
+    let n = left.min(b.missing);
+    b.missing -= n;
+    left -= n;
+    let n = left.min(b.damaged);
+    b.damaged -= n;
+    left -= n;
+    if left != 0 {
+        return Err(Error::Quantity);
+    }
+    b.replacement_pending = 0;
+    Ok(())
+}
 fn transfer(e: &Env, o: &mut Order, supplier: i128, buyer: i128) -> Result<(), Error> {
     let released = o.released.checked_add(supplier).ok_or(Error::Overflow)?;
     let refunded = o.refunded.checked_add(buyer).ok_or(Error::Overflow)?;
@@ -145,6 +204,9 @@ impl SettlementV2 {
     pub fn __constructor(e: Env, token: Address) {
         e.storage().instance().set(&Key::Token, &token)
     }
+    pub fn schema_version() -> u32 {
+        2
+    }
     pub fn token(e: Env) -> Address {
         e.storage().instance().get(&Key::Token).unwrap()
     }
@@ -153,6 +215,14 @@ impl SettlementV2 {
     }
     pub fn get_batch(e: Env, id: BytesN<32>, index: u32) -> Result<Batch, Error> {
         read(&e, &Key::Batch(id, index))
+    }
+    pub fn get_revision(
+        e: Env,
+        id: BytesN<32>,
+        index: u32,
+        revision: u64,
+    ) -> Result<BatchRevision, Error> {
+        read(&e, &Key::BatchRevision(id, index, revision))
     }
     pub fn get_proposal(e: Env, id: BytesN<32>) -> Result<RefundProposal, Error> {
         read(&e, &Key::Proposal(id))
@@ -266,7 +336,17 @@ impl SettlementV2 {
         let resolution_end = inspection_end
             .checked_add(o.terms.arbitration_seconds)
             .ok_or(Error::Overflow)?;
-        let b = Batch {
+        let mut b = Batch {
+            delivery_id: e
+                .crypto()
+                .sha256(&(e.current_contract_address(), id.clone(), o.batches).to_xdr(&e))
+                .into(),
+            revision: 0,
+            damaged: 0,
+            missing: 0,
+            awaiting: quantity,
+            replacement_pending: 0,
+            replacement_reference: String::from_str(&e, ""),
             label,
             sent: quantity,
             pending: quantity,
@@ -280,7 +360,14 @@ impl SettlementV2 {
             supplier_award: 0,
             buyer_award: 0,
         };
-        put(&e, &Key::Batch(id.clone(), o.batches), &b);
+        save_batch(
+            &e,
+            &id,
+            o.batches,
+            &mut b,
+            Some(o.terms.supplier.clone()),
+            0,
+        )?;
         o.batches += 1;
         o.unshipped -= quantity;
         save(&e, &id, &mut o)?;
@@ -299,14 +386,137 @@ impl SettlementV2 {
         if e.ledger().timestamp() >= b.inspection_end {
             return Err(Error::Deadline);
         }
-        if quantity == 0 || quantity > b.pending {
+        if quantity == 0 || quantity > b.pending || quantity > b.awaiting {
             return Err(Error::Quantity);
         }
         b.pending -= quantity;
+        b.awaiting -= quantity;
         b.paid += quantity;
         let value = amount(quantity, o.terms.unit_price)?;
         transfer(&e, &mut o, value, 0)?;
-        put(&e, &Key::Batch(id.clone(), index), &b);
+        save_batch(&e, &id, index, &mut b, Some(o.terms.buyer.clone()), 1)?;
+        save(&e, &id, &mut o)?;
+        Ok(b)
+    }
+    // The signed checklist and its incremental payout are one atomic operation.
+    pub fn report(
+        e: Env,
+        id: BytesN<32>,
+        revision: u64,
+        index: u32,
+        usable: u64,
+        damaged: u64,
+        missing: u64,
+        awaiting: u64,
+        reason: u32,
+    ) -> Result<Batch, Error> {
+        let mut o = load(&e, &id, revision)?;
+        o.terms.buyer.require_auth();
+        let mut b: Batch = read(&e, &Key::Batch(id.clone(), index))?;
+        if e.ledger().timestamp() >= b.inspection_end {
+            return Err(Error::Deadline);
+        }
+        if b.disputed > 0 {
+            return Err(Error::Disputed);
+        }
+        let sum = usable
+            .checked_add(damaged)
+            .and_then(|n| n.checked_add(missing))
+            .and_then(|n| n.checked_add(awaiting))
+            .and_then(|n| n.checked_add(b.refunded))
+            .and_then(|n| n.checked_add(b.resolved))
+            .ok_or(Error::Overflow)?;
+        if sum != b.sent
+            || usable < b.paid
+            || reason > 4
+            || ((damaged > 0 || missing > 0) && reason == 0)
+        {
+            return Err(Error::Quantity);
+        }
+        let newly_accepted = usable - b.paid;
+        let value = amount(newly_accepted, o.terms.unit_price)?;
+        transfer(&e, &mut o, value, 0)?;
+        b.paid = usable;
+        b.pending = b
+            .pending
+            .checked_sub(newly_accepted)
+            .ok_or(Error::Quantity)?;
+        b.damaged = damaged;
+        b.missing = missing;
+        b.awaiting = awaiting;
+        b.reason = reason;
+        // A new report supersedes an unconfirmed replacement declaration.
+        b.replacement_pending = 0;
+        save_batch(&e, &id, index, &mut b, Some(o.terms.buyer.clone()), 2)?;
+        save(&e, &id, &mut o)?;
+        Ok(b)
+    }
+    pub fn replace(
+        e: Env,
+        id: BytesN<32>,
+        revision: u64,
+        index: u32,
+        quantity: u64,
+        reference: String,
+    ) -> Result<Batch, Error> {
+        let mut o = load(&e, &id, revision)?;
+        o.terms.supplier.require_auth();
+        let mut b: Batch = read(&e, &Key::Batch(id.clone(), index))?;
+        if e.ledger().timestamp() >= b.resolution_end {
+            return Err(Error::Deadline);
+        }
+        if quantity == 0
+            || quantity > b.damaged.checked_add(b.missing).ok_or(Error::Overflow)?
+            || reference.len() == 0
+            || reference.len() > 80
+        {
+            return Err(Error::Quantity);
+        }
+        b.replacement_pending = quantity;
+        b.replacement_reference = reference;
+        save_batch(&e, &id, index, &mut b, Some(o.terms.supplier.clone()), 6)?;
+        save(&e, &id, &mut o)?;
+        Ok(b)
+    }
+    pub fn confirm_replacement(
+        e: Env,
+        id: BytesN<32>,
+        revision: u64,
+        index: u32,
+        damaged_replaced: u64,
+        missing_replaced: u64,
+    ) -> Result<Batch, Error> {
+        let mut o = load(&e, &id, revision)?;
+        o.terms.buyer.require_auth();
+        let mut b: Batch = read(&e, &Key::Batch(id.clone(), index))?;
+        if e.ledger().timestamp() >= b.resolution_end {
+            return Err(Error::Deadline);
+        }
+        let quantity = damaged_replaced
+            .checked_add(missing_replaced)
+            .ok_or(Error::Overflow)?;
+        if quantity == 0
+            || quantity > b.replacement_pending
+            || damaged_replaced > b.damaged
+            || missing_replaced > b.missing
+        {
+            return Err(Error::Quantity);
+        }
+        if b.disputed > 0 {
+            b.disputed = b.disputed.checked_sub(quantity).ok_or(Error::Quantity)?;
+        } else {
+            if e.ledger().timestamp() >= b.inspection_end {
+                return Err(Error::Deadline);
+            }
+            b.pending = b.pending.checked_sub(quantity).ok_or(Error::Quantity)?;
+        }
+        b.damaged -= damaged_replaced;
+        b.missing -= missing_replaced;
+        b.replacement_pending -= quantity;
+        b.paid += quantity;
+        let value = amount(quantity, o.terms.unit_price)?;
+        transfer(&e, &mut o, value, 0)?;
+        save_batch(&e, &id, index, &mut b, Some(o.terms.buyer.clone()), 7)?;
         save(&e, &id, &mut o)?;
         Ok(b)
     }
@@ -335,7 +545,12 @@ impl SettlementV2 {
         }
         b.disputed = b.pending;
         b.pending = 0;
-        put(&e, &Key::Batch(id.clone(), index), &b);
+        let author = if e.ledger().timestamp() < b.inspection_end {
+            Some(o.terms.buyer.clone())
+        } else {
+            None
+        };
+        save_batch(&e, &id, index, &mut b, author, 3)?;
         save(&e, &id, &mut o)?;
         Ok(b)
     }
@@ -369,11 +584,18 @@ impl SettlementV2 {
             (total / 10_000) * i128::from(bps) + (total % 10_000) * i128::from(bps) / 10_000;
         let buyer = total - supplier;
         transfer(&e, &mut o, supplier, buyer)?;
+        let resolved_quantity = b.disputed;
+        consume_unresolved(&mut b, resolved_quantity)?;
         b.resolved += b.disputed;
         b.disputed = 0;
         b.supplier_award = supplier;
         b.buyer_award = buyer;
-        put(&e, &Key::Batch(id.clone(), index), &b);
+        let author = if e.ledger().timestamp() < b.resolution_end {
+            Some(o.terms.arbitrator.clone())
+        } else {
+            None
+        };
+        save_batch(&e, &id, index, &mut b, author, 4)?;
         save(&e, &id, &mut o)?;
         Ok(b)
     }
@@ -427,9 +649,15 @@ impl SettlementV2 {
                 if p.quantity > b.pending {
                     return Err(Error::Quantity);
                 }
+                consume_unresolved(&mut b, p.quantity)?;
                 b.pending -= p.quantity;
                 b.refunded += p.quantity;
-                put(&e, &Key::Batch(id.clone(), i), &b);
+                let approver = if p.proposer == o.terms.buyer {
+                    o.terms.supplier.clone()
+                } else {
+                    o.terms.buyer.clone()
+                };
+                save_batch(&e, &id, i, &mut b, Some(approver), 5)?;
             }
             None => {
                 o.unshipped = o.unshipped.checked_sub(p.quantity).ok_or(Error::Quantity)?;
