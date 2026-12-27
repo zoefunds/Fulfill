@@ -28,6 +28,11 @@ describe("public evidence manifests", () => {
     );
     expect(parseManifest(result.manifest)).toEqual(result.links);
   });
+  it("accepts a public raw GitHub file without allowing GitHub page URLs", () => {
+    const url = "https://raw.githubusercontent.com/stellar/stellar-protocol/0123456789abcdef/README.md";
+    expect(makeManifest(url).links).toEqual([url]);
+    expect(() => makeManifest("https://github.com/stellar/stellar-protocol/blob/main/README.md")).toThrow();
+  });
   it("rejects private, unsupported, duplicate and secret-bearing URLs", () => {
     for (const value of [
       "",

@@ -692,6 +692,13 @@ export function Evidence({
               limited to two direct images. Links and manifests are public on
               chain.
             </p>
+            <p className="hint">
+              For a public GitHub file, open the file and copy its Raw link. Use
+              a commit-specific link so the referenced bytes do not change.
+              Private repositories, GitHub page links, and links with query
+              strings are not supported. Never include personal or confidential
+              information. A public file can be fabricated and is not proof of delivery.
+            </p>
             <label htmlFor="evidence-links">Public HTTPS URLs</label>
             <textarea
               id="evidence-links"
