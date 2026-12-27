@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { Order } from "./bindings/src/types";
 import { formatAmount, hexToBytes } from "./domain/money";
 import { withReadTimeout } from "./domain/readTimeout";
+import { readSavedOrders, saveVerifiedOrders } from "./domain/savedOrders";
 import {
   client,
   CONTRACT,
@@ -56,6 +57,8 @@ export function Profile({
             string,
             { id: string; contract: string }
           >();
+          for (const row of readSavedOrders(account, ids))
+            candidates.set(`${row.contract}:${row.id}`, row);
           try {
             const health = await server.getHealth();
             const events = await server.getEvents({
@@ -131,8 +134,13 @@ export function Profile({
       setFunds(result.balance);
       setActivity(result.activity);
       setRows(result.found);
+      saveVerifiedOrders(
+        account,
+        result.found.map(({ id, contract }) => ({ id, contract })),
+        ids,
+      );
       setNotice(
-        `${result.eventFailure ? "Recent order discovery is unavailable." : "Showing matching orders from the last 1,000 ledgers, subject to RPC retention and the 100-event limit."}${result.count >= 100 ? " The event limit was reached; some orders may be missing." : ""}${result.failed ? " Some order reads were unavailable or did not exist; results may be incomplete." : ""}${result.manual ? " The supplied ID was checked against both contracts." : ""} Older orders can be checked by ID below.`,
+        `${result.eventFailure ? "Recent order discovery is unavailable." : "Showing matching orders from the last 1,000 ledgers, subject to RPC retention and the 100-event limit."}${result.count >= 100 ? " The event limit was reached; some orders may be missing." : ""}${result.failed ? " Some order reads were unavailable or did not exist; results may be incomplete." : ""}${result.manual ? " The supplied ID was checked against both contracts." : ""} Up to 50 verified IDs may be remembered in this browser and are checked again on chain. Older orders can be checked by ID below.`,
       );
     } catch (e) {
       if (version !== request.current) return;

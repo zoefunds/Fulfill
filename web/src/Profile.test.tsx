@@ -35,6 +35,8 @@ const wallet = "GC7UJMSYEH4RUBZOBXMFNLW3FOYT5JJD6URWLME2ADI5M2W2V5AVKVWF";
 const contract = "CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL";
 beforeEach(() => {
   vi.clearAllMocks();
+  const store = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) });
   m.networkCheck.mockResolvedValue(undefined);
   m.testnetFunds.mockResolvedValue({
     active: true,
@@ -103,6 +105,16 @@ describe("wallet profile", () => {
     );
     expect(await screen.findByText(/No matching orders found/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "View order" })).toBeNull();
+  });
+  it("rechecks saved orders after they disappear from recent events", async () => {
+    const first = render(<MemoryRouter><Profile wallet={wallet} connect={() => {}} /></MemoryRouter>);
+    expect(await screen.findByText(/Buyer · Open/)).toBeTruthy();
+    first.unmount();
+    m.getEvents.mockResolvedValue({ events: [] });
+    m.getOrder.mockClear();
+    render(<MemoryRouter><Profile wallet={wallet} connect={() => {}} /></MemoryRouter>);
+    expect(await screen.findByText(/Buyer · Open/)).toBeTruthy();
+    expect(m.getOrder).toHaveBeenCalled();
   });
   it("still checks a supplied order when recent event discovery fails", async () => {
     m.getEvents.mockRejectedValue(new Error("RPC unavailable"));
