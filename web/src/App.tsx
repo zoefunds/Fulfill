@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   Link,
+  Navigate,
   Route,
   Routes,
   useParams,
@@ -26,7 +27,6 @@ import {
   ClipboardCheck,
   RefreshCcw,
 } from "lucide-react";
-import { StrKey } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import type { Order } from "./bindings/src/types";
 import { expiredAtLedger } from "./domain/ledger";
@@ -34,13 +34,10 @@ import { withReadTimeout } from "./domain/readTimeout";
 import {
   formatAmount,
   hexToBytes,
-  parseAmount,
   randomId,
 } from "./domain/money";
 import {
   CONTRACT,
-  DEMO_ORDER,
-  DEMO_REFUND,
   ISSUER,
   ASSET_CODE,
   TOKEN,
@@ -60,6 +57,8 @@ import { loadPage } from "./navigation";
 import { Agreement, NewAgreement } from "./Agreement";
 import { Deliveries } from "./Deliveries";
 import { Profile } from "./Profile";
+import { RecoveryProfile } from "./RecoveryProfile";
+import { V2_CONTRACT } from "./stellar/settlementV2";
 import { Pagination, pageSize } from "./components/Pagination";
 import "./styles.css";
 
@@ -168,7 +167,7 @@ export function App() {
           </Link>
           <Link reloadDocument aria-current={route.pathname === "/profile" ? "page" : undefined} onClick={() => setMenu(false)} to="/profile">Profile</Link>
           <a
-            href={explorer("contract", CONTRACT)}
+            href={explorer("contract", route.pathname.startsWith("/recovery") || route.pathname.endsWith("/deliveries") ? CONTRACT : V2_CONTRACT)}
             target="_blank"
             rel="noreferrer"
           >
@@ -236,26 +235,28 @@ export function App() {
             >
               View transaction <ExternalLink size={14} />
             </a>
-            {pendingTransaction.orderId && <Link reloadDocument to={`${pendingTransaction.kind.startsWith("v2:") ? "/agreements" : "/orders"}/${pendingTransaction.orderId}`}>
+            {pendingTransaction.orderId && <Link reloadDocument to={`${pendingTransaction.kind.startsWith("v2:") ? "/orders" : "/recovery/orders"}/${pendingTransaction.orderId}`}>
               View order <ArrowRight size={14} />
             </Link>}
           </div>
         </div>
       )}
       <Routes>
-        <Route path="/agreements/new" element={<NewAgreement wallet={wallet} connect={connect} />} />
-        <Route path="/agreements/:id" element={<Agreement key={`${route.pathname}:${wallet}`} wallet={wallet} connect={connect} />} />
+        <Route path="/agreements/new" element={<Navigate to="/orders/new" replace />} />
+        <Route path="/agreements/:id" element={<OrderRedirect />} />
         <Route path="/" element={<Home />} />
         <Route
           path="/orders/new"
-          element={<Create wallet={wallet} connect={connect} />}
+          element={<NewAgreement wallet={wallet} connect={connect} />}
         />
         <Route
           path="/orders/:id"
           element={
-            <Detail key={route.pathname} wallet={wallet} connect={connect} />
+            <Agreement key={`${route.pathname}:${wallet}`} wallet={wallet} connect={connect} />
           }
         />
+        <Route path="/recovery" element={<RecoveryProfile wallet={wallet} connect={connect} />} />
+        <Route path="/recovery/orders/:id" element={<Detail key={route.pathname} wallet={wallet} connect={connect} />} />
         <Route path="/orders/:id/deliveries" element={<Deliveries wallet={wallet} connect={connect} />} />
         <Route path="/demo" element={<Demo />} />
         <Route path="/profile" element={<Profile wallet={wallet} connect={connect} />} />
@@ -303,7 +304,7 @@ export function App() {
             Testnet only · No real money · No physical delivery verification
           </p>
           <a
-            href={explorer("contract", CONTRACT)}
+            href={explorer("contract", route.pathname.startsWith("/recovery") || route.pathname.endsWith("/deliveries") ? CONTRACT : V2_CONTRACT)}
             target="_blank"
             rel="noreferrer"
           >
@@ -351,6 +352,10 @@ function Questions({
   );
 }
 
+function OrderRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/orders/${id}`} replace />;
+}
 function Home() {
   const [id, setId] = useState("");
 
@@ -450,7 +455,7 @@ function Home() {
               {error}
             </p>
           )}
-          <Link reloadDocument className="text-link" to={`/orders/${DEMO_ORDER}`}>
+          <Link reloadDocument className="text-link" to="/orders/3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011">
             View the testnet example <ArrowUpRight size={15} />
           </Link>
         </form>
@@ -478,10 +483,9 @@ function Home() {
               <ArrowDownRight />
             </span>
             <small>01 / FUND</small>
-            <h3>Agree, then fund.</h3>
+            <h3>Fund, then confirm.</h3>
             <p>
-              The buyer locks the full amount, with the supplier, quantity,
-              price and expiry fixed in the order.
+              The buyer funds the proposed order. The supplier must accept its fixed terms before recording a shipment.
             </p>
           </article>
           <article>
@@ -502,17 +506,14 @@ function Home() {
             <small>03 / RECONCILE</small>
             <h3>Know what remains.</h3>
             <p>
-              Anyone with the ID can check the order. After expiry, the buyer
-              can sign to reclaim the remainder.
+              Damaged or missing units remain visible and unpaid. Confirm replacements, agree a refund, or use the agreed dispute process.
             </p>
           </article>
         </div>
         <div className="risk-note">
           <CircleHelp size={20} />
           <p>
-            <strong>Agree before shipping.</strong> The default order lets the
-            buyer withhold acceptance. Shared records help explain discrepancies,
-            but do not prove physical delivery or provide arbitration.
+            <strong>Choose the resolution rules together.</strong> Each new order names an arbitrator and a fallback split before funding. Fulfill records participant statements; it does not independently inspect goods or operate an arbitration service.
           </p>
         </div>
       </section>
@@ -537,25 +538,19 @@ function Home() {
           <article>
             <h3>Fixed from the start</h3>
             <p>
-              Each order has one buyer, one supplier, a fixed quantity and a
-              fixed price per unit. Funding transfers the full order value in
-              the same transaction.
+              Each order fixes the buyer, supplier, arbitrator, quantity, unit price, deadlines and fallback split. Funding deposits its full value; supplier acceptance is required before shipment.
             </p>
           </article>
           <article>
             <h3>Incremental acceptance</h3>
             <p>
-              The buyer may accept only units still outstanding. Each successful
-              acceptance creates a delivery record and releases quantity
-              multiplied by unit price.
+              The buyer signs a receipt checklist. Only newly accepted usable units are paid. Reports and replacements retain the same delivery ID and preserve numbered history.
             </p>
           </article>
           <article>
             <h3>What stays locked</h3>
             <p>
-              Unaccepted value remains in the contract until another acceptance
-              or a buyer-signed refund after expiry. Expiry itself does not move
-              funds.
+              Unpaid shipped units stay locked for receipt, mutual refund or dispute resolution. The buyer can reclaim only eligible unshipped units after the relevant deadline. Time alone never moves funds.
             </p>
           </article>
           <article>
@@ -588,17 +583,17 @@ function Home() {
             {
               question: "Who decides whether a delivery is accepted?",
               answer:
-                "The buyer classifies received units and separately signs payment. Suppliers record batches and responses, but cannot release funds. Either party can inspect the shared history. The buyer can withhold acceptance; Fulfill does not arbitrate physical delivery.",
+                "The buyer signs a receipt report that records the checklist and pays newly accepted usable units together. Suppliers cannot pay themselves. Disputed funds follow the named arbitrator and agreed timeout split.",
             },
             {
               question: "How are damaged or missing units handled?",
               answer:
-                "The buyer classifies every batch unit as received usable, damaged, missing or awaiting. The supplier can propose a replacement, investigation or revised date. The buyer updates the same batch when resolved. Only newly accepted usable units are eligible for payment.",
+                "The buyer records usable, damaged, missing and awaiting quantities. The supplier declares replacements under the same delivery ID; the buyer confirms usable replacements and signs their payment. Replacement attempts never extend the fixed dispute deadline.",
             },
             {
               question: "Can both businesses download the same reconciliation?",
               answer:
-                "Yes. Each delivery ledger exports all current batches and settlement totals as CSV or JSON. Both parties read the same public contract records. The export is a reconciliation statement, not a tax invoice or independent delivery certificate.",
+                "Yes. The order page exports a complete JSON statement with terms, deliveries, revision history and settlement totals. Both parties read the same public contract records. It is not a tax invoice or independent delivery certificate.",
             },
             {
               question: "What if a transaction is delayed?",
@@ -608,12 +603,12 @@ function Home() {
             {
               question: "What happens if a delivery is submitted twice?",
               answer:
-                "A previously used delivery ID is rejected for the same order. Each acceptance also uses the order's next sequence so a stale signed intent cannot be applied again.",
+                "Every update requires the current order revision. Paid units cannot be reclassified or paid again, and replacements reuse the original shipment allocation. A stale repeated update is rejected.",
             },
             {
-              question: "What happens when the order expires?",
+              question: "What happens when a deadline passes?",
               answer:
-                "Acceptance stops at the expiry ledger time. The buyer may then sign a refund transaction for the unspent amount; the refund is not automatic.",
+                "If the supplier never agrees, the buyer can reclaim funds after the acceptance deadline. After the shipment deadline, only unshipped value is refundable by the buyer alone. Unresolved shipments enter the agreed dispute process; after its deadline, the fixed fallback split can be executed. Each action requires a transaction.",
             },
             {
               question: "Is this real money?",
@@ -715,438 +710,23 @@ export function Faucet({ wallet, connect }: { wallet: string; connect: () => voi
 }
 
 function Demo() {
-  return (
-    <main id="main-content" tabIndex={-1} className="section demo">
-      <Badge>Guided walkthrough</Badge>
-      <h1>
-        See settlement
-        <br />
-        <em>in action.</em>
-      </h1>
-      <p>These are real Stellar testnet USDC orders. Testnet USDC has no real-world value.</p>
-      <div className="demo-grid">
-        <article className="panel">
-          <span className="profile-order-type">AGREED TERMS · CHECKLIST V2</span>
-          <h3>Damaged goods, replaced and paid</h3>
-          <p>A confirmed testnet sequence funded 100 fictional units at 0.001 USDC each. The supplier agreed, the buyer paid for 80 usable units, then confirmed 20 replacements. Total released: 0.10 USDC. The delivery ID stayed fixed throughout.</p>
-          <Link reloadDocument className="button dark" to="/agreements/3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011">Inspect checklist agreement</Link>
-          <Link reloadDocument className="text-link" to="/agreements/new">Create an agreed-terms test order</Link>
-          <p className="tiny">Separate v2 contract. Supplier acceptance, mutual refunds and agreed dispute rules apply. Browser-wallet signing and real-network dispute settlement validation remain in progress.</p>
-        </article>
-        <article className="panel">
-          <h3>Shared shipment reconciliation</h3>
-          <p>A self-controlled test recorded 100 cartons at 0.01 testnet USDC each, classified discrepancies, paid 70 usable units, and then exercised a replacement response and further reconciliation. These are test declarations, not a real shipment.</p>
-          <Link reloadDocument className="button dark" to="/orders/f02e1925186f696cb4db97bac2b5186a38614bf429284f1e5a7af77c0be1d0e3/deliveries">Explore delivery ledger</Link>
-        </article>
-        <article className="panel">
-          <span className="card-icon blue"><PackageCheck /></span>
-          <h3>Testnet USDC order</h3>
-          <p>Ten units were funded at 1 USDC each. Seven were accepted, releasing 7 USDC and leaving 3 in escrow at the time of the test.</p>
-          <Link reloadDocument className="button dark" to="/orders/4ee3cdd73b90a653f5a8cd313eae9574a1f93b3f0723e0c5b63a280d91479697">Inspect USDC order <ArrowRight size={16} /></Link>
-        </article>
-        <article className="panel">
-          <span className="card-icon lime">
-            <ShieldCheck />
-          </span>
-          <h3>Expiry and refund</h3>
-          <p>
-            A separate expired order shows the buyer-signed return of 2 testnet USDC.
-          </p>
-          <Link reloadDocument className="button soft" to={`/orders/${DEMO_REFUND}`}>
-            Inspect order <ArrowRight size={16} />
-          </Link>
-        </article>
-
-      </div>
-      <div className="risk-note">
-        <CircleHelp size={20} />
-        <p>
-          Testnet can reset, and on-chain data can be temporarily unavailable.
-          Check transaction links and the latest order state rather than
-          treating this text as a live balance.
-        </p>
-      </div>
-      <div className="walkthrough">
-        <div>
-          <span className="eyebrow">
-            <span>01</span> FOLLOW THE EVIDENCE
-          </span>
-          <h2>
-            From order
-            <br />
-            <em>to outcome.</em>
-          </h2>
-          <p>
-            Explore each state and reconcile the arithmetic yourself.
-            Transactions below are confirmed on testnet; the duplicate check is
-            a simulation.
-          </p>
-        </div>
-        <ol>
-          <li>
-            <strong>Fund the order</strong>
-            <p>Ten units at 1 USDC each create a deposit of 10 testnet USDC.</p>
-            <a
-              className="text-link"
-              href={explorer(
-                "tx",
-                "0691c1c77a5b856feed0c5b49a420de538c8ce2faa501ed652b105e2394e62db",
-              )}
-              target="_blank"
-              rel="noreferrer"
-            >
-              View funding transaction <ExternalLink size={14} />
-            </a>
-          </li>
-          <li>
-            <strong>Accept seven units</strong>
-            <p>
-              The supplier receives 7 USDC and 3 USDC remains in the order. The
-              order remains open until completion or expiry.
-            </p>
-            <Link reloadDocument className="text-link" to={`/orders/${DEMO_ORDER}`}>
-              Open the order and delivery timeline <ArrowRight size={14} />
-            </Link>
-          </li>
-          <li>
-            <strong>Attempt the same delivery again</strong>
-            <p>
-              A duplicate delivery ID is refused in simulation. A simulation is
-              not a submitted or confirmed transaction.
-            </p>
-          </li>
-          <li>
-            <strong>Inspect the refund</strong>
-            <p>
-              A separate order demonstrates the buyer-signed refund of its
-              remaining 2 USDC after expiry.
-            </p>
-            <Link reloadDocument className="text-link" to={`/orders/${DEMO_REFUND}`}>
-              Open the refunded order <ArrowRight size={14} />
-            </Link>
-          </li>
-        </ol>
-      </div>
-      <div className="demo-faq">
-        <h2>
-          What the demo
-          <br />
-          <em>does and does not prove.</em>
-        </h2>
-        <Questions
-          items={[
-            {
-              question: "What is the test asset?",
-              answer:
-                "USDC on Stellar testnet has seven decimal places and no real-world value. Its issuer and contract address are shown on each order.",
-            },
-            {
-              question: "Can I reproduce the calculation?",
-              answer:
-                "Yes. Open the contract state and verify that accepted quantity times unit price equals released amount. Deposit equals released plus refunded plus remaining.",
-            },
-            {
-              question: "Does Fulfill verify the shipment?",
-              answer:
-                "No. Shipment records and classifications are statements signed by the supplier and buyer. They help reconcile quantities and payments, but do not independently prove physical delivery.",
-            },
-          ]}
-        />
-      </div>
-    </main>
-  );
-}
-export function Create({
-  wallet,
-  connect,
-}: {
-  wallet: string;
-  connect: () => void;
-}) {
-  const [supplier, setSupplier] = useState("");
-  const [quantity, setQuantity] = useState("");
-  const [price, setPrice] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [id] = useState(randomId);
-  const [agree, setAgree] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [review, setReview] = useState(false);
-  useEffect(() => {
-    setAgree(false);
-    setReview(false);
-  }, [wallet]);
-  let total: bigint | undefined;
-  try {
-    if (quantity && price) total = BigInt(quantity) * parseAmount(price);
-  } catch {}
-  function validate() {
-    if (!wallet) throw Error("Connect the buyer wallet first.");
-    if (
-      !StrKey.isValidEd25519PublicKey(supplier) &&
-      !StrKey.isValidContract(supplier)
-    )
-      throw Error("Enter a valid Stellar supplier address.");
-    if (supplier === wallet)
-      throw Error("Buyer and supplier must be different addresses.");
-    if (
-      !/^\d+$/.test(quantity) ||
-      BigInt(quantity) <= 0n ||
-      BigInt(quantity) > 18446744073709551615n
-    )
-      throw Error("Enter a positive whole quantity within the u64 range.");
-    const unit = parseAmount(price);
-    if (unit <= 0n || unit * BigInt(quantity) > (1n << 127n) - 1n)
-      throw Error(
-        "Enter a positive unit price and total within the contract limit.",
-      );
-    const t = Math.floor(new Date(expiry).getTime() / 1000);
-    if (!Number.isFinite(t) || t <= 0)
-      throw Error("Choose a valid expiry date and time.");
-    if (!agree) throw Error("Confirm that both parties understand the terms.");
-    return { unit, t };
-  }
-  async function checkExpiry(t: number) {
-    await networkCheck();
-    const ledger = await server.getLatestLedger();
-    if (expiredAtLedger(BigInt(t), ledger.closeTime))
-      throw Error(
-        "Choose an expiry later than the latest testnet ledger time.",
-      );
-
-  }
-  async function reviewOrder() {
-    setBusy(true);
-    setError("");
-    try {
-      const { t } = validate();
-      await checkExpiry(t);
-      setReview(true);
-    } catch (e) {
-      setError(err(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function send() {
-    setBusy(true);
-    setError("");
-    try {
-      const { unit, t } = validate();
-      await checkExpiry(t);
-      const c = client(wallet);
-      if ((await c.token()).result !== TOKEN)
-        throw Error("Configured asset does not match the deployed contract.");
-      const common = {
-        id: Buffer.from(hexToBytes(id)),
-        buyer: wallet,
-        supplier,
-        quantity: BigInt(quantity),
-        unit_price: unit,
-        expiry: BigInt(t),
-      };
-      const tx = await c.create_order(common);
-      const hash = await submit(tx, { orderId: id, kind: "create" });
-      loadPage(`/orders/${id}?tx=${hash}`);
-    } catch (e) {
-      setError(err(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <main id="main-content" tabIndex={-1} className="section page">
-      <div className="page-intro">
-        <Badge>New order</Badge>
-        <h1>
-          Start with
-          <br />
-          <em>clear terms.</em>
-        </h1>
-        <p>
-          Fund a single fixed-price order on Stellar testnet. Review every
-          detail before signing.
-        </p>
-        <div className="risk-note">
-          <ShieldCheck size={19} />
-          <p>
-            The buyer controls payment acceptance. Suppliers can record batches
-            and propose solutions for discrepancies. Fulfill records each
-            party’s statements; it does not prove physical delivery.
-          </p>
-        </div>
-        <div className="terms-guide">
-          <h3>Before you fund</h3>
-          <p>
-            Check the commercial agreement with the supplier. The following
-            details cannot be changed after the order is created.
-          </p>
-          <ul>
-            <li>
-              <strong>Supplier:</strong> receives payouts for accepted units.
-            </li>
-            <li>
-              <strong>Quantity and price:</strong> determine the full deposit
-              and every release.
-            </li>
-            <li>
-              <strong>Expiry:</strong> acceptance ends at the ledger time; the
-              buyer may then sign a refund.
-            </li>
-            <li>
-              <strong>Test asset:</strong> both accounts need a testnet USDC trustline, and the buyer needs testnet USDC. Network fees may apply. <Link reloadDocument to="/faucet">Get test funds</Link>.
-            </li>
-          </ul>
-          <p>
-            No personal names, invoices, delivery addresses or medical details
-            should be placed on chain.
-          </p>
-        </div>
-      </div>
-      <div className="panel form-panel">
-        <div className="form-heading">
-          <div>
-            <span className="eyebrow">
-              <span>01</span> ORDER DETAILS
-            </span>
-            <h2>Set up an order</h2>
-          </div>
-          <span className="network-pill">
-            <span className="status-dot" /> Testnet
-          </span>
-        </div>
-        <p className="muted">
-          All amounts use {ASSET_CODE}, a test-only asset with 7 decimal places.
-          Previously authorized wallets reconnect when the page loads. Confirm the wallet and network before signing.
-        </p>
-        <label htmlFor="supplier">Supplier address</label>
-        <input
-          id="supplier"
-          disabled={busy}
-          value={supplier}
-          onChange={(e) => {
-            setSupplier(e.target.value);
-            setReview(false);
-          }}
-          placeholder="G… or C…"
-        />
-        <div className="form-row">
-          <div>
-            <label htmlFor="quantity">Quantity</label>
-            <input
-              id="quantity"
-              disabled={busy}
-              inputMode="numeric"
-              value={quantity}
-              onChange={(e) => {
-                setQuantity(e.target.value);
-                setReview(false);
-              }}
-              placeholder="e.g. 100"
-            />
-          </div>
-          <div>
-            <label htmlFor="price">Price per unit</label>
-            <input
-              id="price"
-              disabled={busy}
-              inputMode="decimal"
-              value={price}
-              onChange={(e) => {
-                setPrice(e.target.value);
-                setReview(false);
-              }}
-              placeholder="e.g. 10.00"
-            />
-          </div>
-        </div>
-        <p className="hint">The grey values are examples. Enter your own quantity and price.</p>
-        <label htmlFor="expiry">Expiry · local time</label>
-        <input
-          id="expiry"
-          disabled={busy}
-          type="datetime-local"
-          value={expiry}
-          onChange={(e) => {
-            setExpiry(e.target.value);
-            setReview(false);
-          }}
-        />
-        <p className="hint">
-          Acceptance ends at expiry. A refund requires a separate buyer-signed
-          transaction.
-        </p>
-
-        <div className="summary-row">
-          <span>Total to fund</span>
-          <strong>
-            {total !== undefined ? <>{formatAmount(total)} <small>{ASSET_CODE}</small></> : "Enter quantity and price"}
-          </strong>
-        </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            disabled={busy}
-            checked={agree}
-            onChange={(e) => {
-              setAgree(e.target.checked);
-              setReview(false);
-            }}
-          />{" "}
-          <span>
-            I understand acceptance is irreversible and any remainder is
-            refundable by the buyer after expiry.
-          </span>
-        </label>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {!wallet ? (
-          <button className="button dark wide" onClick={connect}>
-            Connect buyer wallet <ArrowRight size={16} />
-          </button>
-        ) : !review ? (
-          <button
-            className="button dark wide"
-            disabled={busy}
-            onClick={() => void reviewOrder()}
-          >
-            {busy ? "Checking testnet…" : "Review order"}{" "}
-            <ArrowRight size={16} />
-          </button>
-        ) : (
-          <>
-            <div className="review">
-              <strong>Review before signing</strong>
-              <p>
-                Buyer: <code>{wallet}</code>
-              </p>
-              <p>
-                Supplier: <code>{supplier}</code>
-              </p>
-              <p>
-                {quantity} units × {price} {ASSET_CODE} · expires{" "}
-                {new Date(expiry).toUTCString()}
-              </p>
-              <p>
-                Order ID: <code>{id}</code>
-              </p>
-            </div>
-            <button
-              className="button blue-button wide"
-              disabled={busy || !!pending()}
-              onClick={send}
-            >
-              {busy ? "Waiting for wallet / network…" : "Sign and fund order"}{" "}
-              <ArrowRight size={16} />
-            </button>
-          </>
-        )}
-      </div>
-    </main>
-  );
+  const demoId = "3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011";
+  const steps = [
+    ["Fund the order", "100 fictional units at 0.001 USDC each: 0.10 USDC deposited.", "b26b259249de643e40755d14211d42b13b9516de7ebe7520c7e8ceca4ab4bcc0"],
+    ["Supplier agrees", "The supplier accepts the fixed price, deadlines, arbitrator and fallback split.", "e7abb167ce7dd8326cc419b295a86333d3f0c47fc86a5f59b46837c6a3bd8ae7"],
+    ["Record delivery", "100 units receive one permanent delivery ID.", "2b4669e0c5591e6bfa4cbe7d6fa0fe584dc2ae6854fa332e19a154f5856e066c"],
+    ["Inspect and pay", "The buyer reports 80 usable and 20 damaged. Signing pays 0.08 USDC for the usable units.", "f074f1e9b31dcaab3c8b517d9d3fe858034a3ea5081059471ee34957ec82bc35"],
+    ["Record replacements", "The supplier declares 20 replacements under the same delivery ID. This does not move funds.", "314553221cf6fa57b67c1a54e87242c3fba0f73aa76320ee651e5b9c9969d658"],
+    ["Confirm and settle", "The buyer confirms 20 usable replacements and releases the final 0.02 USDC. No units are paid twice.", "0791e31410777b54efeb79f9ec82e93d28cbab987b42fe57952003199dba440d"],
+  ];
+  return <main id="main-content" tabIndex={-1} className="section demo">
+    <Badge>Confirmed testnet walkthrough</Badge>
+    <h1>One delivery.<br/><em>Every unit accounted for.</em></h1>
+    <p>Follow a real testnet transaction sequence with fictional goods and operator-controlled wallets. No physical shipment was verified.</p>
+    <div className="actions"><Link reloadDocument className="button dark" to={`/orders/${demoId}`}>Open the completed order</Link><Link reloadDocument className="button soft" to="/orders/new">Create order</Link></div>
+    <div className="demo-grid">{steps.map(([title,detail,hash],i)=><article className="panel" key={hash}><span className="eyebrow">STEP {i+1}</span><h3>{title}</h3><p>{detail}</p><a className="text-link" href={explorer("tx",hash)} target="_blank" rel="noreferrer">View confirmed transaction <ExternalLink size={14}/></a></article>)}</div>
+    <div className="risk-note"><p>Testnet USDC has no real-world value. This sequence demonstrates receipt and replacement settlement. It does not demonstrate every refund or dispute path, independent delivery verification, or production readiness.</p></div>
+  </main>;
 }
 export function Detail({
   wallet,
@@ -1456,13 +1036,13 @@ export function Detail({
     <main id="main-content" tabIndex={-1} className="section detail">
       <div className="detail-top">
         <div>
-          <Badge>Order details</Badge>
+          <Badge>Existing-fund recovery</Badge>
           <h1>
             A clearer
             <br />
             <em>picture.</em>
           </h1>
-          <p>Settlement state read from Stellar testnet.</p>
+          <p>This earlier funded record keeps its original buyer-controlled acceptance and expiry-refund rules. New order terms do not apply retroactively.</p>
         </div>
         <Link reloadDocument className="button soft" to="/">
           <ArrowLeft size={16} /> Back to overview

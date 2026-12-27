@@ -1,6 +1,6 @@
 # Settlement v2 implementation and validation
 
-User authorized December 27, 2026. The checklist contract and local tests are in contracts/settlement-v2. Dedicated agreement routes are implemented for the schema-2 testnet deployment below. The primary legacy creation flow remains available. Existing funded orders retain their immutable buyer-controlled terms.
+User authorized December 27, 2026. The checklist contract and local tests are in contracts/settlement-v2. Dedicated agreement routes are implemented for the schema-2 testnet deployment below. The obsolete creation form is removed; `/orders/new` is the only current creation flow. Existing funded records remain accessible through `/recovery`. Existing funded orders retain their immutable buyer-controlled terms.
 
 ## Required behavior
 
@@ -29,7 +29,7 @@ The arbitrator may split disputed funds before the resolution deadline (inspecti
 
 The buyer can refund only unshipped units after the shipment deadline, or the full unaccepted proposal after its acceptance deadline. Shipped and disputed funds are excluded. Early refunds require a proposal and counterparty approval, bound to the current order revision. Any intervening mutation invalidates the old proposal. The initial proposal path covers unshipped or pending-inspection units; disputed balances use the agreed arbitrator/fallback process.
 
-Existing v1 and companion-ledger orders retain their original interfaces and permissions. Version 2 has separate bindings and agreement routes. Profile discovery and full browser-wallet signing checks are still pending.
+Existing v1 and companion-ledger orders retain their original interfaces and permissions. Version 2 has separate bindings and agreement routes. Profile discovery includes buyer, supplier and arbitrator roles; full browser-wallet signing checks remain pending.
 
 ## Initial integration deployment
 
@@ -43,11 +43,11 @@ A buyer-signed `report` atomically records usable, damaged, missing and awaiting
 
 Before inspection expiry, pending replacements can be confirmed directly. After inspection expiry, pending units must first enter dispute; buyer confirmation remains possible before the original resolution deadline. Neither replacement declaration nor confirmation extends deadlines. The remaining dispute follows arbitration/fallback. Mutual refunds consume awaiting, then missing, then damaged units and clear unconfirmed replacement quantities; these semantics must be disclosed in the approval review.
 
-Checklist schema version is 2, Wasm hash `489535197ab60ea9e7d221e718298bfc4674ae1b6a700345b404c7b579d1647c`. The first v2 test deployment above does not support this schema and must not be used with the new bindings. The matching deployment is `CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT`. The adapter checks schema and token before enabling actions. ReceiptChecklist.tsx is wired into `/agreements/:id`, alongside supplier agreement, mutual refund, delivery, dispute and resolution controls. `/agreements/new` creates these separate orders. Local role/review tests and a real read-only frontend integration test pass; this does not establish real browser-wallet signing success.
+Checklist schema version is 2, Wasm hash `489535197ab60ea9e7d221e718298bfc4674ae1b6a700345b404c7b579d1647c`. The first v2 test deployment above does not support this schema and must not be used with the new bindings. The matching deployment is `CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT`. The adapter checks schema and token before enabling actions. ReceiptChecklist.tsx is wired into `/orders/:id`, alongside supplier agreement, mutual refund, delivery, dispute and resolution controls. `/orders/new` creates these separate orders. Local role/review tests and a real read-only frontend integration test pass; this does not establish real browser-wallet signing success.
 
 
 ## Confirmed replacement test
 
 Order `3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011` funded 100 fictional units at 0.001 testnet USDC. Supplier agreement, delivery, an 80-usable/20-damaged report, supplier replacement declaration and buyer confirmation all returned confirmed transactions. The 80-unit report paid 0.08 USDC and replacement confirmation paid 0.02. Fixed delivery ID: `920ed5c2f13684e8601ec19bccdc7ae4df4a3b352d542ecf3a3cb39c74fa625b`. All test identities were controlled by the operator. This is not independent delivery verification. Transaction links and remaining gates are in EVIDENCE.md.
 
-Remaining validation: real-network mutual-refund/arbitration/fallback paths, extension signing of v2 actions, profile discovery of v2 orders, archival restoration and independent security review. The application remains testnet-only.
+Remaining validation: real-network mutual-refund/arbitration/fallback paths, extension signing of v2 actions, archival restoration and independent security review. The application remains testnet-only.

@@ -11,7 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { App, Create, Detail, Faucet } from "./App";
+import { App, Detail, Faucet } from "./App";
 
 const mocks = vi.hoisted(() => ({
   networkCheck: vi.fn(),
@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   restoreWallet: vi.fn(),
   connectWallet: vi.fn(),
 }));
+vi.mock("./stellar/settlementV2", () => ({V2_CONTRACT:"test-v2", verifySettlementV2:async()=>({})}));
 vi.mock("./navigation", () => ({ loadPage: mocks.loadPage }));
 vi.mock("./stellar/client", async (importOriginal) => {
   const original = await importOriginal<typeof import("./stellar/client")>();
@@ -114,24 +115,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-
-function fillOrder() {
-  fireEvent.change(screen.getByLabelText("Supplier address"), {
-    target: { value: supplier },
-  });
-  fireEvent.change(screen.getByLabelText("Quantity"), {
-    target: { value: "100" },
-  });
-  fireEvent.change(screen.getByLabelText("Price per unit"), {
-    target: { value: "10" },
-  });
-  fireEvent.change(screen.getByLabelText("Expiry · local time"), {
-    target: { value: "2030-01-01T00:00" },
-  });
-  fireEvent.click(
-    screen.getByRole("checkbox", { name: /acceptance is irreversible/i }),
-  );
-}
 
 describe("wallet connection", () => {
   it("does not let a focus restore supersede an in-flight wallet approval", async () => {
@@ -259,39 +242,6 @@ describe("pending transaction banner", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check status" }));
     expect(await screen.findByText(/FAILED \(Stellar Horizon\)/)).toBeTruthy();
     expect(screen.queryByLabelText("Unconfirmed transaction")).toBeNull();
-  });
-});
-
-describe("order creation review", () => {
-  it("uses ledger time and displays the full parties before signing", async () => {
-    render(
-      <MemoryRouter>
-        <Create wallet={buyer} connect={() => {}} />
-      </MemoryRouter>,
-    );
-    fillOrder();
-    fireEvent.click(screen.getByRole("button", { name: /review order/i }));
-    expect(await screen.findByText("Review before signing")).toBeTruthy();
-    expect(screen.getByText(buyer)).toBeTruthy();
-    expect(screen.getByText(supplier)).toBeTruthy();
-    expect(mocks.getLatestLedger).toHaveBeenCalled();
-  });
-  it("rejects an expiry at or before the reported ledger time", async () => {
-    mocks.getLatestLedger.mockResolvedValue({
-      sequence: 123,
-      closeTime: "2000000000",
-    });
-    render(
-      <MemoryRouter>
-        <Create wallet={buyer} connect={() => {}} />
-      </MemoryRouter>,
-    );
-    fillOrder();
-    fireEvent.click(screen.getByRole("button", { name: /review order/i }));
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "later than the latest testnet ledger time",
-    );
-    expect(screen.queryByText("Review before signing")).toBeNull();
   });
 });
 
@@ -560,24 +510,6 @@ describe("delivery timeline", () => {
     });
     renderOrder();
     expect(await screen.findByText(/100-event limit was reached/)).toBeTruthy();
-  });
-});
-
-describe("order total", () => {
-  it("explains missing values and calculates a total after entry", () => {
-    render(
-      <MemoryRouter>
-        <Create wallet="" connect={() => {}} />
-      </MemoryRouter>,
-    );
-    expect(screen.getByText("Enter quantity and price")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Quantity"), {
-      target: { value: "3" },
-    });
-    fireEvent.change(screen.getByLabelText("Price per unit"), {
-      target: { value: "2.50" },
-    });
-    expect(screen.getByText("7.50")).toBeTruthy();
   });
 });
 

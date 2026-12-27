@@ -2,6 +2,10 @@
   "framework": "vite",
   "rewrites": [
     {
+      "source": "/recovery/:path*",
+      "destination": "/order.html"
+    },
+    {
       "source": "/agreements/:path*",
       "destination": "/agreements.html"
     },

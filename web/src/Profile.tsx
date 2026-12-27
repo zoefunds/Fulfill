@@ -1,27 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Order } from "./bindings/src/types";
+import type { Order } from "./v2-bindings";
+import { scValToNative } from "@stellar/stellar-sdk";
+import { verifySettlementV2, V2_CONTRACT } from "./stellar/settlementV2";
 import { formatAmount, hexToBytes } from "./domain/money";
 import { withReadTimeout } from "./domain/readTimeout";
 import { readSavedOrders, saveVerifiedOrders } from "./domain/savedOrders";
 import {
-  client,
   CONTRACT,
   networkCheck,
   server,
   testnetAccountActivity,
   testnetFunds,
-  TOKEN,
 } from "./stellar/client";
 import { Pagination, pageSize } from "./components/Pagination";
 
 type Row = { id: string; contract: string; order: Order };
 type Funds = Awaited<ReturnType<typeof testnetFunds>>;
 type Activity = Awaited<ReturnType<typeof testnetAccountActivity>>;
-const ids = [CONTRACT];
+const ids = [V2_CONTRACT];
+const savedContracts = [CONTRACT, V2_CONTRACT];
 const asHex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-
 
 export function Profile({
   wallet,
@@ -54,14 +54,16 @@ export function Profile({
             testnetFunds(account),
             testnetAccountActivity(account).catch(() => null),
           ]);
-          const reader = client();
+          const reader = await verifySettlementV2();
           let eventFailure = false;
           let eventCount = 0;
           const candidates = new Map<
             string,
             { id: string; contract: string }
           >();
-          for (const row of readSavedOrders(account, ids))
+          for (const row of readSavedOrders(account, savedContracts).filter(
+            (row) => row.contract === V2_CONTRACT,
+          ))
             candidates.set(`${row.contract}:${row.id}`, row);
           try {
             const health = await server.getHealth();
@@ -74,22 +76,29 @@ export function Profile({
                 {
                   type: "contract",
                   contractIds: ids,
-                  topics: [reader.fundedEventFilter()],
                 },
-
               ],
               limit: 100,
             });
             eventCount = events.events.length;
             for (const event of events.events) {
               const contract = event.contractId?.contractId();
-              const parsed = reader.parseEvent(event.topic, event.value);
               if (
-                parsed?.name === "Funded" &&
-                contract &&
-                ids.includes(contract)
+                !contract ||
+                contract !== V2_CONTRACT ||
+                event.topic.length !== 3
+              )
+                continue;
+              const [namespace, version, bytes] = event.topic.map((value) =>
+                scValToNative(value),
+              );
+              if (
+                namespace === "settlement" &&
+                version === "v2" &&
+                bytes instanceof Uint8Array &&
+                bytes.length === 32
               ) {
-                const id = asHex(parsed.data.id);
+                const id = asHex(bytes);
                 candidates.set(`${contract}:${id}`, { id, contract });
               }
             }
@@ -108,9 +117,7 @@ export function Profile({
           const candidatesList = [...candidates.values()];
           const checks = await Promise.allSettled(
             candidatesList.map(async ({ id, contract }) => {
-              const c = client(undefined, contract);
-              if ((await c.token()).result !== TOKEN)
-                throw Error("Unexpected asset");
+              const c = reader;
               const order = (
                 await c.get_order({ id: hexToBytes(id) })
               ).result.unwrap();
@@ -118,14 +125,14 @@ export function Profile({
                 id,
                 contract,
                 order,
-
               };
             }),
           );
           const found = checks.flatMap((check) =>
             check.status === "fulfilled" &&
-            (check.value.order.buyer === account ||
-              check.value.order.supplier === account)
+            (check.value.order.terms.buyer === account ||
+              check.value.order.terms.supplier === account ||
+              check.value.order.terms.arbitrator === account)
               ? [check.value]
               : [],
           );
@@ -150,10 +157,10 @@ export function Profile({
       saveVerifiedOrders(
         account,
         result.found.map(({ id, contract }) => ({ id, contract })),
-        ids,
+        savedContracts,
       );
       setNotice(
-        `${result.eventFailure ? "Recent order and claim discovery is unavailable." : "Showing matching orders from the last 1,000 ledgers, subject to RPC retention and the 100-event limit."}${result.count >= 100 ? " The event limit was reached; some orders or claims may be missing." : ""}${result.failed ? " Some order reads were unavailable or did not exist; results may be incomplete." : ""}${result.manual ? " The supplied ID was checked against both contracts." : ""} Up to 50 verified IDs may be remembered in this browser and are checked again on chain. Older orders can be checked by ID below.`,
+        `${result.eventFailure ? "Recent order discovery is unavailable." : "Showing matching orders from the last 1,000 ledgers, subject to RPC retention and the 100-event limit."}${result.count >= 100 ? " The event limit was reached; some orders may be missing." : ""}${result.failed ? " Some order reads were unavailable or did not exist; results may be incomplete." : ""}${result.manual ? " The supplied ID was checked against the current order contract." : ""} Up to 50 verified IDs may be remembered in this browser and are checked again on chain. Older orders can be checked by ID below.`,
       );
     } catch (e) {
       if (version !== request.current) return;
@@ -189,8 +196,15 @@ export function Profile({
         Your wallet, <em>in one place.</em>
       </h1>
       <p>
-        Review your public account and find buyer or supplier orders. This page
-        never holds your secret key.
+        Review your public account and find buyer, supplier or arbitrator
+        orders. This page never holds your secret key.
+      </p>
+      <p className="hint">
+        Looking for an earlier funded record?{" "}
+        <Link reloadDocument className="text-link" to="/recovery">
+          Open existing-fund recovery
+        </Link>
+        .
       </p>
       {!wallet ? (
         <div className="panel small-panel">
@@ -281,9 +295,10 @@ export function Profile({
             <h2>Orders linked to this wallet</h2>
             <p>
               Orders are included only after reading the contract and matching
-              your wallet as buyer or supplier. Discovery uses recent events
-              and locally remembered IDs, so this is not a complete history.
-              Use the lookup below to check an older order by ID.
+              your wallet as buyer, supplier or arbitrator. Discovery uses
+              recent events and locally remembered IDs, so this is not a
+              complete history. Use the lookup below to check an older order by
+              ID.
             </p>
             {busy && <p role="status">Checking Stellar testnet…</p>}
             {error && (
@@ -306,37 +321,34 @@ export function Profile({
                     className="panel profile-order"
                     key={`${contract}:${id}`}
                   >
-                    <span className="profile-order-type">
-                      BUYER CONTROLLED
-                    </span>
+                    <span className="profile-order-type">AGREED TERMS</span>
                     <h3>
-                      {order.buyer === wallet ? "Buyer" : "Supplier"} ·{" "}
-                      {order.status.tag}
+                      {order.terms.buyer === wallet
+                        ? "Buyer"
+                        : order.terms.supplier === wallet
+                          ? "Supplier"
+                          : "Arbitrator"}{" "}
+                      ·{" "}
+                      {order.deposited === order.released + order.refunded
+                        ? "Settled"
+                        : order.agreed
+                          ? "In progress"
+                          : "Awaiting supplier"}
                     </h3>
                     <p>
                       <code>{id}</code>
                     </p>
-                    <progress
-                      className="profile-progress"
-                      max="100"
-                      value={
-                        order.quantity_total > 0n
-                          ? Number(
-                              (order.quantity_accepted * 10000n) /
-                                order.quantity_total,
-                            ) / 100
-                          : 0
-                      }
-                      aria-label="Accepted units"
-                      aria-valuetext={`${order.quantity_accepted} of ${order.quantity_total} units accepted`}
-                    />
                     <p>
-                      {order.quantity_accepted.toString()} of{" "}
-                      {order.quantity_total.toString()} units accepted ·{" "}
+                      {order.terms.quantity.toString()} units · {order.batches}{" "}
+                      deliveries
+                    </p>
+                    <p>
+                      {formatAmount(order.released)} USDC paid ·{" "}
+                      {formatAmount(order.refunded)} USDC refunded ·{" "}
                       {formatAmount(
                         order.deposited - order.released - order.refunded,
                       )}{" "}
-                      USDC remaining
+                      USDC held
                     </p>
                     <Link
                       reloadDocument
@@ -345,8 +357,6 @@ export function Profile({
                     >
                       View order
                     </Link>
-                    <Link reloadDocument className="button soft" to={`/orders/${id}/deliveries`}>Delivery ledger</Link>
-
                   </article>
                 ))}
             </div>

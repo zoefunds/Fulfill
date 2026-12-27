@@ -9,15 +9,16 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { Agreement } from "./Agreement";
+import { Agreement, NewAgreement } from "./Agreement";
 const mock = vi.hoisted(() => ({
   agree: vi.fn(),
+  create: vi.fn(),
   submit: vi.fn(),
   get: vi.fn(),
 }));
 vi.mock("./stellar/settlementV2", () => ({
   V2_CONTRACT: "test-v2",
-  settlementV2Client: () => ({ agree: mock.agree }),
+  settlementV2Client: () => ({ agree: mock.agree, create: mock.create }),
   verifySettlementV2: async () => ({
     get_order: mock.get,
     get_proposal: async () => {
@@ -25,7 +26,9 @@ vi.mock("./stellar/settlementV2", () => ({
     },
   }),
 }));
+vi.mock("./navigation", () => ({ loadPage: vi.fn() }));
 vi.mock("./stellar/client", () => ({
+  CONTRACT: "legacy-contract",
   pending: () => null,
   server: { getLatestLedger: async () => ({ closeTime: 10 }) },
   submit: mock.submit,
@@ -103,4 +106,74 @@ it("disables signing after a read failure instead of treating unknown state as a
     screen.queryByRole("button", { name: "Review accept order terms" }),
   ).toBeNull();
   expect(mock.submit).not.toHaveBeenCalled();
+});
+
+const buyer = "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I";
+const supplier = "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU";
+const arbitrator = "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7";
+async function creation() {
+  render(
+    <MemoryRouter>
+      <NewAgreement wallet={buyer} connect={async () => {}} />
+    </MemoryRouter>,
+  );
+  await waitFor(() =>
+    expect(
+      screen
+        .getByRole("button", { name: "Review create order" })
+        .closest("fieldset")?.disabled,
+    ).toBe(false),
+  );
+  for (const [label, value] of [
+    ["Supplier public wallet address", supplier],
+    ["Agreed arbitrator public wallet address", arbitrator],
+    ["Total units", "3"],
+    ["USDC price per unit", "2.50"],
+    ["Supplier acceptance deadline · local time", "2035-01-01T10:00"],
+    ["Shipment deadline · local time", "2035-01-02T10:00"],
+    ["Inspection duration · whole hours", "24"],
+    ["Arbitration duration · whole hours", "48"],
+    ["Supplier percentage of disputed funds at timeout", "25"],
+  ]) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+}
+it("reviews all parties and the exact new-order amount before allowing funding", async () => {
+  await creation();
+  expect(screen.getByText("7.50 USDC")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Review create order" }));
+  const review = await screen.findByText(/Fund 7.50 testnet USDC/);
+  expect(review.textContent).toContain(arbitrator);
+  expect(review.textContent).toContain("Fallback supplier share: 25%");
+  expect(
+    screen
+      .getByRole("button", { name: "Sign reviewed action" })
+      .hasAttribute("disabled"),
+  ).toBe(true);
+  expect(mock.create).not.toHaveBeenCalled();
+});
+it("rejects a fallback share outside the approved percentage range", async () => {
+  await creation();
+  fireEvent.change(
+    screen.getByLabelText("Supplier percentage of disputed funds at timeout"),
+    { target: { value: "101" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Review create order" }));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Sign reviewed action" }),
+  ).toBeNull();
+});
+it("invalidates a reviewed order when its quantities change", async () => {
+  await creation();
+  fireEvent.click(screen.getByRole("button", { name: "Review create order" }));
+  await screen.findByText(/Fund 7.50 testnet USDC/);
+  fireEvent.click(screen.getByLabelText(/I approve these exact terms/));
+  fireEvent.change(screen.getByLabelText("Total units"), {
+    target: { value: "4" },
+  });
+  expect(
+    screen.queryByRole("button", { name: "Sign reviewed action" }),
+  ).toBeNull();
+  expect(mock.create).not.toHaveBeenCalled();
 });

@@ -9,7 +9,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 it.skipIf(import.meta.env.VITE_FULFILL_LIVE_TEST !== "1")(
-  "reads a real account and finds a known buyer-controlled order",
+  "reads a real account and finds the confirmed checklist order",
   async () => {
     vi.stubGlobal(
       "Uint8Array",
@@ -17,7 +17,7 @@ it.skipIf(import.meta.env.VITE_FULFILL_LIVE_TEST !== "1")(
     );
     const wallet = "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I";
     const id =
-      "f02e1925186f696cb4db97bac2b5186a38614bf429284f1e5a7af77c0be1d0e3";
+      "3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011";
     render(
       <MemoryRouter>
         <Profile wallet={wallet} connect={() => {}} />

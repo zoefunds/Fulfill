@@ -4,7 +4,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { nativeToScVal } from "@stellar/stellar-sdk";
-import { Profile } from "./Profile";
+import { RecoveryProfile as Profile } from "./RecoveryProfile";
 
 const m = vi.hoisted(() => ({
   networkCheck: vi.fn(),

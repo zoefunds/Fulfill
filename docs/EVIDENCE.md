@@ -103,3 +103,8 @@ Frontend validation: 83 tests passed, 4 opt-in tests skipped in the standard run
 
 
 UI/integration release `2313e45` pushed to the private repository. Vercel deployment `dpl_6ftiuz5ru7AC7d4wSbrrfd31uuUH` returned READY and aliased `https://fulfill-topaz.vercel.app`. Live homepage, agreement creation, faucet and profile returned HTTP 200. The deployed delivery notice was checked in Chrome: foreground rgb(38,62,121), background rgb(237,241,255), static layout. Local browser checks also covered the legacy settlement/ledger at tablet width. Browser logs included injected wallet-extension/provider errors, so a globally clean console is not claimed. Final read-only CLI order check returned deposited=1000000, released=1000000, refunded=0, revision=5 for the checklist test order, consistent with zero remaining liability for that order.
+
+
+## Single current workflow release
+
+Removed the obsolete buyer-controlled creation component and its three screen-specific tests; replaced coverage with three current-form review/validation tests. Added three current-profile role/read tests. Standard frontend run: 86 passed, 4 opt-in tests skipped. Separate real-network `live-agreement` and `live-profile` tests both passed. The profile checked the confirmed schema-2 order, not a legacy substitute. Browser review confirmed the old `/agreements/new` URL redirects to `/orders/new`, the current order route reads the completed checklist order, and the six-step demo displays the current confirmed transactions. TypeScript/Vite build passed with the existing bundle-size warning. No new fund-moving transactions were sent during this routing cleanup.

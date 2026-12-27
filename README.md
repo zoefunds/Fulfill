@@ -1,22 +1,26 @@
 # Fulfill
 
-**B2B payments and procurement reconciliation.** Fulfill is a shared delivery-and-payment ledger for small wholesalers and their business customers. It answers: **What arrived, what do we owe, and what is still outstanding?**
+**B2B payments and procurement reconciliation.** A shared order, delivery and payment record for small wholesalers and their business customers: **What arrived, what do we owe, and what is still outstanding?**
 
-Suppliers record batches. Buyers classify usable, damaged, missing and awaited units. A separate buyer signature pays only newly accepted usable units at the fixed order price. Both parties see attributed revisions, supplier responses, unresolved quantities and downloadable statements. [Open the live site](https://fulfill-topaz.vercel.app) · [Delivery-ledger guide](docs/DELIVERY-LEDGER.md) · [Evidence](docs/EVIDENCE.md) · [Audit](docs/AUDIT.md)
+[Open Fulfill](https://fulfill-topaz.vercel.app) · [User guide](docs/USER-GUIDE.md) · [Contract rules](docs/SETTLEMENT-V2.md) · [Test evidence](docs/EVIDENCE.md)
 
-See the [user guide](docs/USER-GUIDE.md) for wallet setup, order funding, shared shipment reconciliation, payment recovery and limitations.
+## Current product
 
-Historical retired-test funds can be inspected and refunded through [the recovery guide](docs/LEGACY-RECOVERY.md). Deployed blockchain history cannot be erased by removing an integration.
+There is one order-creation flow at `/orders/new`. The buyer funds fixed terms, including supplier, arbitrator, quantity, price, deadlines and an explicit fallback split. The supplier accepts before declaring deliveries. Each delivery has a permanent ID under its permanent order ID.
 
-## Try it
+The buyer signs a receipt checklist for usable, damaged, missing and awaiting units. The same transaction pays only newly accepted usable units. The supplier can declare replacements against the original delivery; buyer confirmation pays only the newly usable replacements. Reports and replacement attempts preserve numbered history. They do not independently establish physical condition or extend deadlines.
 
-1. Open the [live order](https://fulfill-topaz.vercel.app/orders/4ee3cdd73b90a653f5a8cd313eae9574a1f93b3f0723e0c5b63a280d91479697): 10 funded units, 7 accepted, 7 testnet USDC released and 3 remaining at the time of the demonstration.
-2. See the [separate refunded order](https://fulfill-topaz.vercel.app/orders/3dcbbabf2f7cdb5c11d7ca156e66b852256bdc37689e7c7584ef73d74c06330e) and [evidence](docs/EVIDENCE.md) for transaction hashes, the rejected duplicate simulation and balance reconciliation.
-3. Testnet resets and order expiry may change live results. An expired order needs a signed transaction to refund; it is not automatic.
+Either trading party may propose an early refund; the counterparty must approve the exact current proposal. Disputed funds follow the selected arbitrator before the resolution deadline, then only the explicitly agreed fallback split. The buyer can reclaim eligible unshipped units after the relevant deadline. Nothing pays or refunds merely because time passes.
 
-## Run locally
+The profile verifies buyer, supplier and arbitrator roles from contract state. Recent-event discovery is bounded by RPC retention and 100 events; remembered and manually entered IDs are rechecked. It is not a complete index. A full JSON order statement includes terms, deliveries, history and settlement totals.
 
-Requires Node.js >=22.12 and npm. From the repository root:
+## Confirmed example
+
+[Open the completed order](https://fulfill-topaz.vercel.app/orders/3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011): 100 fictional units at 0.001 testnet USDC, 0.10 deposited. Supplier agreed and recorded delivery; buyer paid 0.08 for 80 usable units and later 0.02 for 20 confirmed replacements. All identities were operator-controlled. [Transaction evidence](docs/EVIDENCE.md) records confirmed CLI results separately from browser and local tests.
+
+## Run and test
+
+Requires Node.js >=22.12 and npm. Use the locked dependencies:
 
 ```sh
 cd web
@@ -24,51 +28,29 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The frontend defaults to the USDC testnet deployment in `web/src/stellar/client.ts`. A Varial browser extension on Stellar testnet and USDC trustlines are required for buyer and supplier; the buyer also needs testnet USDC. Use the [test funds page](https://fulfill-topaz.vercel.app/faucet) for Friendbot, trustline setup, and Circle Faucet. No wallet is needed to read. To override the public deployment settings, copy `.env.example` to `web/.env.local` and set the matching testnet contract, token, asset code and issuer. The app derives the SAC address from the code and issuer and checks it against the configured token. There is no key in frontend configuration.
-
-Return to the repository root (`cd ..`) for the following commands. See [setup](docs/SETUP.md) for the tested Rust and Stellar CLI versions.
+From the repository root:
 
 ```sh
 npm run build --prefix web
-npm run test --prefix web
-npm run test:live --prefix web
+npm test --prefix web
+VITE_FULFILL_LIVE_TEST=1 npm test --prefix web -- --run src/live-agreement.test.tsx src/live-profile.test.tsx
 cargo test --workspace --locked
-stellar contract build --package fulfill-contract --locked
-node web/scripts/verify.mjs
-node web/scripts/ttl.mjs
+stellar contract build --package fulfill-settlement-v2 --locked
 ```
 
-`test:live` is an optional, read-only jsdom integration check against the recorded testnet order and requires network access. It does not exercise a real browser or wallet. It uses the default contract configuration; a testnet reset or different `web/.env.local` can make the recorded order unavailable. The normal `test` command skips this network-dependent check.
+The opt-in live tests are read-only jsdom checks, not wallet-signing tests. Recorded IDs may become unavailable after testnet resets. See [setup](docs/SETUP.md) for the tested toolchain. No secret belongs in frontend configuration. Public deployment overrides belong in `web/.env.local`, using `.env.example` as a template.
 
-To deploy a new instance after preparing a dedicated funded testnet CLI identity and an issued testnet SAC:
+## Testnet deployment
 
-```sh
-FULFILL_SOURCE=your-testnet-identity FULFILL_TOKEN=YOUR_TESTNET_SAC_ID scripts/deploy-testnet.sh
-```
+Current order contract: `CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT`, schema 2. Source: `contracts/settlement-v2`. The client checks testnet, schema and asset before actions.
 
-Set `FULFILL_STELLAR_CONFIG` if the identity is in a non-default CLI configuration directory. This script only targets testnet. Update the public frontend configuration to the new contract and matching asset; the built-in demo IDs refer to the recorded deployment.
+USDC asset contract: `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. Issuer: `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`. Buyer and supplier need this testnet trustline; buyer needs test USDC. [Get test funds](https://fulfill-topaz.vercel.app/faucet) provides Friendbot XLM, wallet-signed trustline setup and Circle Faucet instructions. Testnet assets have no real-world value.
 
-The read-only verification script checks the contract's token, simulates `get_order` and token `balance`, checks the selected order's arithmetic and status, and compares its remainder to the contract balance. It does **not** enumerate or audit aggregate liabilities. Pass a 64-character order ID as its first argument to inspect a different order; for another deployment set `VITE_CONTRACT_ID` and `VITE_TOKEN_ID` in the shell as shown in [setup](docs/SETUP.md).
+## Existing funds and limits
 
-The read-only TTL script reports ledger lifetime snapshots for the recorded order, delivery, contract instance and Wasm code. Pass an order ID and delivery ID to inspect another pair, and set `VITE_CONTRACT_ID` in the shell for another contract. It does not extend or restore entries or check the token or other records; an omitted entry is not proof that it was never created.
+The obsolete creation form and earlier public demos are removed. Existing funded contracts cannot be erased or changed retroactively. [Recovery](https://fulfill-topaz.vercel.app/recovery) preserves access to earlier orders under their original rules; these are not an alternative creation flow. Historical deployment scripts and verifiers target those earlier contracts and are not current-order deployment instructions.
 
-## Architecture and evidence
-
-The companion delivery ledger fixes its settlement contract at deployment, stores bounded supplier batches and wallet-authored revisions, and atomically calls the existing core for accepted-unit payments. It does not custody tokens or require an operator service. See [delivery architecture and deployment](docs/DELIVERY-LEDGER.md).
-
-The core Soroban contract stores each order and per-order delivery record in persistent storage. Buyer authorization gates creation, acceptance and refund; token transfers and state changes execute atomically. React/Vite uses generated typed bindings, Stellar RPC and Varial for simulation, signing and submission. Transaction hashes and uncertain submission status are stored locally to discourage blind retries. Events are supplementary; the contract state is authoritative.
-
-| Stellar integration | Evidence |
-| --- | --- |
-| Soroban contract and authorization | [Contract and tests](contracts/fulfill/src/lib.rs), [testnet transactions](docs/EVIDENCE.md) |
-| Stellar Asset Contract | [Test asset and balance reconciliation](docs/EVIDENCE.md) |
-| RPC simulation, events and ledger time | [Demo evidence](docs/EVIDENCE.md), [frontend client](web/src/stellar/client.ts) |
-
-See [preflight](docs/PREFLIGHT.md), [research](docs/RESEARCH.md), [design audit](docs/DESIGN.md), [independent testnet setup](docs/SETUP.md), and [demo notes](docs/DEMO.md). A fresh independent CLI setup, asset deployment and partial settlement were exercised using dedicated testnet keys; the newly configured browser wallet path was not verified. Current gaps include public-network archival/restore testing, complete frontend coverage, and an end-to-end Varial extension signing test. Testnet can reset. Do not use mainnet or actual funds.
-
-## Testnet USDC
-
-The [test funds page](https://fulfill-topaz.vercel.app/faucet) guides users through connecting a wallet, obtaining XLM from Friendbot, signing a trustline and requesting USDC from [Circle Faucet](https://faucet.circle.com/). Circle controls faucet availability and verification. The configured USDC issuer is `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` and its testnet asset contract is `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. The new Fulfill contract is `CDOSKDFAVCV4JD6PQQLMQSVDZUZGV4UKCXUY2EQ37OHVPUBEOVYJWDOL`. [View the tested USDC order](https://fulfill-topaz.vercel.app/orders/4ee3cdd73b90a653f5a8cd313eae9574a1f93b3f0723e0c5b63a280d91479697). No real money is involved.
+This is experimental, unaudited testnet software. Real-network mutual-refund/arbitration/fallback checks, v2 extension signing and archival restoration remain incomplete. [Security](docs/SECURITY.md), [evidence](docs/EVIDENCE.md), [research](docs/RESEARCH.md) and [submission checklist](docs/SUBMISSION-CHECKLIST.md) distinguish implemented behavior from proof and remaining work. No mainnet use, real commerce readiness or independently verified physical delivery is claimed.
 
 ## License and assistance
 

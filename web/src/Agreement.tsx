@@ -18,7 +18,7 @@ import {
   verifySettlementV2,
   V2_CONTRACT,
 } from "./stellar/settlementV2";
-import { pending, server, submit } from "./stellar/client";
+import { CONTRACT, pending, server, submit } from "./stellar/client";
 import {
   formatAmount,
   hexToBytes,
@@ -33,6 +33,7 @@ import {
 import { withReadTimeout } from "./domain/readTimeout";
 import { ReceiptChecklist } from "./components/ReceiptChecklist";
 import { Pagination, pageSize } from "./components/Pagination";
+import { saveVerifiedOrders } from "./domain/savedOrders";
 import { loadPage } from "./navigation";
 const message = (e: unknown) =>
   (e instanceof Error ? e.message : String(e)) ||
@@ -189,6 +190,7 @@ export function NewAgreement({
   const [id] = useState(randomId),
     [available, setAvailable] = useState(false),
     [error, setError] = useState("");
+  const [draftTotal, setDraftTotal] = useState<bigint | null>(null);
   useEffect(() => {
     let active = true;
     withReadTimeout(verifySettlementV2())
@@ -203,7 +205,7 @@ export function NewAgreement({
     };
   }, []);
   const { send, busy, notice } = useSigning(wallet, id, async () => {
-    loadPage(`/agreements/${id}`);
+    loadPage(`/orders/${id}`);
   });
   function prepare(f: FormData) {
     const supplier = text(f, "supplier"),
@@ -262,7 +264,7 @@ export function NewAgreement({
       className="section page agreement-builder"
     >
       <div className="page-intro">
-        <span className="eyebrow">AGREED TERMS · STELLAR TESTNET</span>
+        <span className="eyebrow">CREATE ORDER · STELLAR TESTNET</span>
         <h1>
           Clear terms.
           <br />
@@ -299,7 +301,7 @@ export function NewAgreement({
         </Link>
       </div>
       <div className="form-panel panel">
-        <span className="network-pill">Version 2 · testnet only</span>
+        <span className="network-pill">Stellar testnet · Agreed terms</span>
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {!wallet && (
@@ -309,7 +311,7 @@ export function NewAgreement({
         )}
         <Action
           key={wallet}
-          title="Fund an agreement"
+          title="Create order"
           disabled={!wallet || !available || busy || !!pending()}
           prepare={prepare}
         >
@@ -323,9 +325,33 @@ export function NewAgreement({
             label="Agreed arbitrator public wallet address"
           />
           <h4>02 · Order value</h4>
-          <div className="form-row">
+          <div
+            className="form-row"
+            onChange={(e) => {
+              const form = e.currentTarget.closest("form");
+              if (!form) return;
+              try {
+                const data = new FormData(form);
+                const quantity = units(data, "quantity");
+                const price = parseAmount(text(data, "price"));
+                setDraftTotal(
+                  quantity > 0n && price > 0n ? quantity * price : null,
+                );
+              } catch {
+                setDraftTotal(null);
+              }
+            }}
+          >
             <Field name="quantity" label="Total units" />
             <Field name="price" label="USDC price per unit" />
+          </div>
+          <div className="summary-row">
+            <span>Total to fund</span>
+            <strong>
+              {draftTotal === null
+                ? "Enter quantity and price"
+                : `${formatAmount(draftTotal)} USDC`}
+            </strong>
           </div>
           <h4>03 · Deadlines and inspection</h4>
           <Field
@@ -418,6 +444,19 @@ export function Agreement({
         })(),
       );
       if (r !== request.current) return;
+      if (
+        [
+          result.o.terms.buyer,
+          result.o.terms.supplier,
+          result.o.terms.arbitrator,
+        ].includes(wallet)
+      ) {
+        saveVerifiedOrders(
+          wallet,
+          [{ id, contract: V2_CONTRACT }],
+          [CONTRACT, V2_CONTRACT],
+        );
+      }
       setOrder(result.o);
       setRows(result.batches);
       setProposal(result.p);
@@ -523,7 +562,7 @@ export function Agreement({
     >
       <header className="delivery-heading">
         <div>
-          <span className="eyebrow">AGREEMENT · STELLAR TESTNET · V2</span>
+          <span className="eyebrow">ORDER · STELLAR TESTNET</span>
           <h1>
             Delivery, decisions.
             <br />
@@ -534,8 +573,8 @@ export function Agreement({
             decisions under permanent order and delivery IDs.
           </p>
         </div>
-        <Link reloadDocument className="button soft" to="/agreements/new">
-          New agreement
+        <Link reloadDocument className="button soft" to="/orders/new">
+          Create order
         </Link>
       </header>
       <p className="wrap-code">
@@ -564,7 +603,17 @@ export function Agreement({
       </div>
       {error && (
         <p role="alert" className="error">
-          {error}
+          {error === "Missing"
+            ? "No current order was found for this ID. Check the ID or open an earlier funded record below."
+            : error}
+          {error === "Missing" && (
+            <>
+              <br />
+              <Link reloadDocument to={`/recovery/orders/${id}`}>
+                Check an earlier funded record
+              </Link>
+            </>
+          )}
         </p>
       )}
       {notice && (

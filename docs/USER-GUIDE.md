@@ -1,33 +1,51 @@
-# Fulfill testnet guide
+# Fulfill user guide
 
-Fulfill is a shared delivery-and-payment ledger for small wholesalers and their business customers. Use dedicated Stellar testnet accounts and test assets only. It records wallet-authored statements, not proof of physical delivery. Buyers control acceptance and may withhold it; parties must agree on commercial terms and discrepancies themselves.
+The current website has one creation flow: **Create order**. Use Stellar testnet only. Test USDC has no real-world value. The website is experimental and records participant declarations; it does not inspect goods.
 
-## Prepare both parties
+## Prepare your wallet
 
-1. Use Varial on Stellar testnet. Each party connects their own wallet. Previously authorized connections are restored when supported by the wallet. A user reported successful reload reconnection; new signing flows still require extension testing.
-2. Open [Get test funds](https://fulfill-topaz.vercel.app/faucet). Friendbot activates accounts with test XLM for fees and reserves. Both wallets need a Circle testnet USDC trustline; the page offers wallet-signed setup when absent and clearly identifies an existing trustline.
-3. Fund the buyer's public wallet address through [Circle Faucet](https://faucet.circle.com/). Circle controls delivery, availability and verification. Refresh balances when funds arrive. The supplier needs the same trustline to receive payments.
+Connect Varial on Stellar testnet. An already authorized wallet is restored when possible; the extension may require reconnection. Visit Get test funds for XLM, the Circle testnet USDC trustline and Circle Faucet. Buyer and supplier both need the trustline. The buyer funds the full order value; every signer needs XLM for network fees.
 
-Issuer: `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`.
-USDC SAC: `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`.
-Test USDC has no real-world value. Never share a secret key or recovery phrase.
+## Create and share the order
 
-## Fund, ship, reconcile and pay
+Enter the supplier and mutually selected arbitrator's public addresses. All three participants must be distinct accounts. Set a positive whole quantity, fixed unit price, supplier-acceptance deadline, later shipment deadline, inspection hours, arbitration hours and the supplier's fallback percentage. No split is assumed to be fair; agree it together before funding.
 
-Create an order with supplier address, quantity, fixed unit price and expiry. Enter actual values; placeholders do not create a total. Review the calculated deposit before signing. Save and share the order link. On the order page choose **Open delivery ledger**.
+Review the exact deposit, parties, deadlines and fallback. Confirm and sign in the wallet. Funding proposes immutable terms; it does not count as the supplier's agreement. Share the resulting order URL with the supplier. No private addresses, names, invoices or sensitive evidence should be written on chain.
 
-Follow the [complete delivery-ledger guide](DELIVERY-LEDGER.md) for supplier shipment recording, buyer receipt categories, discrepancy responses, separate payment approval, revision history and statement downloads. Classification alone never releases funds. Newly accepted usable units are paid at the original unit price; damaged, missing and awaited units remain unpaid unless the buyer later reclassifies them. Payment is irreversible.
+## Supplier acceptance and delivery
 
-A deadline is an expected receipt date, not an automatic payout or extension of the order expiry. At expiry, acceptance stops and the buyer may sign the remaining refund on the settlement page. Shared classifications remain visible after completion or refund.
+The supplier connects the matching wallet, reviews the terms and signs acceptance before its deadline. Only then can the supplier record a delivery. Each shipment receives a fixed delivery ID under the fixed order ID. The declaration starts that shipment's inspection clock. It is not proof of arrival. Shipment allocations cannot exceed the order quantity.
 
-## Recovery and history
+## Buyer receipt checklist
 
-When a transaction is unknown, use **Check status** and its explorer link. Do not create a replacement payment just because a timeout occurred. A confirmed result is distinct from a simulation or a wallet prompt. Refresh after confirmation. Offline or failed reads disable actions and exports on the delivery page.
+The buyer classifies every shipment unit as usable, damaged, missing or awaiting. Counts must conserve the original allocation, including any already refunded or resolved units. Paid units cannot be reclassified. Discrepancies require a reason. Review the incremental USDC payment and sign: this records the checklist and pays newly accepted usable units in the same transaction.
 
-The [wallet profile](https://fulfill-topaz.vercel.app/profile) shows balances, recent activity and verified discovered orders, with links to their ledgers. Discovery is limited by retained RPC events and locally remembered IDs; it is not a complete historical index. Use the order ID to find older orders. Connected wallet ownership is not verified business identity.
+## Replacement workflow
 
-## Retired experiment
+The supplier declares replacement quantity and a public reference under the original delivery. No money moves. A new declaration can replace an unconfirmed declaration; history remains visible. The buyer confirms how many damaged and missing units are now usable and signs their payment. Previously paid units cannot be paid again. Neither party can use replacement attempts to extend inspection or resolution deadlines.
 
-## Verification limits
+After inspection ends, remaining pending units must enter dispute before replacement confirmation. Buyer confirmation remains possible before the original resolution deadline. Remaining disputed units follow the agreed resolution process.
 
-See [test evidence](EVIDENCE.md), [delivery ledger](DELIVERY-LEDGER.md), [audit](AUDIT.md) and [security](SECURITY.md). CLI-signed testnet transactions do not establish browser-wallet signing. The new workflow is not production audited, independently verified physical delivery, legally binding dispute resolution, a tax invoice system, a full inventory/ERP system, or a private document store.
+## Refunds and disputes
+
+Either buyer or supplier can propose an early refund of eligible unsettled units. The other party must approve the exact proposal. Intervening order changes invalidate the old proposal. For a shipment refund, units are removed from awaiting, then missing, then damaged; unconfirmed replacement quantities are cleared. Disputed units use resolution instead.
+
+Before inspection ends, the buyer may dispute the remaining pending units. After inspection ends, anyone may move them into dispute; that action does not pay either party. The named arbitrator may determine a split before the resolution deadline. At or after that deadline, anyone may execute only the agreed fallback percentage. Supplier share rounds down to atomic USDC units; the buyer receives the exact remainder. Every settlement requires a transaction.
+
+The buyer may reclaim an unaccepted proposal after its acceptance deadline, or eligible unshipped units after the shipment deadline. Shipped/disputed funds do not become freely refundable by the buyer at that time. Already paid units cannot be reclaimed through this contract.
+
+## Profile, lookup and statements
+
+Use the profile to find verified buyer, supplier or arbitrator orders. It checks recent events and remembered IDs, not all historical activity. Use an order ID for older records. Read-only access does not require a wallet. Open the order to inspect terms, balances, deliveries, revision history and action availability. Download the full JSON statement for the complete record; it is not a tax invoice or delivery certificate.
+
+## Unknown transactions
+
+If a submitted result is unknown, retain the transaction hash and use Check status. Do not resubmit or assume timeout means failure. Stale/offline data disables signing until a successful refresh. Transaction preparation, wallet approval and confirmed settlement are separate stages.
+
+## Earlier funded records
+
+The previous creation screen is retired. Existing-fund recovery remains available at `/recovery`, with direct records at `/recovery/orders/ORDER_ID`. These records retain their original buyer-controlled acceptance and expiry refund. They are not converted to the current dispute policy and cannot be migrated by changing a page URL.
+
+## Validation limits
+
+The 80-usable/20-replacement example is confirmed on testnet using CLI-controlled test identities. Real-network mutual refund/arbitration/fallback validation, v2 browser-wallet signing and archived-state restoration remain open. See EVIDENCE.md for actual results. Do not use real funds.

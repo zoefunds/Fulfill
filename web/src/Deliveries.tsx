@@ -228,7 +228,7 @@ export function Deliveries({
             to their wallets.
           </p>
         </div>
-        <Link reloadDocument className="button soft" to={`/orders/${id}`}>
+        <Link reloadDocument className="button soft" to={`/recovery/orders/${id}`}>
           View settlement
         </Link>
       </header>
@@ -920,7 +920,7 @@ function BatchCard({
                     .map((n) => n.toString(16).padStart(2, "0"))
                     .join("")}
                 </code>{" "}
-                <Link reloadDocument to={`/orders/${id}`}>
+                <Link reloadDocument to={`/recovery/orders/${id}`}>
                   Verify receipt on settlement page
                 </Link>
               </p>

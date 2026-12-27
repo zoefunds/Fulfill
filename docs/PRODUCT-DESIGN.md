@@ -51,4 +51,6 @@ Use real labels, visible focus, keyboard-accessible disclosure controls, polite 
 3. Refine the overview/demo as a concise, distinct product narrative with real evidence.
 4. Inspect every route, role, empty/error/pending state and desktop/tablet/mobile width in a rendered browser. Test actual flows before describing them as live.
 
-Current status: retain the current visual identity, with 28–40px page titles, 23–30px section headings, 20px card headings and 16px body text. V2 agreement routes and checklist deployment are integrated. Desktop and 390px mobile views were reviewed on December 27; full role-based signing checks and v2 profile integration remain pending. This design specification is not evidence that every proposed enhancement is complete.
+Current status: retain the current visual identity, with 28–40px page titles, 23–30px section headings, 20px card headings and 16px body text. V2 agreement routes and checklist deployment are integrated. Desktop and 390px mobile views were reviewed on December 27; full role-based signing checks remain pending; profile discovery now supports current orders for buyers, suppliers and arbitrators. This design specification is not evidence that every proposed enhancement is complete.
+
+The public product uses one creation route, `/orders/new`, and one current detail route, `/orders/:id`. Obsolete agreement URLs redirect there. Earlier records are isolated under `/recovery`; they are not an alternate creation flow.

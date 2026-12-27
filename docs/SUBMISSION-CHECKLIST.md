@@ -6,17 +6,17 @@ This is a readiness record, not a submitted entry. The owner has instructed that
 | --- | --- |
 | Live testnet app | https://fulfill-topaz.vercel.app; deployment and asset checks in EVIDENCE.md |
 | Contract IDs and transaction hashes | EVIDENCE.md links confirmed funding, partial payments and expiry refund |
-| Reproducible frontend | Fresh clone: dependency installation, build and 74 tests passed; 3 live tests skipped |
+| Reproducible frontend | Earlier fresh-clone check recorded in EVIDENCE.md; current standard frontend suite has 86 passing tests and 4 opt-in skips |
 | Contract correctness checks | Fresh target directory: 23 tests passed; scope and remaining limits in AUDIT.md |
 | Source license | Root LICENSE is MIT; third-party notices retain dependency terms |
 | Public full source | Not satisfied: owner explicitly requested private GitHub visibility |
 | AI assistance disclosure | README.md records Codex assistance |
 | Competitor and demand claims | RESEARCH.md; no unique-product or validated-demand claim |
-| Desktop/mobile review | Earlier recorded inspections; latest hero fix needs rendered verification |
+| Desktop/mobile review | Desktop, 390px mobile and 768px tablet checks recorded in EVIDENCE.md; full role/state coverage remains incomplete |
 | Real browser signing | New delivery-ledger signing walkthrough remains unverified |
 | Archival and restoration | Live public-network restoration remains unverified |
 | Eligibility and deadline | Entrant must verify current official rules and countdown |
-| Version 2 protections | Planned in SETTLEMENT-V2.md; dispute policy pending, not deployed |
+| Version 2 protections | Checklist contract deployed and receipt/replacement sequence confirmed; real refund/dispute and browser signing checks still incomplete |
 | Final submission | Requires explicit owner authorization; none submitted |
 
-The demonstration must distinguish CLI-signed transactions, browser read-only checks, local tests and simulations. Do not describe supplier approval, arbitration or disputed-fund protection as live until version 2 is implemented, deployed and tested.
+The demonstration must distinguish CLI-signed transactions, browser read-only checks, local tests and simulations. Do not confuse implemented arbitration controls with completed real-network arbitration validation.
