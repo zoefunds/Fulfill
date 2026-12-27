@@ -310,7 +310,9 @@ export function Profile({
             <h2>Orders linked to this wallet</h2>
             <p>
               Orders are included only after reading the contract and matching
-              your wallet as buyer or supplier.
+              your wallet as buyer or supplier. Discovery uses recent events
+              and locally remembered IDs, so this is not a complete history.
+              Use the lookup below to check an older order by ID.
             </p>
             {busy && <p role="status">Checking Stellar testnet…</p>}
             {error && (

@@ -600,6 +600,16 @@ function Home() {
                 "The supplier submits public links and the buyer may submit counterevidence during the review window. An operator-run worker can ask GenLayer to assess the sources and a trusted relayer may release payment. The worker is not guaranteed to be online, sources can be misleading, and links are publicly visible on chain.",
             },
             {
+              question: "Which evidence links can the worker review?",
+              answer:
+                "The hosted testnet worker currently accepts public HTTPS links on example.org, example.net and raw.githubusercontent.com. It supports up to six distinct links across both parties and up to two direct PNG, JPEG or WebP images of at most 1 MB each. It cannot access private sites, and there is no file uploader. Never publish confidential information in evidence.",
+            },
+            {
+              question: "What if a transaction or evidence review is delayed?",
+              answer:
+                "Check the transaction status and contract state before trying again. An unknown result does not mean a transaction failed. Evidence reviews can also be delayed by worker availability, its daily case deployment limit or network finality; a worker report is not proof of payment.",
+            },
+            {
               question: "What happens if a delivery is submitted twice?",
               answer:
                 "A previously used delivery ID is rejected for the same order. Each acceptance also uses the order's next sequence so a stale signed intent cannot be applied again.",
@@ -673,7 +683,7 @@ export function Faucet({ wallet, connect }: { wallet: string; connect: () => voi
     <div className="detail-cards faucet-cards">
       <section className="panel small-panel">
         <h2>1. Connect your wallet</h2>
-        <p>Connect Varial on Stellar testnet. Previously authorized wallets reconnect when the page loads.</p>
+        <p>Connect Varial on Stellar testnet. The app attempts to restore a previously authorized connection when the page loads; your wallet may ask you to reconnect.</p>
         {wallet ? <p>Connected account: <code>{wallet}</code></p> : <button className="button dark" onClick={connect}>Connect wallet <ArrowRight size={16} /></button>}
         {wallet && <div className="faucet-actions"><button className="button soft" onClick={() => void copyAddress()}>Copy wallet address <Copy size={16} /></button><button className="button soft" disabled={busy} onClick={() => void refresh()}>Refresh balances <RefreshCcw size={16} /></button></div>}
         {state && <p>Account: {state.active ? "active" : "not active"} · XLM: {state.xlm} · USDC: {state.usdc ?? "trustline not established"}</p>}
@@ -836,7 +846,7 @@ function Demo() {
             {
               question: "Does Fulfill verify the shipment?",
               answer:
-                "No. The buyer attests acceptance. The contract verifies the authorization and settlement rules, not physical delivery.",
+                "No. The buyer-controlled demo records the buyer's acceptance. The optional evidence workflow uses a trusted relayer and a model assessment, which can be wrong. Neither proves physical delivery.",
             },
           ]}
         />
