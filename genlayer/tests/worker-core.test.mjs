@@ -115,3 +115,15 @@ test("keeps a nonfinal assessment pending and never relays it", async () => {
   await assert.rejects(advanceTask(state, "case", d), /finality/);
   assert.equal(state.tasks.case.phase, "assessment_submitted");
 });
+
+test('unlimited capacity preserves checkpoints and never retries an uncertain deployment', async () => {
+ const {state,d,saves}=setup();
+ state.tasks.case.phase='prepared'; state.budget.used=2; d.maxDailyDeployments=0;
+ let calls=0;
+ d.deploy=async (_input,before)=>{calls++;await before();throw Error('lost response');};
+ await assert.rejects(advanceTask(state,'case',d),/lost response/);
+ assert.equal(state.budget.used,3);
+ assert.equal(saves.at(-1).tasks.case.phase,'deploying');
+ await assert.rejects(advanceTask(state,'case',d),/reconciliation/);
+ assert.equal(calls,1);
+});

@@ -4,6 +4,10 @@ compatibility_date = "2026-09-28"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
+[vars]
+# 0 disables the daily case cap. Positive integers set a daily deployment cap.
+MAX_DAILY_DEPLOYMENTS = "0"
+
 [[durable_objects.bindings]]
 name = "RELAYER"
 class_name = "FulfillRelayer"

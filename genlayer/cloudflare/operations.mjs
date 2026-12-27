@@ -15,6 +15,12 @@ import { validateWorkerPolicy } from '../worker-config.mjs';
 export const CONTRACT = 'CBJXGDYPYW55PVY2XLZESR6WMXCBN35VUCQWAKYT6YYNRSOVNLNFSNG6';
 export const ORACLE = 'GBOQZK7OFMNMKRDGOTA4KAFSUXUCZ7CZ7KND7GYHDOC7DB74NL563WMG';
 export const BUDGET = 2;
+// BUDGET remains the persisted migration identity; runtime capacity is separate.
+export function deploymentLimit(env) {
+  const value = env.MAX_DAILY_DEPLOYMENTS;
+  if (typeof value !== 'string' || !/^(0|[1-9][0-9]*)$/.test(value) || !Number.isSafeInteger(Number(value))) throw Error('Invalid MAX_DAILY_DEPLOYMENTS');
+  return Number(value);
+}
 export const POLICY = Object.freeze({
   allowedHosts: ['example.org','example.net','raw.githubusercontent.com','fulfill-topaz.vercel.app'],
   allowedContracts: [
@@ -83,7 +89,7 @@ export function createOperations({ env, storage, source }) {
   };
   const argumentsFor = (input, current) => prepareCase(input.expected,input.supplierLinks,input.buyerLinks,input.allowedHosts,current);
   return {
-    maxDailyDeployments:BUDGET,
+    maxDailyDeployments:deploymentLimit(env),
     utcDay:()=>new Date().toISOString().slice(0,10),
     scan: position => scanClaimEvents(server,position,[CONTRACT],ORACLE),
     prepare: async claim => readClaim({...claim,allowedHosts:POLICY.allowedHosts},async()=>snapshot(claim)),

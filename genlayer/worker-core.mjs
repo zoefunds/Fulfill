@@ -30,8 +30,8 @@ export async function advanceTask(state, id, d) {
         !Number.isSafeInteger(used) ||
         used < 0 ||
         !Number.isSafeInteger(d.maxDailyDeployments) ||
-        d.maxDailyDeployments < 1 ||
-        used >= d.maxDailyDeployments
+        d.maxDailyDeployments < 0 ||
+        (d.maxDailyDeployments !== 0 && used >= d.maxDailyDeployments)
       )
         throw Error("Daily testnet deployment budget exhausted");
       state.budget = { day: today, used: used + 1 };
