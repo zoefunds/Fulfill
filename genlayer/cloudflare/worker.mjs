@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Buffer } from 'buffer';
 import source from '../delivery_evidence.py';
-import { runDurableTick, recoverAbandonedInvocation } from './durable-runner.mjs';
+import { runDurableTick, recoverAbandonedInvocation, migratePolicyFingerprint } from './durable-runner.mjs';
 import { createOperations, prepareStellar, probeGenLayer, POLICY, CONTRACT, ORACLE, BUDGET } from './operations.mjs';
 import { workerFingerprint } from '../worker-config.mjs';
 import { Keypair, Networks, rpc } from '@stellar/stellar-sdk';
@@ -9,6 +9,8 @@ import { publicClaim, publicWorkerStatus } from './public-claim.mjs';
 
 globalThis.Buffer ??= Buffer;
 const intervalMs = 60_000;
+const policyFingerprint = workerFingerprint(POLICY,CONTRACT,ORACLE,BUDGET);
+const previousFingerprint = workerFingerprint({...POLICY,allowedHosts:POLICY.allowedHosts.filter(host=>host !== 'fulfill-topaz.vercel.app')},CONTRACT,ORACLE,BUDGET);
 async function authorized(request, token) {
   if (!token || token.length < 32) return false;
   const candidate = request.headers.get('Authorization') ?? '';
@@ -64,7 +66,7 @@ export class FulfillRelayer extends DurableObject {
     if (request.method === 'POST' && path === '/resume') {
       const canResume=await this.ctx.storage.transaction(async tx=>{
         const s=await tx.get('state');
-        if (!s || await tx.get('inflight') || Object.values(s.tasks).some(t=>['deploying','assessing','relaying'].includes(t.phase))) return false;
+        if (!s || s.policyFingerprint !== policyFingerprint || await tx.get('inflight') || Object.values(s.tasks).some(t=>['deploying','assessing','relaying'].includes(t.phase))) return false;
         await tx.put('paused',false); return true;
       });
       if (!canResume) return new Response('Reconciliation required before resuming',{status:409});
@@ -74,6 +76,10 @@ export class FulfillRelayer extends DurableObject {
     if (request.method === 'POST' && path === '/recover-abandoned') {
       try { const result=await recoverAbandonedInvocation(this.ctx.storage); await this.ctx.storage.deleteAlarm(); return Response.json(result); }
       catch { return new Response('Invocation is not safely recoverable; inspect state and both networks',{status:409}); }
+    }
+    if (request.method === 'POST' && path === '/migrate-policy') {
+      try { return Response.json(await migratePolicyFingerprint(this.ctx.storage,previousFingerprint,policyFingerprint)); }
+      catch { return new Response('Policy migration requires a paused, reconciled worker',{status:409}); }
     }
     if (request.method === 'POST' && path === '/pause') {
       const paused=await this.ctx.storage.transaction(async tx=>{
@@ -108,7 +114,7 @@ export class FulfillRelayer extends DurableObject {
     if (await this.ctx.storage.get('paused')) return;
     try {
       const ops=createOperations({env:this.env,storage:this.ctx.storage,source});
-      const failures=await runDurableTick(this.ctx.storage,ops);
+      const failures=await runDurableTick(this.ctx.storage,{...ops,policyFingerprint});
       await this.ctx.storage.put('lastTick',{at:Date.now(),failed:failures.length});
       console.log(JSON.stringify({event:'tick',failed:failures.length}));
     } catch (error) {

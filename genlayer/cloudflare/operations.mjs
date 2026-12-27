@@ -16,7 +16,7 @@ export const CONTRACT = 'CBJXGDYPYW55PVY2XLZESR6WMXCBN35VUCQWAKYT6YYNRSOVNLNFSNG
 export const ORACLE = 'GBOQZK7OFMNMKRDGOTA4KAFSUXUCZ7CZ7KND7GYHDOC7DB74NL563WMG';
 export const BUDGET = 2;
 export const POLICY = Object.freeze({
-  allowedHosts: ['example.org','example.net','raw.githubusercontent.com'],
+  allowedHosts: ['example.org','example.net','raw.githubusercontent.com','fulfill-topaz.vercel.app'],
   allowedContracts: [
     {address:'CDF7YKPP7SZDSEVJGJVHSMCBMZDUV4LMGEG7O3JIGJHRGRLGZ262CE2U',wasmHash:'f64e15560ee33a4e1a43e9af8390c731837a0998b05dfdb037a9010b5a9a3922'},
     {address:CONTRACT,wasmHash:'2593266d03d3750c9bfabff78388590a692e8e51256ef032a4277050beef1193'},

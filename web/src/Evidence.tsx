@@ -854,7 +854,8 @@ export function Evidence({
               links can be included across both parties; image support is
               limited to two direct images. Links and manifests are public on
               chain. The hosted worker currently accepts example.org,
-              example.net and raw.githubusercontent.com only. The frontend
+              example.net, raw.githubusercontent.com and fulfill-topaz.vercel.app.
+              The frontend
               host list alone does not guarantee the worker accepts a link.
             </p>
             <p className="hint">

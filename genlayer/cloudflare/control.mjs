@@ -2,7 +2,7 @@
 import { homedir } from 'node:os';
 import { lstat, readFile } from 'node:fs/promises';
 const base=process.env.FULFILL_RELAYER_URL;
-const paths={status:['GET','/status'],health:['GET','/health'],pause:['POST','/pause'],resume:['POST','/resume'],'recover-abandoned':['POST','/recover-abandoned']};
+const paths={status:['GET','/status'],health:['GET','/health'],pause:['POST','/pause'],resume:['POST','/resume'],'recover-abandoned':['POST','/recover-abandoned'],'migrate-policy':['POST','/migrate-policy']};
 try {
   const action=process.argv[2];
   if (!base || !/^https:\/\/[a-z0-9.-]+\.workers\.dev$/.test(base) || !paths[action] || process.argv.length !== 3) throw Error('Set FULFILL_RELAYER_URL and choose status, health, pause, resume or recover-abandoned');

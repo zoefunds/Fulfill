@@ -37,7 +37,7 @@ export function parseConfiguredHosts(input: string): string[] {
 }
 
 export const EVIDENCE_HOSTS = parseConfiguredHosts(
-  import.meta.env.VITE_EVIDENCE_HOSTS ?? "example.org,example.net,raw.githubusercontent.com",
+  import.meta.env.VITE_EVIDENCE_HOSTS ?? "example.org,example.net,raw.githubusercontent.com,fulfill-topaz.vercel.app",
 );
 
 export function oracleClient(publicKey?: string) {

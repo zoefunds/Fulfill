@@ -33,6 +33,10 @@ describe("public evidence manifests", () => {
     expect(makeManifest(url).links).toEqual([url]);
     expect(() => makeManifest("https://github.com/stellar/stellar-protocol/blob/main/README.md")).toThrow();
   });
+  it("accepts the public Fulfill digital test fixture", () => {
+    const url = "https://fulfill-topaz.vercel.app/test-evidence/digital-item.txt";
+    expect(makeManifest(url).links).toEqual([url]);
+  });
   it("rejects private, unsupported, duplicate and secret-bearing URLs", () => {
     for (const value of [
       "",

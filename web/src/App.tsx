@@ -607,7 +607,7 @@ function Home() {
             {
               question: "Which evidence links can the worker review?",
               answer:
-                "The hosted testnet worker currently accepts public HTTPS links on example.org, example.net and raw.githubusercontent.com. It supports up to six distinct links across both parties and up to two direct PNG, JPEG or WebP images of at most 1 MB each. It cannot access private sites, and there is no file uploader. Never publish confidential information in evidence.",
+                "The hosted testnet worker currently accepts public HTTPS links on example.org, example.net, raw.githubusercontent.com and fulfill-topaz.vercel.app. It supports up to six distinct links across both parties and up to two direct PNG, JPEG or WebP images of at most 1 MB each. It cannot access private sites, and there is no file uploader. Never publish confidential information in evidence.",
             },
             {
               question: "What if a transaction or evidence review is delayed?",
@@ -1132,8 +1132,9 @@ export function Create({
               compromised, and may be offline. Frontend evidence hosts: {EVIDENCE_HOSTS.length ? EVIDENCE_HOSTS.join(", ") : "none configured"}.
               The worker must separately approve each host. Do not use real
               funds or private information. The hosted worker currently accepts
-              example.org, example.net and raw.githubusercontent.com only and
-              has a limited daily case deployment budget. A supported verdict does
+              example.org, example.net, raw.githubusercontent.com and
+              fulfill-topaz.vercel.app. It has a limited daily case deployment
+              budget. A supported verdict does
               not prove delivery or guarantee a payout.
             </p>
             <label htmlFor="review-seconds">Minimum review period in seconds</label>

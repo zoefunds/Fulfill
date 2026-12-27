@@ -8,6 +8,7 @@ export async function runDurableTick(storage, dependencies) {
     if (await tx.get("inflight")) throw Error("Previous worker invocation requires reconciliation");
     const current = await tx.get("state");
     if (!current || current.version !== 1 || !current.position || !current.tasks) throw Error("Worker has not been initialized");
+    if (dependencies.policyFingerprint && current.policyFingerprint !== dependencies.policyFingerprint) throw Error("Worker policy requires reconciliation");
     await tx.put("inflight", { startedAt: Date.now() });
     return current;
   });
@@ -20,6 +21,23 @@ export async function runDurableTick(storage, dependencies) {
   } finally {
     await storage.delete("inflight");
   }
+}
+
+/** Change only the pinned policy fingerprint after an idle, fully reconciled pause. */
+export async function migratePolicyFingerprint(storage, previous, next) {
+  return storage.transaction(async tx => {
+    const current = await tx.get('state');
+    if (!await tx.get('paused') || await tx.get('inflight') || !current ||
+        current.policyFingerprint !== previous || !current.tasks ||
+        Object.values(current.tasks).some(t => !['queued','settled','no_payment'].includes(t?.phase)))
+      throw Error('Policy migration requires a paused, reconciled worker');
+    const journal = await tx.list({prefix:'verdict:',limit:1000});
+    if (journal.size >= 1000 || [...journal.values()].some(entry => entry?.status !== 'confirmed'))
+      throw Error('Policy migration requires reconciled reservations');
+    current.policyFingerprint = next;
+    await tx.put('state',current);
+    return {migrated:true,paused:true};
+  });
 }
 
 /** Only clear an abandoned invocation after the alarm's maximum lifetime and a safety margin. */
