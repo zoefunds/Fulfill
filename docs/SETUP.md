@@ -60,3 +60,16 @@ stellar contract deploy --wasm target/wasm32v1-none/release/fulfill_settlement_v
 Use `--config-dir` for a non-default CLI identity directory. Set the returned address as `VITE_SETTLEMENT_V2_CONTRACT_ID`. Do not change an existing funded contract's identity or claim old orders migrated. Recorded demo IDs belong to the recorded deployment, so a new instance needs its own verified demonstration. The constructor and schema must match SETTLEMENT-V2.md.
 
 From the linked `web` Vercel project, `vercel --prod` deploys the frontend; it does not deploy contracts. Never put signing keys in frontend or Vercel configuration. See EVIDENCE.md for actual deployment results. Earlier core/companion deployment scripts and SETUP-history.md are retained solely for historical reproduction and recovery, not as current setup instructions.
+
+
+## Read-only order and storage verification
+
+After installing the web dependencies, run from the repository root:
+
+```sh
+node web/scripts/verify-order.mjs 3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011
+```
+
+This requires no wallet or secret. It checks the RPC testnet passphrase, reads the current order and every current delivery directly from ledger entries, checks category conservation and exact payment/refund accounting, and rejects a revision change during the read. Output includes observed ledger numbers, live-until ledger numbers and ledger-key XDR for later diagnosis. It does not extend TTL, restore entries, send transactions, verify historical revisions or prove aggregate contract solvency.
+
+An absent live entry may be archived, missing or associated with a different deployment. The script fails instead of interpreting absence as a new order or zero liability. Do not recreate or fund the same business obligation in response. The installed CLI exposes `stellar contract restore --help`, but a complete public-network archive/restore/replay test remains outstanding. Do not treat restoring a still-live entry as evidence of archival recovery. The frontend does not enable the SDK's automatic restoration option, which can sign and submit a separate transaction during simulation.

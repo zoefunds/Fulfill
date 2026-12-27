@@ -18,6 +18,7 @@ December 27, 2026. Scope: current agreed-order contract, website workflow, recov
 | Frontend | 90 tests passed, 4 opt-in skipped; two current read-only live tests passed; TypeScript/Vite build passed |
 | Contract tests | Current workspace run: 40 passed, comprising 16 core, 7 companion, 17 current-contract tests |
 | Responsive design | Existing visual identity retained; smaller typography, evenly spaced surfaces and readable inline notice colours reviewed in desktop/mobile/tablet browsers |
+| Read-only accounting/TTL verifier | Direct-ledger script verified the checklist example and all three refund/resolution examples; absent records fail closed; does not prove restoration |
 | Secrets/network | Testnet only; no keys in frontend; no mainnet deployment or submission |
 
 ## Remaining requirements and uncertainty
