@@ -1,5 +1,11 @@
 # Evidence: Stellar testnet deployments
 
+## Read-only recheck on 2026-12-27 at 09:14 UTC
+
+`node web/scripts/verify.mjs` read the configured Stellar testnet contract and Circle testnet USDC SAC. For order `4ee3cdd73b90a653f5a8cd313eae9574a1f93b3f0723e0c5b63a280d91479697`, it found 10 units funded, 7 accepted, 7 USDC released, no refund and 3 USDC remaining. The reported contract token balance was also 3 USDC. This verifies that order's arithmetic at the time of the read, not aggregate contract liabilities.
+
+Three opt-in jsdom integration checks passed against live services: `npm run test:live --prefix web` read the recorded order; `VITE_FULFILL_LIVE_TEST=1 VITE_RELAYER_STATUS_URL=<hosted-worker-origin> npx vitest run src/live-evidence.test.tsx` from `web/` read the hosted no-payment report and its assessment ID; and `VITE_FULFILL_LIVE_TEST=1 npx vitest run src/live-profile.test.tsx` from `web/` read a test account and located a known sandbox order and claim. These are read-only automated checks, not real-browser wallet, signing, image interpretation, or positive hosted payout tests. Historical IDs, RPC event retention and resettable testnets can make them fail later.
+
 Recorded 2026-12-26 UTC. This is unaudited testnet software. The current frontend uses Circle testnet USDC, described in the final section below. Acceptance is the buyer's attestation, not proof of delivery. The following earlier deployment and the [previous interface](EVIDENCE-v1.md) are historical.
 
 ## Historical deployment and asset
