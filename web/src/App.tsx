@@ -174,10 +174,12 @@ export function App() {
           role="status"
           aria-label="Unconfirmed transaction"
         >
-          <strong>Transaction status needs checking</strong>
+          <strong>Waiting for transaction confirmation</strong>
           <p>
-            Signing is paused until this transaction is confirmed or fails. A
-            missing result does not mean it failed; do not submit it again.
+            This can appear briefly while Stellar processes the transaction.
+            Signing is paused to prevent duplicates. If this message remains,
+            check the status below; a missing result does not mean it failed.
+            Do not submit it again while the outcome is unknown.
           </p>
           <p className="pending-identifier">
             Transaction: <code>{pendingTransaction.hash}</code>

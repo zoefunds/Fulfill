@@ -248,6 +248,9 @@ describe("pending transaction banner", () => {
     expect(
       screen.getByLabelText("Unconfirmed transaction").textContent,
     ).toContain(pendingRecord.deliveryId);
+    expect(screen.getByLabelText("Unconfirmed transaction").textContent).toContain(
+      "This can appear briefly while Stellar processes the transaction",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Check status" }));
     expect(
       await screen.findByText(/Its status is unknown; do not resubmit/),
