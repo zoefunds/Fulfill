@@ -34,6 +34,7 @@ import { withReadTimeout } from "./domain/readTimeout";
 import { ReceiptChecklist } from "./components/ReceiptChecklist";
 import { Deadline } from "./components/Deadline";
 import { CopyButton } from "./components/CopyButton";
+import { FulfillmentSummary } from "./components/FulfillmentSummary";
 import { formatDuration } from "./domain/time";
 import { Pagination, pageSize } from "./components/Pagination";
 import { saveVerifiedOrders } from "./domain/savedOrders";
@@ -653,6 +654,7 @@ export function Agreement({
               </article>
             ))}
           </div>
+          <FulfillmentSummary order={order} batches={rows} />
           <section className="panel agreement-terms">
             <h2>
               {!active
@@ -796,8 +798,13 @@ export function Agreement({
             <h2>Deliveries and receipt reports</h2>
             {rows.length === 0 && (
               <p>
-                No shipment has been recorded. The supplier can record one after
-                accepting the terms.
+                {!active
+                  ? "This order settled without a recorded shipment. Review the refund totals above."
+                  : now >= (order.agreed ? order.terms.ship_by : order.terms.accept_by)
+                    ? "No shipment was recorded before the deadline. The buyer can review the unshipped refund above."
+                    : order.agreed
+                      ? "No shipment has been recorded. The supplier can record the first delivery before the shipment deadline."
+                      : "No shipment has been recorded. The supplier must accept the order terms before recording a delivery."}
               </p>
             )}
             <div className="batch-list">

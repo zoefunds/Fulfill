@@ -13,7 +13,7 @@ This is a readiness record, not a submitted entry. The owner has instructed that
 | AI assistance disclosure | README.md records Codex assistance |
 | Competitor and demand claims | RESEARCH.md; no unique-product or validated-demand claim |
 | Desktop/mobile review | Desktop, 390px mobile and 768px tablet checks recorded in EVIDENCE.md; full role/state coverage remains incomplete |
-| Real browser signing | Production buyer creation/report/replacement confirmed; a second order confirms supplier agreement/shipment/replacement via Varial. Refund/dispute/arbitrator extension paths remain unverified; see BROWSER-TEST.md |
+| Real browser signing | Production buyer creation/report/replacement confirmed; a second order confirms supplier agreement/shipment/replacement via Varial. Supplier mutual-refund approval, arbitrator award, timeout dispute and fallback also confirmed. Buyer-before-deadline dispute and remaining refund paths are not fully covered; see BROWSER-TEST.md |
 | Archival and restoration | Live public-network restoration remains unverified |
 | Eligibility and deadline | Entrant must verify current official rules and countdown |
 | Version 2 protections | Checklist contract deployed and receipt/replacement sequence confirmed; mutual refund, arbitration and fallback also confirmed; browser signing still incomplete |

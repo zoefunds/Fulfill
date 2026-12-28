@@ -15,11 +15,11 @@ Updated December 28, 2026. Scope: current agreed-order contract, website workflo
 | Current profile | Contract-verified buyer/supplier/arbitrator roles, bounded event discovery and manual lookup; real read-only profile test passes |
 | Statements/history | Current order JSON and CSV snapshots include all current deliveries; production JSON/CSV downloads parsed and matched; numbered history is separately paginated in the UI, not included in this export |
 | Recovery of existing funds | Earlier records retained under `/recovery`; original permissions remain unchanged; no obsolete creation option |
-| Frontend | 101 tests passed, 4 opt-in skipped; two current read-only live tests passed; TypeScript/Vite build passed |
+| Frontend | 105 tests passed, 4 opt-in skipped; two current read-only live tests passed; TypeScript/Vite build passed |
 | Contract tests | Current workspace run: 40 passed, comprising 16 core, 7 companion, 17 current-contract tests |
 | Responsive design | Existing visual identity retained; smaller typography, evenly spaced surfaces and readable inline notice colours reviewed in desktop/mobile/tablet browsers |
 | Read-only accounting/TTL verifier | Direct-ledger script verified the checklist example and all three refund/resolution examples; absent records fail closed; does not prove restoration |
-| Order usability | IDs and participant addresses have copy controls; deposited/held/released/refunded amounts are visible; exact sub-hour inspection durations no longer truncate to zero |
+| Order usability | Exclusive quantity summary with text counts and segmented bar; IDs and participant addresses have copy controls; deposited/held/released/refunded amounts are visible; exact sub-hour inspection durations no longer truncate to zero |
 | Wallet identity | Shared signer pins reviewed source, checks current wallet/testnet and returned signer, rejects changed envelopes; regression checks pass |
 | Secrets/network | Testnet only; no keys in frontend; no mainnet deployment or submission |
 
