@@ -273,3 +273,9 @@ On December 28, the owner explicitly confirmed that the fresh-wallet USDC trustl
 The owner supplied public testnet account GAFMBATFALCTRGASYSM4NETRYBZ2GBDYTAUYWCBOLW6YPGCTKVLIVKAY after reporting successful signing and showing the active-trustline screenshot. Horizon independently confirms successful transaction 85b0d97c67591fad4027ca19badd9fcad7722f641024c9a6da0c78f44ca6c5a0 at ledger 6488913, December 28, 2026 14:30:26 UTC. Its single operation is change_trust for USDC with the configured Circle testnet issuer. The current trustline is authorized and has a zero USDC balance. Evidence: evidence/browser-trustline.json.
 
 This closes the pending transaction verification for the owner's reported browser test. The agent did not directly observe the signing interaction. It does not prove archival restoration or broader trustline failure cases.
+
+## Submission packaging decision, December 28
+
+The owner explicitly directed finalization with genuine archival recovery disclosed as unverified. Final diagnostic reads at ledger 6489044 found the current instance, code, order, batch and revision-4 history live; the earlier order remained live for 89,939 ledgers. No restoration was submitted and no archival pass is claimed. Fresh-wallet trustline transaction verification is confirmed in the preceding section and supersedes earlier pending status entries.
+
+Final changes are documentation only: README submission-package link, corrected demo trustline status, explicit archival disclosure, readiness checklist and copy-ready submission text. The application remains the previously verified production build. Repository visibility remains private under the owner's instruction; no submission or mainnet deployment was performed.

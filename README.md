@@ -356,6 +356,10 @@ Research covers Trustless Work and conventional procurement/receipt reconciliati
 | [SUBMISSION-CHECKLIST](docs/SUBMISSION-CHECKLIST.md) | Readiness and owner-controlled submission requirements |
 | [DEPENDENCIES](docs/DEPENDENCIES.md) | Dependency license inventory |
 
+## Submission package
+
+[SUBMISSION.md](docs/SUBMISSION.md) contains a concise project description, judge links, verification summary and disclosure text. The owner approved finalizing today’s materials with genuine public-testnet archival recovery explicitly unverified. This is a disclosed limitation, not a passing recovery test.
+
 ## License, AI assistance and submission status
 
 Fulfill source is licensed under [MIT](LICENSE). Dependencies retain their own licenses. Stellar SDK and Varial SDK declare Apache-2.0; React is MIT; Lucide is ISC. The Stellar logo sourced from Simple Icons is CC0-1.0 subject to the trademark owner's policy. See [frontend third-party notices](web/public/THIRD-PARTY-NOTICES.txt). A complete redistribution review remains open.

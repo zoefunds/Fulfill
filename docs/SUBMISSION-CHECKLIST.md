@@ -14,9 +14,11 @@ This is a readiness record, not a submitted entry. The owner has instructed that
 | Competitor and demand claims | RESEARCH.md; no unique-product or validated-demand claim |
 | Desktop/mobile review | Desktop, 390px mobile and 768px tablet checks recorded in EVIDENCE.md; full role/state coverage remains incomplete |
 | Real browser signing | Production buyer creation/report/replacement confirmed; a second order confirms supplier agreement/shipment/replacement via Varial. Supplier mutual-refund approval, arbitrator award, timeout dispute and fallback also confirmed. Buyer-before-deadline dispute and buyer approval of a supplier refund also confirmed. Remaining refund variants are not fully covered. Fresh-account trustline signing is user-reported successful; its transaction is independently confirmed in evidence/browser-trustline.json. See BROWSER-TEST.md |
-| Archival and restoration | Live public-network restoration remains unverified |
+| Archival and restoration | Explicitly disclosed as unverified for this submission, as authorized by the owner on December 28. Tooling and unsigned restore simulation passed; no genuine archived record was restored. |
 | Eligibility and deadline | Entrant must verify current official rules and countdown |
 | Version 2 protections | Checklist contract deployed and receipt/replacement sequence confirmed; mutual refund, arbitration and fallback also confirmed; browser signing still incomplete |
 | Final submission | Requires explicit owner authorization; none submitted |
 
 The demonstration must distinguish CLI-signed transactions, browser read-only checks, local tests and simulations. Separate production Varial arbitration and fallback transactions are confirmed in the evidence records; neither CLI nor browser examples establish comprehensive security coverage.
+
+Submission text and the owner’s final actions are collected in [SUBMISSION.md](SUBMISSION.md). Packaging is finalized; this does not mean eligibility, public-source access or every verification gate is satisfied.

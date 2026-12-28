@@ -23,6 +23,6 @@ Do not submit or deploy mainnet without explicit owner authorization. The reposi
 - **0:30–1:20:** Open the guided demo and its completed order. Explain the recorded 80 usable / 20 damaged report and the exact 0.08-USDC payment. These are already confirmed transactions, not a live shipment or a newly signed demo.
 - **1:20–2:00:** Expand delivery history. Show the supplier replacement declaration and buyer confirmation under the same delivery ID, then the final 0.02-USDC payment.
 - **2:00–2:30:** Download a current JSON or CSV statement. Show the deposited, released, refunded and held totals. Use a transaction link for independent inspection.
-- **2:30–3:00:** Explain supplier agreement, partial payments, mutual refunds and the agreed arbitrator/fallback. Disclose that physical delivery is declared by participants; public archival recovery and fresh-wallet trustline signing remain unverified.
+- **2:30–3:00:** Explain supplier agreement, partial payments, mutual refunds and the agreed arbitrator/fallback. Disclose that physical delivery is declared by participants; genuine public archival recovery remains unverified. The owner-reported fresh-wallet trustline test has an independently confirmed transaction.
 
 For a new live transaction demonstration, follow [BROWSER-TEST.md](BROWSER-TEST.md) with dedicated testnet accounts and funded trustlines. Do not rush a wallet approval or resubmit a transaction with unknown status to fit the presentation time.
