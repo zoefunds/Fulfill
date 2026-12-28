@@ -14,7 +14,7 @@ After signing, the frontend compares the signed transaction hash with the SDK's 
 
 Local tests do not establish security. One competing-acceptance test on testnet is documented in [EVIDENCE.md](EVIDENCE.md), but it does not establish correctness for every race. Archival and restoration, full property coverage, broader account/trustline failure cases and remaining role-specific wallet interactions remain unverified. Production Varial creation, receipt payment and replacement confirmation are confirmed in evidence/browser-wallet-settlement.json. Testnet may reset. No secrets should be committed.
 
-Both current orders and recovery use Circle's Stellar testnet USDC, using the Circle testnet issuer. Friendbot funds XLM only; Circle's faucet and its verification are separate. Both parties need a trustline, and issuer controls can restrict the asset. The web trustline flow verifies the connected wallet and testnet, compares signed and prepared transaction hashes, and records uncertain submissions; it still requires real browser-wallet testing. The asset is testnet-only.
+Both current orders and recovery use Circle's Stellar testnet USDC, using the Circle testnet issuer. Friendbot funds XLM only; Circle's faucet and its verification are separate. Both parties need a trustline, and issuer controls can restrict the asset. The web trustline flow verifies the connected wallet and testnet, compares signed and prepared transaction hashes, and records uncertain submissions; the owner reports successful browser signing and the matching transaction is independently confirmed in evidence/browser-trustline.json. The asset is testnet-only.
 
 ## Shared delivery ledger
 

@@ -39,3 +39,9 @@ The observed review omitted the selected reason from its confirmation text. Adde
 ## User-reported fresh-wallet trustline result
 
 On December 28, the owner explicitly confirmed that the fresh-wallet USDC trustline test worked. This is a user-reported browser result. No public account address or transaction hash has yet been supplied, so independent network verification, exact operation details and ledger confirmation remain pending. This report does not claim archived-record restoration succeeded; that separate gate remains open.
+
+## Independently confirmed fresh-wallet trustline
+
+The owner supplied public testnet account GAFMBATFALCTRGASYSM4NETRYBZ2GBDYTAUYWCBOLW6YPGCTKVLIVKAY after reporting successful signing and showing the active-trustline screenshot. Horizon independently confirms successful transaction 85b0d97c67591fad4027ca19badd9fcad7722f641024c9a6da0c78f44ca6c5a0 at ledger 6488913, December 28, 2026 14:30:26 UTC. Its single operation is change_trust for USDC with the configured Circle testnet issuer. The current trustline is authorized and has a zero USDC balance. Evidence: evidence/browser-trustline.json.
+
+This closes the pending transaction verification for the owner's reported browser test. The agent did not directly observe the signing interaction. It does not prove archival restoration or broader trustline failure cases.

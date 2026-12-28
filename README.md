@@ -205,7 +205,7 @@ Never place secret keys in frontend environment variables or Vercel configuratio
 5. Request USDC from Circle Faucet for the **buyer's public wallet address**, not the escrow contract address. Complete Circle's verification yourself.
 6. Refresh balances, review the parties and confirm the testnet network before signing.
 
-Previously authorized wallet connections reconnect when supported by the wallet; a locked wallet or changed permission may still require interaction. Connecting is not a blanket authorization to sign. The owner reports successful fresh-account browser USDC trustline signing; independent verification awaits the public account or transaction hash.
+Previously authorized wallet connections reconnect when supported by the wallet; a locked wallet or changed permission may still require interaction. Connecting is not a blanket authorization to sign. The owner reports successful fresh-account browser USDC trustline signing; the matching transaction is independently confirmed in [trustline evidence](docs/evidence/browser-trustline.json).
 
 ## Build and test
 
@@ -322,7 +322,7 @@ The frontend is untrusted for these rules. UI validation, disabled buttons and l
 
 **Archival:** persistent records and contract code can be archived. Read-only simulation does not commit TTL renewal. The recovery planner and unsigned restore simulation were checked, but a genuine public-network archive → restore → stale-payment rejection test remains unverified. Automatic SDK restoration is disabled. Follow [ARCHIVAL-RECOVERY.md](docs/ARCHIVAL-RECOVERY.md); do not interpret missing live data as permission to recreate an obligation.
 
-**Trustlines and assets:** issuer controls, missing trustlines and external faucet limits may block transfers. Fresh-wallet browser trustline signing is user-reported successful, with independent transaction verification pending. Some refund variants remain unverified. Testnet can reset.
+**Trustlines and assets:** issuer controls, missing trustlines and external faucet limits may block transfers. Fresh-wallet browser trustline signing is user-reported successful and its transaction is independently confirmed. Some refund variants remain unverified. Testnet can reset.
 
 **Physical delivery and disputes:** receipt conditions are participant declarations. The parties trust their selected arbitrator before its deadline and explicitly accept the fallback afterward. The app is not an oracle, arbitrator marketplace or legal adjudication service.
 

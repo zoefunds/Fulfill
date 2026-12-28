@@ -1,0 +1,20 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "source": "Stellar testnet Horizon",
+  "wallet": "GAFMBATFALCTRGASYSM4NETRYBZ2GBDYTAUYWCBOLW6YPGCTKVLIVKAY",
+  "transaction": {
+    "hash": "85b0d97c67591fad4027ca19badd9fcad7722f641024c9a6da0c78f44ca6c5a0",
+    "successful": true,
+    "ledger": 6488913,
+    "created_at": "2026-12-28T14:30:26Z",
+    "operation_count": 1
+  },
+  "operation": {
+    "type": "change_trust",
+    "asset_code": "USDC",
+    "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "limit": "922337203685.4775807"
+  },
+  "browserEvidence": "Owner reported successful fresh-wallet signing and supplied a screenshot showing USDC trustline already active. The signing interaction was not directly observed by the agent.",
+  "scope": "Independently confirmed transaction and matching asset. Does not establish archived-record restoration."
+}
