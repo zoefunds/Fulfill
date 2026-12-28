@@ -257,3 +257,9 @@ No new features were added. Final standard run passed 106 frontend tests (4 opt-
 The direct-ledger verifier rechecked the main demo order at ledger 6488679: deposited=1000000, released=1000000, refunded=0, held=0 atomic testnet USDC, with 100 paid units and zero remaining damage. Production Chrome also loaded the connected wallet profile, exact 33.4915000-USDC balance, five verified linked orders and recent successful transactions. No new signature or transfer occurred.
 
 README now reflects the confirmed buyer dispute, counterparty refund, arbitrator and fallback browser coverage. DEMO includes a timed three-minute walkthrough explicitly using previously confirmed fictional records. Genuine archived-record restoration, fresh-wallet trustline signing and remaining refund variants are still unverified. Repository visibility remains private; eligibility/deadline and public-source requirements remain owner-controlled submission gates.
+
+## Final release and judge documentation
+
+Frontend deployment dpl_FmvLh8mHUda5n3RHQE8MyB63Q9x5 completed READY and was aliased to https://fulfill-topaz.vercel.app. The production demo returned HTTP success and serves main-_f8SNKjI.js and main-YOniLghL.css, matching the checked application build. Deployment used repository commit 2522652; subsequent commit 82410db changes README and settlement documentation only, not application code.
+
+The judge-facing README now documents the complete current workflow, verified transaction records, exact setup and test commands, architecture, deployment identifiers and remaining limitations. Its local Markdown links were checked and all resolved. No new feature, contract deployment, financial transaction, visibility change or submission was made in this documentation pass.

@@ -6,7 +6,7 @@ This is a readiness record, not a submitted entry. The owner has instructed that
 | --- | --- |
 | Live testnet app | https://fulfill-topaz.vercel.app; deployment and asset checks in EVIDENCE.md |
 | Contract IDs and transaction hashes | EVIDENCE.md links confirmed funding, partial payments and expiry refund |
-| Reproducible frontend | Clean checkout of 6113eff: npm ci, 105 passing tests, 4 opt-in skips and production build passed |
+| Reproducible frontend | Clean checkout of 6113eff: npm ci, 105 then-current tests, 4 opt-in skips and build passed. Final working-tree release: 106 tests and build passed; two live tests passed sequentially after an initial network timeout. |
 | Contract correctness checks | Clean checkout with fresh target directory: all 40 tests passed; scope and remaining limits in AUDIT.md |
 | Source license | Root LICENSE is MIT; third-party notices retain dependency terms |
 | Public full source | Not satisfied: owner explicitly requested private GitHub visibility |
