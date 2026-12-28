@@ -1,0 +1,130 @@
+{
+  "id": "114087617dca5e55171b68fd4233128d884078e12d9d74cc404bd388cc97cbec",
+  "terms": {
+    "accept_by": 1798524519,
+    "ship_by": 1798610919,
+    "inspection_seconds": 86400,
+    "arbitration_seconds": 86400,
+    "arbitrator": "GA4B4MIYIDM3D5YYM2O3JHJGKLF32Y6BM7DHOOGRGWAJ4VYGB7QIFBZY",
+    "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+    "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+    "quantity": 1,
+    "unit_price": "10000",
+    "fallback_supplier_bps": 2500
+  },
+  "steps": [
+    {
+      "action": "create",
+      "hash": "411603501d8e277230379563ca7582913af6a45233817cf72a75a60c42c8fb04",
+      "signing": "Dedicated CLI signer",
+      "status": "SUCCESS",
+      "ledger": 6482893
+    },
+    {
+      "action": "agree",
+      "hash": "79f81a2ed06c58759052416b7242060b8a0ee1d35cd45a4cd311832379a2ee62",
+      "signing": "Dedicated CLI signer",
+      "status": "SUCCESS",
+      "ledger": 6482895
+    },
+    {
+      "action": "deliver",
+      "hash": "0bf96cdc8cc452240b39b6803cfcfd1100cd5cda14d54813162aa3908b270ce1",
+      "signing": "Dedicated CLI signer",
+      "status": "SUCCESS",
+      "ledger": 6482897
+    },
+    {
+      "action": "dispute",
+      "hash": "d1659a3f965c744aa7a7c30a8de29a30ba260400a6ce0994d7041eba73832023",
+      "signing": "Dedicated CLI signer",
+      "status": "SUCCESS",
+      "ledger": 6482898
+    },
+    {
+      "action": "resolve",
+      "hash": "fc7e3b95f9f500ceb9fe820100e1f56381bd78b106ba520a153442648f420d0b",
+      "signing": "Production Varial arbitrator browser wallet",
+      "status": "SUCCESS",
+      "ledger": 6482912
+    }
+  ],
+  "beforeResolutionBalances": {
+    "buyer": "23.7902500",
+    "supplier": "1.0167500"
+  },
+  "afterResolutionBalances": {
+    "buyer": "23.7906500",
+    "supplier": "1.0173500"
+  },
+  "network": "Stellar testnet",
+  "status": "Complete: arbitrator Varial settlement, 60/40 split and zero held independently verified",
+  "verifiedState": {
+    "network": "Stellar testnet",
+    "contract": "CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT",
+    "orderId": "114087617dca5e55171b68fd4233128d884078e12d9d74cc404bd388cc97cbec",
+    "verified": true,
+    "scope": "One live order and its current deliveries. Does not verify aggregate token solvency, historical revisions, archived records or physical delivery.",
+    "amounts": {
+      "deposited": "10000",
+      "released": "6000",
+      "refunded": "4000",
+      "held": "0"
+    },
+    "order": {
+      "value": {
+        "agreed": true,
+        "batches": 1,
+        "deposited": "10000",
+        "refunded": "4000",
+        "released": "6000",
+        "revision": "4",
+        "terms": {
+          "accept_by": "1798524519",
+          "arbitration_seconds": "86400",
+          "arbitrator": "GA4B4MIYIDM3D5YYM2O3JHJGKLF32Y6BM7DHOOGRGWAJ4VYGB7QIFBZY",
+          "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+          "fallback_supplier_bps": 2500,
+          "inspection_seconds": "86400",
+          "quantity": "1",
+          "ship_by": "1798610919",
+          "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+          "unit_price": "10000"
+        },
+        "unshipped": "0"
+      },
+      "liveUntilLedgerSeq": 6603852,
+      "observedLedger": 6482914,
+      "keyXdr": "AAAABgAAAAGO+s123JW0ZHGJEn4O7gKa6gRpxwxeW86QIQnUOG8newAAABAAAAABAAAAAgAAAA8AAAAFT3JkZXIAAAAAAAANAAAAIBFAh2F9yl5VFxto/UIzEo2IQHjhLZ10zEBL04jMl8vsAAAAAQ=="
+    },
+    "deliveries": [
+      {
+        "value": {
+          "awaiting": "0",
+          "buyer_award": "4000",
+          "damaged": "0",
+          "delivery_id": "bdda640e95cc8c4216145ae4ad411fbff1174817e0ecfe56330c08b9baaa2a12",
+          "disputed": "0",
+          "inspection_end": "1798524546",
+          "label": "Fictional arbitration browser test",
+          "missing": "0",
+          "paid": "0",
+          "pending": "0",
+          "reason": 2,
+          "refunded": "0",
+          "replacement_pending": "0",
+          "replacement_reference": "",
+          "resolution_end": "1798610946",
+          "resolved": "1",
+          "revision": "3",
+          "sent": "1",
+          "supplier_award": "6000"
+        },
+        "liveUntilLedgerSeq": 6603856,
+        "observedLedger": 6482914,
+        "keyXdr": "AAAABgAAAAGO+s123JW0ZHGJEn4O7gKa6gRpxwxeW86QIQnUOG8newAAABAAAAABAAAAAwAAAA8AAAAFQmF0Y2gAAAAAAAANAAAAIBFAh2F9yl5VFxto/UIzEo2IQHjhLZ10zEBL04jMl8vsAAAAAwAAAAAAAAAB"
+      }
+    ]
+  },
+  "deploymentCommit": "a98d0b8"
+}
