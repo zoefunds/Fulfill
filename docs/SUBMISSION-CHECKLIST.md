@@ -19,4 +19,4 @@ This is a readiness record, not a submitted entry. The owner has instructed that
 | Version 2 protections | Checklist contract deployed and receipt/replacement sequence confirmed; mutual refund, arbitration and fallback also confirmed; browser signing still incomplete |
 | Final submission | Requires explicit owner authorization; none submitted |
 
-The demonstration must distinguish CLI-signed transactions, browser read-only checks, local tests and simulations. The confirmed CLI arbitration example does not establish browser-wallet interoperability or comprehensive security coverage.
+The demonstration must distinguish CLI-signed transactions, browser read-only checks, local tests and simulations. Separate production Varial arbitration and fallback transactions are confirmed in the evidence records; neither CLI nor browser examples establish comprehensive security coverage.
