@@ -18,6 +18,8 @@ The contract enforces supplier agreement, immutable terms, quantity conservation
 
 ## Judge links
 
+- Narrated video, 90 seconds: https://raw.githubusercontent.com/zoefunds/Fulfill/main/docs/media/fulfill-demo-90s.mp4
+- Video captions: https://github.com/zoefunds/Fulfill/blob/main/docs/media/fulfill-demo-90s.srt
 - Live application: https://fulfill-topaz.vercel.app
 - Guided confirmed demo: https://fulfill-topaz.vercel.app/demo
 - Completed demo order: https://fulfill-topaz.vercel.app/orders/3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011

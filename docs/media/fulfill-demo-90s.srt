@@ -1,0 +1,39 @@
+1
+00:00:00,000 --> 00:00:10,000
+Fulfill connects business payments with procurement reconciliation. Know what arrived, what you owe, and what remains outstanding.
+
+2
+00:00:10,000 --> 00:00:18,833
+Buyers fund orders. Suppliers accept the terms. Buyers pay only for accepted, usable units.
+
+3
+00:00:18,833 --> 00:00:25,767
+Connect a testnet wallet, add the USDC trustline, and get test funds.
+
+4
+00:00:25,767 --> 00:00:36,667
+Set quantities, prices, deadlines, an arbitrator and a fallback split. The supplier must accept these fixed terms.
+
+5
+00:00:36,667 --> 00:00:45,767
+Our confirmed demo records one hundred units: eighty usable, twenty damaged. The buyer pays only for eighty.
+
+6
+00:00:45,767 --> 00:00:54,667
+The supplier records replacements. Buyer confirmation releases the remaining payment, without paying any unit twice.
+
+7
+00:00:54,667 --> 00:01:05,267
+Permanent delivery IDs, revision history and downloadable snapshots keep quantities and payments visible to both parties.
+
+8
+00:01:05,267 --> 00:01:12,033
+Profiles show balances, linked orders and recent wallet activity.
+
+9
+00:01:12,033 --> 00:01:22,167
+Recovery pages preserve earlier records under their original rules. Genuine archival restoration remains unverified.
+
+10
+00:01:22,167 --> 00:01:30,000
+Stellar testnet only. Participant reports do not independently verify physical delivery.

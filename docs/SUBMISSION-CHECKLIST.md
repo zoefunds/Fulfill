@@ -5,6 +5,7 @@ This is a readiness record, not a submitted entry. The owner authorized public v
 | Requirement | Evidence or outstanding action |
 | --- | --- |
 | Live testnet app | https://fulfill-topaz.vercel.app; deployment and asset checks in EVIDENCE.md |
+| Submission video | docs/media/fulfill-demo-90s.mp4: 90 seconds, 1080p, ElevenLabs narration, visible captions and separate SRT; recorded interface and previously confirmed records, not new live payments |
 | Contract IDs and transaction hashes | EVIDENCE.md links confirmed funding, partial payments and expiry refund |
 | Reproducible frontend | Clean checkout of 6113eff: npm ci, 105 then-current tests, 4 opt-in skips and build passed. Final working-tree release: 106 tests and build passed; two live tests passed sequentially after an initial network timeout. |
 | Contract correctness checks | Clean checkout with fresh target directory: all 40 tests passed; scope and remaining limits in AUDIT.md |

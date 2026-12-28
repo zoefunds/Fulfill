@@ -6,6 +6,8 @@
 
 [Open the application](https://fulfill-topaz.vercel.app) · [Guided testnet demo](https://fulfill-topaz.vercel.app/demo) · [Evidence](docs/EVIDENCE.md) · [User guide](docs/USER-GUIDE.md) · [Security boundaries](docs/SECURITY.md)
 
+[Watch or download the 90-second narrated demo](https://raw.githubusercontent.com/zoefunds/Fulfill/main/docs/media/fulfill-demo-90s.mp4) · [Captions](docs/media/fulfill-demo-90s.srt). Recorded deployed-interface walkthrough, with synthetic ElevenLabs narration; no new transaction is signed in the video.
+
 > Experimental Stellar testnet software. All demonstrated goods are fictional and all demonstrated tokens have no real-world value. Fulfill records authenticated participant declarations; it does not independently verify physical delivery. No mainnet deployment or hackathon submission has been made.
 
 ## Start here: the judge's verification path

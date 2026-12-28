@@ -2,6 +2,12 @@
 
 Category: **B2B payments and procurement reconciliation**.
 
+## Finished submission video
+
+[Watch or download the 90-second MP4](https://raw.githubusercontent.com/zoefunds/Fulfill/main/docs/media/fulfill-demo-90s.mp4) · [SRT captions](media/fulfill-demo-90s.srt).
+
+Recorded December 28, 2026 from the deployed application. The edit combines the owner's two silent Chrome recordings, crops out the browser header and surrounding desktop, and adds synthetic ElevenLabs narration and visible captions. Export: exactly 90.00 seconds, 1920×1080, 30 fps, H.264 video and AAC audio. Full decoding passed; measured peak audio level was −1.5 dBFS. The video shows previously confirmed records rather than a newly signed transaction or physical shipment. It includes the explicit unverified-archival disclosure. Source recordings and API credentials are not included in the repository.
+
 Open [the guided demo](https://fulfill-topaz.vercel.app/demo). It links six confirmed testnet transactions for one current order:
 
 1. Buyer funds 100 fictional units at 0.001 testnet USDC, a total of 0.10.
