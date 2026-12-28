@@ -29,7 +29,7 @@ The arbitrator may split disputed funds before the resolution deadline (inspecti
 
 The buyer can refund only unshipped units after the shipment deadline, or the full unaccepted proposal after its acceptance deadline. Shipped and disputed funds are excluded. Early refunds require a proposal and counterparty approval, bound to the current order revision. Any intervening mutation invalidates the old proposal. The initial proposal path covers unshipped or pending-inspection units; disputed balances use the agreed arbitrator/fallback process.
 
-Existing v1 and companion-ledger orders retain their original interfaces and permissions. Version 2 has separate bindings and agreement routes. Profile discovery includes buyer, supplier and arbitrator roles; full browser-wallet signing checks remain pending.
+Existing v1 and companion-ledger orders retain their original interfaces and permissions. Version 2 has separate bindings and agreement routes. Profile discovery includes buyer, supplier and arbitrator roles; buyer creation, receipt and replacement browser signatures are confirmed; other role-specific extension checks remain pending.
 
 ## Initial integration deployment
 
@@ -50,4 +50,4 @@ Checklist schema version is 2, Wasm hash `489535197ab60ea9e7d221e718298bfc4674ae
 
 Order `3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011` funded 100 fictional units at 0.001 testnet USDC. Supplier agreement, delivery, an 80-usable/20-damaged report, supplier replacement declaration and buyer confirmation all returned confirmed transactions. The 80-unit report paid 0.08 USDC and replacement confirmation paid 0.02. Fixed delivery ID: `920ed5c2f13684e8601ec19bccdc7ae4df4a3b352d542ecf3a3cb39c74fa625b`. All test identities were controlled by the operator. This is not independent delivery verification. Transaction links and remaining gates are in EVIDENCE.md.
 
-Confirmed network follow-up: mutual refund, arbitrator award and timeout fallback each reconciled exact token balances. See EVIDENCE.md and evidence/settlement-v2-resolution.json. Remaining validation: extension signing of v2 actions, archival restoration and independent security review. The application remains testnet-only.
+Confirmed network follow-up: mutual refund, arbitrator award and timeout fallback each reconciled exact token balances. See EVIDENCE.md and evidence/settlement-v2-resolution.json. Remaining validation: extension signing of other role-specific v2 actions, archival restoration and independent security review. The application remains testnet-only.

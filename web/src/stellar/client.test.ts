@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Networks, Horizon, Account, TransactionBuilder, Operation, BASE_FEE } from "@stellar/stellar-sdk";
 import { getAddress, getNetworkDetails, isAllowed, signTransaction } from "@stellar/varial-sdk";
-import { checkPending, pending, restoreWallet, server, submit, testnetAccountActivity, testnetFunds, fundTestnetXlm, addUsdcTrustline } from "./client";
+import { signTestnetTransaction, checkPending, pending, restoreWallet, server, submit, testnetAccountActivity, testnetFunds, fundTestnetXlm, addUsdcTrustline } from "./client";
 
 vi.mock("@stellar/varial-sdk", () => ({
   getNetworkDetails: vi.fn(),
@@ -26,6 +26,7 @@ const intent = {
 };
 beforeEach(() => {
   store.clear();
+  vi.mocked(getAddress).mockResolvedValue({ address: "GC7UJMSYEH4RUBZOBXMFNLW3FOYT5JJD6URWLME2ADI5M2W2V5AVKVWF" });
   vi.restoreAllMocks();
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404 }));
   vi.mocked(getNetworkDetails).mockResolvedValue({
@@ -355,5 +356,27 @@ describe("testnet funding onboarding", () => {
     vi.stubGlobal("fetch", request);
     await expect(fundTestnetXlm("not-an-address")).rejects.toThrow("valid Stellar account");
     expect(request).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("reviewed wallet identity", () => {
+  const address = "GC7UJMSYEH4RUBZOBXMFNLW3FOYT5JJD6URWLME2ADI5M2W2V5AVKVWF";
+  const envelope = () => new TransactionBuilder(new Account(address, "1"), { fee: BASE_FEE, networkPassphrase: Networks.TESTNET }).addOperation(Operation.bumpSequence({ bumpTo: "2" })).setTimeout(180).build().toXDR();
+  it("refuses an account switch before opening a signing prompt", async () => {
+    vi.mocked(getAddress).mockResolvedValue({ address: "GA4B4MIYIDM3D5YYM2O3JHJGKLF32Y6BM7DHOOGRGWAJ4VYGB7QIFBZY" });
+    vi.mocked(signTransaction).mockClear();
+    await expect(signTestnetTransaction(envelope(), { networkPassphrase: Networks.TESTNET })).rejects.toThrow("account changed");
+    expect(signTransaction).not.toHaveBeenCalled();
+  });
+  it("rejects a different signer returned by the wallet", async () => {
+    vi.mocked(signTransaction).mockImplementation(async xdr => ({ signedTxXdr: xdr, signerAddress: "GA4B4MIYIDM3D5YYM2O3JHJGKLF32Y6BM7DHOOGRGWAJ4VYGB7QIFBZY" }));
+    await expect(signTestnetTransaction(envelope(), { networkPassphrase: Networks.TESTNET })).rejects.toThrow("reviewed account");
+  });
+  it("pins the signer and prevents wallet-side submission", async () => {
+    const xdr = envelope();
+    vi.mocked(signTransaction).mockResolvedValue({ signedTxXdr: xdr, signerAddress: address });
+    await signTestnetTransaction(xdr, { networkPassphrase: Networks.TESTNET });
+    expect(signTransaction).toHaveBeenLastCalledWith(xdr, { networkPassphrase: Networks.TESTNET, address });
   });
 });

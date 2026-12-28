@@ -1,6 +1,6 @@
 # Current build alignment audit
 
-December 27, 2026. Scope: current agreed-order contract, website workflow, recovery of earlier funded records and actual test evidence. This is an engineering review, not an independent security audit. The user-approved supplier agreement, arbitrator/fallback and replacement workflow supersedes the original buyer-only product scope.
+Updated December 28, 2026. Scope: current agreed-order contract, website workflow, recovery of earlier funded records and actual test evidence. This is an engineering review, not an independent security audit. The user-approved supplier agreement, arbitrator/fallback and replacement workflow supersedes the original buyer-only product scope.
 
 | Requirement | Evidence and status |
 | --- | --- |
@@ -15,17 +15,18 @@ December 27, 2026. Scope: current agreed-order contract, website workflow, recov
 | Current profile | Contract-verified buyer/supplier/arbitrator roles, bounded event discovery and manual lookup; real read-only profile test passes |
 | Statements/history | Current order JSON and CSV snapshots include all current deliveries; production JSON/CSV downloads parsed and matched; numbered history is separately paginated in the UI, not included in this export |
 | Recovery of existing funds | Earlier records retained under `/recovery`; original permissions remain unchanged; no obsolete creation option |
-| Frontend | 90 tests passed, 4 opt-in skipped; two current read-only live tests passed; TypeScript/Vite build passed |
+| Frontend | 96 tests passed, 4 opt-in skipped; two current read-only live tests passed; TypeScript/Vite build passed |
 | Contract tests | Current workspace run: 40 passed, comprising 16 core, 7 companion, 17 current-contract tests |
 | Responsive design | Existing visual identity retained; smaller typography, evenly spaced surfaces and readable inline notice colours reviewed in desktop/mobile/tablet browsers |
 | Read-only accounting/TTL verifier | Direct-ledger script verified the checklist example and all three refund/resolution examples; absent records fail closed; does not prove restoration |
+| Wallet identity | Shared signer pins reviewed source, checks current wallet/testnet and returned signer, rejects changed envelopes; regression checks pass |
 | Secrets/network | Testnet only; no keys in frontend; no mainnet deployment or submission |
 
 ## Remaining requirements and uncertainty
 
 - Mutual-refund, arbitration and fallback network examples are confirmed using dedicated CLI signers. They do not establish browser-wallet interoperability or comprehensive adversarial coverage.
-- Actual Varial signing of current creation/report/replacement/dispute actions remains unverified. Read-only browser and jsdom checks are separate evidence.
-- Public-network archival/restoration, comprehensive adversarial testing and independent security review remain open. Reading contract state does not persist TTL extensions.
+- Production Varial creation, receipt payment and replacement confirmation passed on a 0.01-USDC fictional order. Supplier acceptance/delivery/replacement used dedicated CLI signing. Other role/action extension checks remain open. See evidence/browser-wallet-settlement.json.
+- Public-network archival/restoration remains open because known records are still live. The recovery planner, unsigned CLI envelope and RPC restore simulation passed; these do not prove archival. See ARCHIVAL-RECOVERY.md. Comprehensive adversarial testing and independent security review remain open. Reading contract state does not persist TTL extensions.
 - Profile discovery is limited to retained recent events and 50 remembered IDs. It is not a full cross-device historical index.
 - JSON and CSV exports contain the current snapshot, not every historical revision; history remains separately paginated in the UI.
 - The build still has a large-bundle warning. No performance claim is made.

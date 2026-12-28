@@ -43,7 +43,7 @@ export function client(publicKey?: string, contractId = CONTRACT) {
     rpcUrl: RPC,
     networkPassphrase: Networks.TESTNET,
     publicKey,
-    signTransaction,
+    signTransaction: signTestnetTransaction,
   });
 }
 export async function connectWallet() {
@@ -72,6 +72,31 @@ export async function checkWalletNetwork() {
   if (details.networkPassphrase !== Networks.TESTNET)
     throw new Error("Switch your wallet to Stellar testnet before signing.");
 }
+/** Bind every extension signature to the reviewed source account and network. */
+export const signTestnetTransaction: typeof signTransaction = async (envelope, options) => {
+  if (options?.networkPassphrase !== Networks.TESTNET)
+    throw new Error("Only Stellar testnet transactions may be signed.");
+  const prepared = TransactionBuilder.fromXDR(envelope, Networks.TESTNET);
+  if (!("source" in prepared) || !StrKey.isValidEd25519PublicKey(prepared.source))
+    throw new Error("Expected a standard transaction from the connected account.");
+  const expected = prepared.source;
+  if (options?.address && options.address !== expected)
+    throw new Error("The requested signer does not match the transaction source.");
+  await checkWalletNetwork();
+  const current = await getAddress();
+  if (current.error || current.address !== expected)
+    throw new Error("Your wallet account changed. Reconnect and review the action again.");
+  const result = await signTransaction(envelope, { networkPassphrase: Networks.TESTNET, address: expected });
+  if (result.error) return result;
+  if (result.signerAddress !== expected || !result.signedTxXdr)
+    throw new Error("The wallet did not sign for the reviewed account. Nothing was submitted.");
+  const returned = TransactionBuilder.fromXDR(result.signedTxXdr, Networks.TESTNET);
+  const expectedHash = prepared.hash();
+  const returnedHash = returned.hash();
+  if (expectedHash.length !== returnedHash.length || !expectedHash.every((byte, i) => byte === returnedHash[i]))
+    throw new Error("The wallet returned a different transaction. Nothing was submitted.");
+  return result;
+};
 export type Pending = {
   hash: string;
   orderId: string;
@@ -312,7 +337,7 @@ export async function addUsdcTrustline(address: string) {
         .addOperation(Operation.changeTrust({ asset: TESTNET_USDC }))
         .setTimeout(180)
         .build();
-      const signed = await signTransaction(tx.toXDR(), { address, networkPassphrase: Networks.TESTNET });
+      const signed = await signTestnetTransaction(tx.toXDR(), { address, networkPassphrase: Networks.TESTNET });
       if (signed.error || !signed.signedTxXdr || signed.signerAddress !== address) throw new Error(signed.error?.message || "The connected wallet did not sign for this account.");
       const returned = TransactionBuilder.fromXDR(signed.signedTxXdr, Networks.TESTNET);
       const toHex = (bytes: Uint8Array) => Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");

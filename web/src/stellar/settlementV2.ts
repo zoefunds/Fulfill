@@ -1,5 +1,5 @@
 import { Networks, StrKey, xdr } from "@stellar/stellar-sdk";
-import { signTransaction } from "@stellar/varial-sdk";
+import { signTestnetTransaction } from "./client";
 import { Client, Errors } from "../v2-bindings";
 import { networkCheck, RPC, TOKEN } from "./client";
 
@@ -21,7 +21,7 @@ export function settlementV2Client(
     rpcUrl: RPC,
     networkPassphrase: Networks.TESTNET,
     publicKey,
-    signTransaction,
+    signTransaction: signTestnetTransaction,
   });
   // SDK 17 derives error messages from spec docs, which can be empty.
   // Preserve numeric codes and names; enrich display metadata only.

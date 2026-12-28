@@ -1,6 +1,6 @@
 # Current status
 
-The current schema-2 workflow is deployed, with supplier agreement, receipt-linked payment, replacement confirmation, mutual refund, arbitrator award and timeout fallback demonstrated on Stellar testnet. The latest three cases reconcile actual token balances; see EVIDENCE.md and evidence/settlement-v2-resolution.json. Browser signing, archival/restoration and the remaining audit are still open. Goal remains active.
+The current schema-2 workflow is deployed, with supplier agreement, receipt-linked payment, replacement confirmation, mutual refund, arbitrator award and timeout fallback demonstrated on Stellar testnet. The latest three cases reconcile actual token balances; see EVIDENCE.md and evidence/settlement-v2-resolution.json. Buyer browser creation/report/replacement are now confirmed. Other role-specific wallet checks, actual archival/restoration and the remaining audit are still open. Goal remains active.
 
 The entries below are chronological history, not current feature-status instructions.
 
@@ -25,3 +25,7 @@ Progress: schema-2 contract deployed; real supplier agreement and 80/20 receipt/
 
 
 Current-workflow consolidation: obsolete creation implementation removed. `/orders/new` uses agreed terms; `/agreements/new` redirects. `/orders/:id` uses the receipt/replacement workflow. Earlier records remain at `/recovery` and `/recovery/orders/:id`. Homepage rules, demo, profile discovery, setup, README and user guide now describe the current contract. Profile role checks include arbitrator, and saved IDs remain contract-scoped. Tests: 86 standard passes, 4 opt-in skips; both current live-read tests passed. Consolidation deployed as dpl_5CSX8Mt2oPkcdJ3GQPqNnQSFW9eY; live redirect and profile verified. Goal remains active; no full-completion claim.
+
+## December 28: wallet and recovery release
+
+Buyer production browser lifecycle is confirmed, 0.01 testnet USDC fully settled; supplier steps used CLI. Guarded wallet signing fixes reviewed-account binding across all clients. Recovery key planner and unsigned restore simulation passed; actual public-network archival is still unverified because known entries remain live. Validation: 96 frontend/tooling tests, 40 Rust tests, build and production dependency audit passed. See EVIDENCE.md and ARCHIVAL-RECOVERY.md. Goal remains active, not fully complete.

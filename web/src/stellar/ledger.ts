@@ -1,5 +1,5 @@
 import { Networks } from "@stellar/stellar-sdk";
-import { signTransaction } from "@stellar/varial-sdk";
+import { signTestnetTransaction } from "./client";
 import { Client } from "../ledger-bindings";
 import { RPC } from "./client";
 export const LEDGER_CONTRACT =
@@ -11,6 +11,6 @@ export function ledgerClient(publicKey?: string) {
     rpcUrl: RPC,
     networkPassphrase: Networks.TESTNET,
     publicKey,
-    signTransaction,
+    signTransaction: signTestnetTransaction,
   });
 }

@@ -11,3 +11,7 @@ This is a manual test plan, not evidence that the steps passed. Use https://fulf
 7. Refresh and check the revision history and JSON/CSV snapshots. Reload the page and check wallet reconnection. Both participants should find the order in Profile or by its ID.
 
 Verify the address shown by Fulfill before each signature. Use Varial's account switcher; if the website still shows the prior account, reconnect and do not sign until it matches. If a result is unknown, use Check status instead of resubmitting. Report the last successful step, public transaction hashes if available, and exact error text. Do not report this as passed until each expected balance/state transition is observed.
+
+## Recorded browser result, December 28
+
+A separate smaller fictional case completed on production: 10 units × 0.001 USDC, 25% supplier fallback. Varial signed buyer creation, the 8-usable/2-damaged report (0.008 USDC), and replacement confirmation (0.002 USDC). Supplier acceptance, shipment and replacement declaration used dedicated CLI signing, not the browser. Final chain state: 10 paid, zero damaged, zero held; IDs and deadlines unchanged. All six hashes were independently checked as SUCCESS. See evidence/browser-wallet-settlement.json. This does not mark every role/action in the manual plan above as browser-tested.
