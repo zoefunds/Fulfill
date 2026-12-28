@@ -16,3 +16,13 @@ Open [the guided demo](https://fulfill-topaz.vercel.app/demo). It links six conf
 These are operator-controlled test identities and fictional goods, not a customer trial or independent delivery verification. CLI confirmation is not browser-wallet validation. Separate confirmed testnet examples cover mutual refund, arbitrator award and timeout fallback; their hashes and exact balances are recorded in EVIDENCE.md. They are not part of the six-step replacement example. EVIDENCE.md retains historical test evidence without putting obsolete demos in the primary website.
 
 Do not submit or deploy mainnet without explicit owner authorization. The repository remains private, so the public-source submission requirement remains unsatisfied.
+
+## Three-minute presentation using confirmed records
+
+- **0:00–0:30:** Explain the business problem: a wholesaler and buyer need the same record of what arrived, what is payable and what remains unresolved. State that this is Stellar testnet and fictional goods.
+- **0:30–1:20:** Open the guided demo and its completed order. Explain the recorded 80 usable / 20 damaged report and the exact 0.08-USDC payment. These are already confirmed transactions, not a live shipment or a newly signed demo.
+- **1:20–2:00:** Expand delivery history. Show the supplier replacement declaration and buyer confirmation under the same delivery ID, then the final 0.02-USDC payment.
+- **2:00–2:30:** Download a current JSON or CSV statement. Show the deposited, released, refunded and held totals. Use a transaction link for independent inspection.
+- **2:30–3:00:** Explain supplier agreement, partial payments, mutual refunds and the agreed arbitrator/fallback. Disclose that physical delivery is declared by participants; public archival recovery and fresh-wallet trustline signing remain unverified.
+
+For a new live transaction demonstration, follow [BROWSER-TEST.md](BROWSER-TEST.md) with dedicated testnet accounts and funded trustlines. Do not rush a wallet approval or resubmit a transaction with unknown status to fit the presentation time.

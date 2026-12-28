@@ -35,7 +35,7 @@ From the repository root:
 ```sh
 npm run build --prefix web
 npm test --prefix web
-VITE_FULFILL_LIVE_TEST=1 npm test --prefix web -- --run src/live-agreement.test.tsx src/live-profile.test.tsx
+VITE_FULFILL_LIVE_TEST=1 npm test --prefix web -- --run src/live-agreement.test.tsx src/live-profile.test.tsx --no-file-parallelism
 cargo test --workspace --locked
 stellar contract build --package fulfill-settlement-v2 --locked
 ```
@@ -52,7 +52,7 @@ USDC asset contract: `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`.
 
 The obsolete creation form and earlier public demos are removed. Existing funded contracts cannot be erased or changed retroactively. [Recovery](https://fulfill-topaz.vercel.app/recovery) preserves access to earlier orders under their original rules; these are not an alternative creation flow. Historical deployment scripts and verifiers target those earlier contracts and are not current-order deployment instructions.
 
-This is experimental, unaudited testnet software. Dedicated CLI testnet examples confirm mutual refund, arbitration and fallback with exact balance reconciliation. Production Varial creation, receipt payment and replacement confirmation are now confirmed; a second test confirms supplier agreement, shipment and replacement declaration through Varial on the guarded release. Public-network archival restoration and remaining refund/dispute/arbitrator extension paths remain unverified. See the [recovery runbook](docs/ARCHIVAL-RECOVERY.md). [Security](docs/SECURITY.md), [evidence](docs/EVIDENCE.md), [research](docs/RESEARCH.md) and [submission checklist](docs/SUBMISSION-CHECKLIST.md) distinguish implemented behavior from proof and remaining work. No mainnet use, real commerce readiness or independently verified physical delivery is claimed.
+This is experimental, unaudited testnet software. Dedicated CLI testnet examples confirm mutual refund, arbitration and fallback with exact balance reconciliation. Production Varial creation, receipt payment and replacement confirmation are now confirmed; a second test confirms supplier agreement, shipment and replacement declaration through Varial on the guarded release. Separate Varial tests also confirm buyer dispute creation, buyer and supplier counterparty refund approval, arbitrator settlement and timeout fallback. Genuine public-network archival restoration, fresh-account trustline signing and other refund variants remain unverified. See the [recovery runbook](docs/ARCHIVAL-RECOVERY.md). [Security](docs/SECURITY.md), [evidence](docs/EVIDENCE.md), [research](docs/RESEARCH.md) and [submission checklist](docs/SUBMISSION-CHECKLIST.md) distinguish implemented behavior from proof and remaining work. No mainnet use, real commerce readiness or independently verified physical delivery is claimed.
 
 ## License and assistance
 

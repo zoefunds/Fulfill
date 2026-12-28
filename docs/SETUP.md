@@ -43,7 +43,7 @@ npm test --prefix web
 npm run build --prefix web
 cargo test --workspace --locked
 stellar contract build --package fulfill-settlement-v2 --locked
-VITE_FULFILL_LIVE_TEST=1 npm test --prefix web -- --run src/live-agreement.test.tsx src/live-profile.test.tsx
+VITE_FULFILL_LIVE_TEST=1 npm test --prefix web -- --run src/live-agreement.test.tsx src/live-profile.test.tsx --no-file-parallelism
 ```
 
 Normal frontend tests skip four live network checks. The opt-in test reads recorded data without signing; testnet reset or network failures can invalidate it. Legacy verification scripts target earlier contracts and do not audit the current contract or aggregate liabilities. Browser-extension signing requires separate verification.
