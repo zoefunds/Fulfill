@@ -27,7 +27,71 @@
       "status": "SUCCESS",
       "ledger": 6482837,
       "signing": "Dedicated buyer CLI signer"
+    },
+    {
+      "action": "approve_refund",
+      "hash": "37fe6ee8156d23e32de141266eeb3b3aafd47925e2e77d25f2a20da7a76ec8e0",
+      "status": "SUCCESS",
+      "ledger": 6482878,
+      "signing": "Production website and Varial supplier browser extension"
     }
   ],
-  "status": "Funded and proposed; supplier browser approval pending. Not a completed refund test."
+  "status": "Complete: supplier Varial approval confirmed, exact buyer refund, zero held",
+  "beforeApprovalBalances": {
+    "buyer": [
+      "23.7902500"
+    ],
+    "supplier": [
+      "33.4920000"
+    ]
+  },
+  "afterApprovalBalances": {
+    "buyer": [
+      "23.7912500"
+    ],
+    "supplier": [
+      "33.4920000"
+    ]
+  },
+  "verifiedState": {
+    "network": "Stellar testnet",
+    "contract": "CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT",
+    "orderId": "b7a6e3b631a7726e747300cc52099abd38fb89037d9329b3164ddfe5b8965344",
+    "verified": true,
+    "scope": "One live order and its current deliveries. Does not verify aggregate token solvency, historical revisions, archived records or physical delivery.",
+    "amounts": {
+      "deposited": "10000",
+      "released": "0",
+      "refunded": "10000",
+      "held": "0"
+    },
+    "order": {
+      "value": {
+        "agreed": false,
+        "batches": 0,
+        "deposited": "10000",
+        "refunded": "10000",
+        "released": "0",
+        "revision": "2",
+        "terms": {
+          "accept_by": "1798524222",
+          "arbitration_seconds": "86400",
+          "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+          "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+          "fallback_supplier_bps": 2500,
+          "inspection_seconds": "86400",
+          "quantity": "1",
+          "ship_by": "1798610622",
+          "supplier": "GA4B4MIYIDM3D5YYM2O3JHJGKLF32Y6BM7DHOOGRGWAJ4VYGB7QIFBZY",
+          "unit_price": "10000"
+        },
+        "unshipped": "0"
+      },
+      "liveUntilLedgerSeq": 6603793,
+      "observedLedger": 6482881,
+      "keyXdr": "AAAABgAAAAGO+s123JW0ZHGJEn4O7gKa6gRpxwxeW86QIQnUOG8newAAABAAAAABAAAAAgAAAA8AAAAFT3JkZXIAAAAAAAANAAAAILem47Yxp3JudHMAzFIJmr04+4kDfZMpsxZN3+W4llNEAAAAAQ=="
+    },
+    "deliveries": []
+  },
+  "deploymentCommit": "a98d0b8"
 }
