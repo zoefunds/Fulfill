@@ -32,6 +32,7 @@ import {
 } from "./domain/settlementV2";
 import { withReadTimeout } from "./domain/readTimeout";
 import { ReceiptChecklist } from "./components/ReceiptChecklist";
+import { Deadline } from "./components/Deadline";
 import { CopyButton } from "./components/CopyButton";
 import { formatDuration } from "./domain/time";
 import { Pagination, pageSize } from "./components/Pagination";
@@ -680,11 +681,8 @@ export function Agreement({
                   {formatAmount(order.terms.unit_price)} USDC.{" "}
                   {order.unshipped.toString()} units not yet shipped.
                 </p>
-                <p>
-                  Accept before: {utc(order.terms.accept_by)}
-                  <br />
-                  Ship before: {utc(order.terms.ship_by)}
-                </p>
+                <Deadline label="Accept before" seconds={order.terms.accept_by} />
+                <Deadline label="Ship before" seconds={order.terms.ship_by} />
                 <p>
                   Inspection:{" "}
                   {formatDuration(order.terms.inspection_seconds)}.
@@ -841,11 +839,9 @@ export function Agreement({
                         {formatAmount(b.supplier_award)} USDC; buyer award{" "}
                         {formatAmount(b.buyer_award)} USDC.
                       </p>
-                      <p>
-                        Inspection ends {utc(b.inspection_end)}. Resolution
-                        deadline {utc(b.resolution_end)}. Replacements do not
-                        extend either deadline.
-                      </p>
+                      <Deadline label="Inspection ends" seconds={b.inspection_end} />
+                      <Deadline label="Resolution deadline" seconds={b.resolution_end} />
+                      <p>Replacements do not extend either deadline.</p>
                       <ReceiptChecklist
                         batch={b}
                         price={order.terms.unit_price}
