@@ -263,3 +263,7 @@ README now reflects the confirmed buyer dispute, counterparty refund, arbitrator
 Frontend deployment dpl_FmvLh8mHUda5n3RHQE8MyB63Q9x5 completed READY and was aliased to https://fulfill-topaz.vercel.app. The production demo returned HTTP success and serves main-_f8SNKjI.js and main-YOniLghL.css, matching the checked application build. Deployment used repository commit 2522652; subsequent commit 82410db changes README and settlement documentation only, not application code.
 
 The judge-facing README now documents the complete current workflow, verified transaction records, exact setup and test commands, architecture, deployment identifiers and remaining limitations. Its local Markdown links were checked and all resolved. No new feature, contract deployment, financial transaction, visibility change or submission was made in this documentation pass.
+
+## User-reported fresh-wallet trustline result
+
+On December 28, the owner explicitly confirmed that the fresh-wallet USDC trustline test worked. This is a user-reported browser result. No public account address or transaction hash has yet been supplied, so independent network verification, exact operation details and ledger confirmation remain pending. This report does not claim archived-record restoration succeeded; that separate gate remains open.
