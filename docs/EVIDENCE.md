@@ -279,3 +279,7 @@ This closes the pending transaction verification for the owner's reported browse
 The owner explicitly directed finalization with genuine archival recovery disclosed as unverified. Final diagnostic reads at ledger 6489044 found the current instance, code, order, batch and revision-4 history live; the earlier order remained live for 89,939 ledgers. No restoration was submitted and no archival pass is claimed. Fresh-wallet trustline transaction verification is confirmed in the preceding section and supersedes earlier pending status entries.
 
 Final changes are documentation only: README submission-package link, corrected demo trustline status, explicit archival disclosure, readiness checklist and copy-ready submission text. The application remains the previously verified production build. Repository visibility remains private under the owner's instruction; no submission or mainnet deployment was performed.
+
+## Public source publication
+
+The owner authorized making zoefunds/Fulfill public after scanning source and Git history. Gitleaks 8.30.1 scanned 134 reachable commits and the tracked current tree; all seven reported matches were reviewed public Stellar contract addresses. Additional checks across 729 historical blobs detected no Stellar secret seeds, private-key PEM blocks or assigned hex private keys. GitHub confirmed PUBLIC. See PUBLICATION.md for scope and limitations. Current README, demo and submission documents now reflect public access. No submission was made.

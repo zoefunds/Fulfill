@@ -15,7 +15,7 @@ Open [the guided demo](https://fulfill-topaz.vercel.app/demo). It links six conf
 
 These are operator-controlled test identities and fictional goods, not a customer trial or independent delivery verification. CLI confirmation is not browser-wallet validation. Separate confirmed testnet examples cover mutual refund, arbitrator award and timeout fallback; their hashes and exact balances are recorded in EVIDENCE.md. They are not part of the six-step replacement example. EVIDENCE.md retains historical test evidence without putting obsolete demos in the primary website.
 
-Do not submit or deploy mainnet without explicit owner authorization. The repository remains private, so the public-source submission requirement remains unsatisfied.
+Do not submit or deploy mainnet without explicit owner authorization. The source repository is public at https://github.com/zoefunds/Fulfill.
 
 ## Three-minute presentation using confirmed records
 

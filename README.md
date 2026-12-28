@@ -366,4 +366,4 @@ Fulfill source is licensed under [MIT](LICENSE). Dependencies retain their own l
 
 Codex AI assisted with research, implementation, testing and documentation. Evidence reflects actual commands and transactions rather than generated claims. Dedicated operator-controlled accounts and fictional goods were used for demonstrations.
 
-**The repository remains private by the owner's instruction.** The build specification's public-source submission requirement is therefore not yet satisfied. The entrant must verify current eligibility and the official deadline and authorize any submission. No entry has been submitted on the owner's behalf.
+**The source repository is public:** [zoefunds/Fulfill](https://github.com/zoefunds/Fulfill). The owner authorized publication after a repository/history credential scan on December 28; see [scan record](docs/PUBLICATION.md). The entrant must verify current eligibility and the official deadline and authorize any submission. No entry has been submitted on the owner's behalf.

@@ -1,6 +1,6 @@
 # Fulfill submission package
 
-Prepared December 28, 2026. Copy-ready factual material for the owner; no entry has been submitted. The repository remains private by instruction, so a public-source requirement is not yet satisfied.
+Prepared December 28, 2026. Copy-ready factual material for the owner; no entry has been submitted. The repository is public following the owner's December 28 authorization and credential scan.
 
 ## Project name and category
 
@@ -21,7 +21,7 @@ The contract enforces supplier agreement, immutable terms, quantity conservation
 - Live application: https://fulfill-topaz.vercel.app
 - Guided confirmed demo: https://fulfill-topaz.vercel.app/demo
 - Completed demo order: https://fulfill-topaz.vercel.app/orders/3a7446e8f933b28a5c9229c19419cf48e1bfa023b0a663786872e53183b41011
-- Source: https://github.com/zoefunds/Fulfill (currently private; inaccessible to unauthorised judges)
+- Source: https://github.com/zoefunds/Fulfill
 - Current testnet contract: https://stellar.expert/explorer/testnet/contract/CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT
 - [Detailed README](../README.md), [demo script](DEMO.md), [transaction evidence](EVIDENCE.md), [setup](SETUP.md)
 
@@ -44,7 +44,7 @@ Source is MIT-licensed; dependencies retain their licenses. Codex AI assisted re
 ## Owner actions before submitting
 
 1. Verify the official event deadline, eligibility and required submission fields.
-2. Resolve the public-source requirement. The agent has kept the repository private as instructed; this package does not claim otherwise.
+2. Verify that the public source link opens for judges: https://github.com/zoefunds/Fulfill.
 3. Open the live demo and use the linked evidence to review all claims.
 4. Include the limitations disclosure above and any required AI-assistance disclosure.
 5. Submit the entry yourself, or separately authorize submission. No entry has been submitted by the agent.

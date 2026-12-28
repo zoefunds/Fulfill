@@ -34,6 +34,6 @@ Refund UI regression checks now cover counterparty-only consent, exact reviewed 
 - JSON and CSV exports contain the current snapshot, not every historical revision; history remains separately paginated in the UI.
 - The build still has a large-bundle warning. No performance claim is made.
 - Testnet can reset; issuer restrictions and missing trustlines can block transfers. Fulfill does not independently establish delivery or condition.
-- Public source remains unmet because the owner explicitly chose a private repository. No hackathon submission or uniqueness/customer-validation claim is made.
+- Public source is now available after the owner's December 28 publication authorization and credential scan (PUBLICATION.md). No hackathon submission or uniqueness/customer-validation claim is made.
 
 The historical core/companion review is in AUDIT-legacy.md. Current evidence and deployments are recorded in EVIDENCE.md. The overall goal remains active; this audit does not claim full completion.
