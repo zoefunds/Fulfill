@@ -1,0 +1,203 @@
+{
+  "id": "8f9f58b02f77a00a96ce7221aa5ef0b76184bf1c6811414c14960f6440d9bfb5",
+  "steps": [
+    {
+      "action": "create",
+      "hash": "23ad586663bbe548dfe4c996e208971111103f394399eadb51c64aeb8866b004",
+      "signing": "Production Varial buyer browser wallet",
+      "status": "SUCCESS",
+      "ledger": 6485346
+    },
+    {
+      "action": "agree",
+      "hash": "bfa71a2cc7972d5d7064e984466be06780f0c7f228a5f2fcae95abd1049cf55c",
+      "signing": "Dedicated CLI supplier",
+      "status": "SUCCESS",
+      "ledger": 6485351
+    },
+    {
+      "action": "deliver",
+      "hash": "8ab0a6e362ce1457ab39fc310cf4e43b4a795cf9a4dddc2c7f55be913d6abd3a",
+      "signing": "Dedicated CLI supplier",
+      "status": "SUCCESS",
+      "ledger": 6485352
+    },
+    {
+      "action": "propose_refund",
+      "hash": "aae690fb96d3c656e747eed5adfe256e36d3c3213a5f64742b8b6fba25700394",
+      "signing": "Dedicated CLI supplier",
+      "status": "SUCCESS",
+      "ledger": 6485353
+    },
+    {
+      "action": "approve_refund",
+      "hash": "6a53cef838ee84bf03edb09afadeb44ea9b66ae8bd0bc4bb6e7af8753bcda5d3",
+      "signing": "Production Varial buyer browser wallet",
+      "status": "SUCCESS",
+      "ledger": 6488465
+    },
+    {
+      "action": "dispute_wrong_goods",
+      "hash": "864da791385238f9fd9c4dd91a36a9040ce962abe42d0cb783c8617e58869bc7",
+      "signing": "Production Varial buyer browser wallet",
+      "status": "SUCCESS",
+      "ledger": 6488473
+    },
+    {
+      "action": "resolve_50_percent",
+      "hash": "c68d8091e8b3baf7789774e9954714cd29d46267d351fddd97cc848a31cb9a7d",
+      "signing": "Dedicated CLI arbitrator",
+      "status": "SUCCESS",
+      "ledger": 6488482
+    }
+  ],
+  "beforeRefundBalances": {
+    "buyer": "33.4900000",
+    "supplier": "1.0176000"
+  },
+  "afterRefundBalances": {
+    "buyer": "33.4910000",
+    "supplier": "1.0176000"
+  },
+  "disputedState": {
+    "network": "Stellar testnet",
+    "contract": "CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT",
+    "orderId": "8f9f58b02f77a00a96ce7221aa5ef0b76184bf1c6811414c14960f6440d9bfb5",
+    "verified": true,
+    "scope": "One live order and its current deliveries. Does not verify aggregate token solvency, historical revisions, archived records or physical delivery.",
+    "amounts": {
+      "deposited": "20000",
+      "released": "0",
+      "refunded": "10000",
+      "held": "10000"
+    },
+    "order": {
+      "value": {
+        "agreed": true,
+        "batches": 1,
+        "deposited": "20000",
+        "refunded": "10000",
+        "released": "0",
+        "revision": "5",
+        "terms": {
+          "accept_by": "1798542000",
+          "arbitration_seconds": "86400",
+          "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+          "buyer": "GA4B4MIYIDM3D5YYM2O3JHJGKLF32Y6BM7DHOOGRGWAJ4VYGB7QIFBZY",
+          "fallback_supplier_bps": 2500,
+          "inspection_seconds": "86400",
+          "quantity": "2",
+          "ship_by": "1798628400",
+          "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+          "unit_price": "10000"
+        },
+        "unshipped": "0"
+      },
+      "liveUntilLedgerSeq": 6606305,
+      "observedLedger": 6488477,
+      "keyXdr": "AAAABgAAAAGO+s123JW0ZHGJEn4O7gKa6gRpxwxeW86QIQnUOG8newAAABAAAAABAAAAAgAAAA8AAAAFT3JkZXIAAAAAAAANAAAAII+fWLAvd6AKls5yIape8LdhhL8caBFBTBSWD2RA2b+1AAAAAQ=="
+    },
+    "deliveries": [
+      {
+        "value": {
+          "awaiting": "1",
+          "buyer_award": "0",
+          "damaged": "0",
+          "delivery_id": "7147ed63fb576c112958d90cc606fe01041f1d5e42b531705e394077fabc7c67",
+          "disputed": "1",
+          "inspection_end": "1798536821",
+          "label": "Fictional buyer dispute test",
+          "missing": "0",
+          "paid": "0",
+          "pending": "0",
+          "reason": 3,
+          "refunded": "0",
+          "replacement_pending": "0",
+          "replacement_reference": "",
+          "resolution_end": "1798623221",
+          "resolved": "0",
+          "revision": "2",
+          "sent": "1",
+          "supplier_award": "0"
+        },
+        "liveUntilLedgerSeq": 6606311,
+        "observedLedger": 6488477,
+        "keyXdr": "AAAABgAAAAGO+s123JW0ZHGJEn4O7gKa6gRpxwxeW86QIQnUOG8newAAABAAAAABAAAAAwAAAA8AAAAFQmF0Y2gAAAAAAAANAAAAII+fWLAvd6AKls5yIape8LdhhL8caBFBTBSWD2RA2b+1AAAAAwAAAAAAAAAB"
+      }
+    ]
+  },
+  "verifiedState": {
+    "network": "Stellar testnet",
+    "contract": "CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT",
+    "orderId": "8f9f58b02f77a00a96ce7221aa5ef0b76184bf1c6811414c14960f6440d9bfb5",
+    "verified": true,
+    "scope": "One live order and its current deliveries. Does not verify aggregate token solvency, historical revisions, archived records or physical delivery.",
+    "amounts": {
+      "deposited": "20000",
+      "released": "5000",
+      "refunded": "15000",
+      "held": "0"
+    },
+    "order": {
+      "value": {
+        "agreed": true,
+        "batches": 1,
+        "deposited": "20000",
+        "refunded": "15000",
+        "released": "5000",
+        "revision": "6",
+        "terms": {
+          "accept_by": "1798542000",
+          "arbitration_seconds": "86400",
+          "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+          "buyer": "GA4B4MIYIDM3D5YYM2O3JHJGKLF32Y6BM7DHOOGRGWAJ4VYGB7QIFBZY",
+          "fallback_supplier_bps": 2500,
+          "inspection_seconds": "86400",
+          "quantity": "2",
+          "ship_by": "1798628400",
+          "supplier": "GDHHWNMKHZJOXFUHYK3LWWG5LG4WZUZE4IBNGMJOCOEUK4IDRL2M24VU",
+          "unit_price": "10000"
+        },
+        "unshipped": "0"
+      },
+      "liveUntilLedgerSeq": 6606305,
+      "observedLedger": 6488492,
+      "keyXdr": "AAAABgAAAAGO+s123JW0ZHGJEn4O7gKa6gRpxwxeW86QIQnUOG8newAAABAAAAABAAAAAgAAAA8AAAAFT3JkZXIAAAAAAAANAAAAII+fWLAvd6AKls5yIape8LdhhL8caBFBTBSWD2RA2b+1AAAAAQ=="
+    },
+    "deliveries": [
+      {
+        "value": {
+          "awaiting": "0",
+          "buyer_award": "5000",
+          "damaged": "0",
+          "delivery_id": "7147ed63fb576c112958d90cc606fe01041f1d5e42b531705e394077fabc7c67",
+          "disputed": "0",
+          "inspection_end": "1798536821",
+          "label": "Fictional buyer dispute test",
+          "missing": "0",
+          "paid": "0",
+          "pending": "0",
+          "reason": 3,
+          "refunded": "0",
+          "replacement_pending": "0",
+          "replacement_reference": "",
+          "resolution_end": "1798623221",
+          "resolved": "1",
+          "revision": "3",
+          "sent": "1",
+          "supplier_award": "5000"
+        },
+        "liveUntilLedgerSeq": 6606311,
+        "observedLedger": 6488492,
+        "keyXdr": "AAAABgAAAAGO+s123JW0ZHGJEn4O7gKa6gRpxwxeW86QIQnUOG8newAAABAAAAABAAAAAwAAAA8AAAAFQmF0Y2gAAAAAAAANAAAAII+fWLAvd6AKls5yIape8LdhhL8caBFBTBSWD2RA2b+1AAAAAwAAAAAAAAAB"
+      }
+    ]
+  },
+  "afterResolutionBalances": {
+    "buyer": "33.4915000",
+    "supplier": "1.0181000"
+  },
+  "network": "Stellar testnet",
+  "deploymentCommit": "6113eff",
+  "status": "Complete: buyer browser funding, counterparty refund approval and wrong-goods dispute; CLI supplier setup and arbitrator closeout"
+}

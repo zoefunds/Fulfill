@@ -20,10 +20,11 @@ const mock = vi.hoisted(() => ({
   ledger: vi.fn(),
   approve: vi.fn(),
   propose: vi.fn(),
+  dispute: vi.fn(),
 }));
 vi.mock("./stellar/settlementV2", () => ({
   V2_CONTRACT: "test-v2",
-  settlementV2Client: () => ({ agree: mock.agree, create: mock.create, approve_refund: mock.approve, propose_refund: mock.propose }),
+  settlementV2Client: () => ({ agree: mock.agree, create: mock.create, approve_refund: mock.approve, propose_refund: mock.propose, dispute: mock.dispute }),
   verifySettlementV2: async () => ({
     get_order: mock.get,
     get_batch: mock.batch,
@@ -65,6 +66,7 @@ beforeEach(() => {
   mock.proposal.mockRejectedValue(Error("Missing"));
   mock.approve.mockResolvedValue({});
   mock.propose.mockResolvedValue({});
+  mock.dispute.mockResolvedValue({});
   mock.agree.mockResolvedValue({});
   mock.submit.mockResolvedValue("confirmed-test-hash");
 });
@@ -264,4 +266,28 @@ it("requires a fresh review when an arbitrator award becomes the agreed timeout 
   expect(screen.getByText(/Supplier share 25%/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Sign reviewed action" }).hasAttribute("disabled")).toBe(true);
   expect(mock.submit).not.toHaveBeenCalled();
+});
+
+it("reviews the selected dispute reason and invalidates consent when it changes", async () => {
+  mock.get.mockResolvedValue({ result: { unwrap: () => ({ ...order, agreed: true, batches: 1, unshipped: 0n, revision: 4n }) } });
+  mock.batch.mockResolvedValue({ result: { unwrap: () => ({
+    awaiting: 100n, buyer_award: 0n, damaged: 0n, delivery_id: new Uint8Array(32),
+    disputed: 0n, inspection_end: 100n, label: "Fictional buyer test", missing: 0n,
+    paid: 0n, pending: 100n, reason: 0, refunded: 0n, replacement_pending: 0n,
+    replacement_reference: "", resolution_end: 200n, resolved: 0n, revision: 1n,
+    sent: 100n, supplier_award: 0n,
+  }) } });
+  page("buyer");
+  fireEvent.change(await screen.findByLabelText("Reason"), { target: { value: "3" } });
+  fireEvent.click(screen.getByRole("button", { name: "Review dispute unresolved units" }));
+  expect(screen.getByText(/Reason: Wrong goods. Move 100/)).toBeTruthy();
+  fireEvent.click(screen.getByLabelText(/I approve these exact terms/));
+  fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "2" } });
+  expect(screen.queryByRole("button", { name: "Sign reviewed action" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Review dispute unresolved units" }));
+  expect(screen.getByText(/Reason: Missing or short shipment. Move 100/)).toBeTruthy();
+  fireEvent.click(screen.getByLabelText(/I approve these exact terms/));
+  fireEvent.click(screen.getByRole("button", { name: "Sign reviewed action" }));
+  await waitFor(() => expect(mock.dispute).toHaveBeenCalledOnce());
+  expect(mock.dispute.mock.calls[0][0]).toMatchObject({reason:2,revision:4n,index:0});
 });

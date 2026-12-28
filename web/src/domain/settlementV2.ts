@@ -96,3 +96,10 @@ export function splitAmount(amount: bigint, supplierBps: number) {
   const supplier = (amount * BigInt(supplierBps)) / 10_000n;
   return { supplier, buyer: amount - supplier };
 }
+
+export function discrepancyReason(reason: number): string {
+  return [
+    "No discrepancy", "Damaged goods", "Missing or short shipment",
+    "Wrong goods", "Other discrepancy", "Inspection period expired",
+  ][reason] ?? `Unknown reason (${reason})`;
+}

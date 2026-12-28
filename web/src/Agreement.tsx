@@ -29,6 +29,7 @@ import {
   supplierBasisPoints,
   wholeUnits,
   splitAmount,
+  discrepancyReason,
 } from "./domain/settlementV2";
 import { withReadTimeout } from "./domain/readTimeout";
 import { ReceiptChecklist } from "./components/ReceiptChecklist";
@@ -849,6 +850,7 @@ export function Agreement({
                       <Deadline label="Inspection ends" seconds={b.inspection_end} />
                       <Deadline label="Resolution deadline" seconds={b.resolution_end} />
                       <p>Replacements do not extend either deadline.</p>
+                      {b.reason !== 0 && <p>Recorded discrepancy: {discrepancyReason(b.reason)}.</p>}
                       <ReceiptChecklist
                         batch={b}
                         price={order.terms.unit_price}
@@ -909,7 +911,7 @@ export function Agreement({
                               )
                                 throw Error("Choose a discrepancy reason.");
                               return {
-                                review: `Move ${b.pending} unresolved units (${formatAmount(b.pending * order.terms.unit_price)} USDC) into dispute. No funds move. The agreed arbitrator may resolve before ${utc(b.resolution_end)}; afterward the fallback applies.`,
+                                review: `Reason: ${discrepancyReason(now >= b.inspection_end ? 5 : reason)}. Move ${b.pending} unresolved units (${formatAmount(b.pending * order.terms.unit_price)} USDC) into dispute. No funds move. The agreed arbitrator may resolve before ${utc(b.resolution_end)}; afterward the fallback applies.`,
                                 execute: () =>
                                   send("dispute", (c) =>
                                     c.dispute({ ...args, index, reason }),
@@ -1071,6 +1073,7 @@ function History({
             {r.batch.awaiting.toString()}, disputed{" "}
             {r.batch.disputed.toString()}.
           </p>
+          {r.batch.reason !== 0 && <p>Recorded discrepancy: {discrepancyReason(r.batch.reason)}.</p>}
           {r.batch.replacement_reference && (
             <p>Replacement reference: {r.batch.replacement_reference}</p>
           )}
