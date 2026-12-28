@@ -12,6 +12,10 @@ Proposed testable positioning: an on-chain single-line quantity-conserving ledge
 
 ## Procurement evidence
 
+Updated December 28, 2026: [Microsoft's invoice-matching documentation](https://learn.microsoft.com/en-us/dynamics365/finance/accounts-payable/accounts-payable-invoice-matching/) describes reconciling purchase orders, product receipts and vendor invoices, with discrepancies assessed against configured tolerances. [Zoho purchase receives](https://www.zoho.com/us/inventory/kb/purchase-order/po-receives.html) supports partial receipts and converting receipts to bills. [Zoho purchase returns](https://www.zoho.com/us/inventory/help/purchase-returns/create-purchase-return.html) explicitly covers damage, incorrect goods, excess quantities and quality issues. These primary product documents establish that receipt reconciliation and damaged-item returns are existing business workflows. They do not establish the size of Fulfill's market, customer willingness to pre-fund, or demand for blockchain settlement; those remain hypotheses requiring customer validation.
+
+The P0 comparison below is historical. Current Fulfill also has supplier agreement, an agreed arbitrator and fallback, and replacement-linked receipt settlement. These features increase overlap with escrow and procurement products; they do not justify a uniqueness claim. The current focus and exact implementation are in SETTLEMENT-V2.md.
+
 ## Next checks
 
 Inspect Trustless Work's current contract and release APIs for immutability, partial quantity, ID replay, expiry, authorization and receipts; review relevant ecosystem entries, prior hackathon projects and accessible current BUIDLs. Record URLs and unknowns. Obtain approval for any material change in differentiation where equivalent functionality is established. No third-party source code has been copied.

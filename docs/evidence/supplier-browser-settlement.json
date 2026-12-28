@@ -1,0 +1,116 @@
+{
+  "network": "Stellar testnet",
+  "deploymentCommit": "ecd95a1",
+  "orderId": "1ba173a394564257a79e8eba76f9d77b609f0ac82b67b4db4372715448ef644f",
+  "transactions": [
+    {
+      "action": "create",
+      "signing": "Dedicated buyer CLI signer",
+      "hash": "215cb47589a7df31ba9dc6f161f1d6e3aebde3d530c4f9b9452cc002bf1f4a42",
+      "status": "SUCCESS",
+      "ledger": 6480842
+    },
+    {
+      "action": "agree",
+      "signing": "Production website and Varial browser extension",
+      "hash": "02499cc52c4eb220bbb6cc9f2cdcfb3e90f1cc56004f2d22efee45c38fce588b",
+      "status": "SUCCESS",
+      "ledger": 6480850
+    },
+    {
+      "action": "deliver",
+      "signing": "Production website and Varial browser extension",
+      "hash": "48ee9d58cbd894cadfa1f68058d01bcc1638ce30f561d7b6cfa6e8f0943a5b16",
+      "status": "SUCCESS",
+      "ledger": 6480900
+    },
+    {
+      "action": "report",
+      "signing": "Dedicated buyer CLI signer",
+      "hash": "48334269fd17ae3e9fbef371692d95e6eca2ddc381da5050e0dfe5a72087ef49",
+      "status": "SUCCESS",
+      "ledger": 6480905
+    },
+    {
+      "action": "replace",
+      "signing": "Production website and Varial browser extension",
+      "hash": "03fb5892ce07805d3ad98d2409ac28781cd10a0a99ca0fe1cc60d0d23c19cfac",
+      "status": "SUCCESS",
+      "ledger": 6480936
+    },
+    {
+      "action": "confirm_replacement",
+      "signing": "Dedicated buyer CLI signer",
+      "hash": "1eb7b02d9cb29d6b4b7ea869eee8e2f1f5d60c4fc6878b15dc2004efb21708b3",
+      "status": "SUCCESS",
+      "ledger": 6480950
+    }
+  ],
+  "verifiedState": {
+    "network": "Stellar testnet",
+    "contract": "CCHPVTLW3SK3IZDRREJH4DXOAKNOUBDJY4GF4W6OSAQQTVBYN4TXXNAT",
+    "orderId": "1ba173a394564257a79e8eba76f9d77b609f0ac82b67b4db4372715448ef644f",
+    "verified": true,
+    "scope": "One live order and its current deliveries. Does not verify aggregate token solvency, historical revisions, archived records or physical delivery.",
+    "amounts": {
+      "deposited": "20000",
+      "released": "20000",
+      "refunded": "0",
+      "held": "0"
+    },
+    "order": {
+      "value": {
+        "agreed": true,
+        "batches": 1,
+        "deposited": "20000",
+        "refunded": "0",
+        "released": "20000",
+        "revision": "5",
+        "terms": {
+          "accept_by": "1798514259",
+          "arbitration_seconds": "86400",
+          "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+          "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+          "fallback_supplier_bps": 2500,
+          "inspection_seconds": "86400",
+          "quantity": "2",
+          "ship_by": "1798600659",
+          "supplier": "GA4B4MIYIDM3D5YYM2O3JHJGKLF32Y6BM7DHOOGRGWAJ4VYGB7QIFBZY",
+          "unit_price": "10000"
+        },
+        "unshipped": "0"
+      },
+      "liveUntilLedgerSeq": 6601801,
+      "observedLedger": 6480958,
+      "keyXdr": "AAAABgAAAAGO+s123JW0ZHGJEn4O7gKa6gRpxwxeW86QIQnUOG8newAAABAAAAABAAAAAgAAAA8AAAAFT3JkZXIAAAAAAAANAAAAIBuhc6OUVkJXp56Ounb513tgnwrIK2e020NycVRI72RPAAAAAQ=="
+    },
+    "deliveries": [
+      {
+        "value": {
+          "awaiting": "0",
+          "buyer_award": "0",
+          "damaged": "0",
+          "delivery_id": "4a53d98a7806e41f8a21e22b57a6f9d8c75eff41ca7b95581518523cc0f5288f",
+          "disputed": "0",
+          "inspection_end": "1798514561",
+          "label": "Fictional supplier browser test",
+          "missing": "0",
+          "paid": "2",
+          "pending": "0",
+          "reason": 1,
+          "refunded": "0",
+          "replacement_pending": "0",
+          "replacement_reference": "Fictional browser replacement one",
+          "resolution_end": "1798600961",
+          "resolved": "0",
+          "revision": "4",
+          "sent": "2",
+          "supplier_award": "0"
+        },
+        "liveUntilLedgerSeq": 6601859,
+        "observedLedger": 6480958,
+        "keyXdr": "AAAABgAAAAGO+s123JW0ZHGJEn4O7gKa6gRpxwxeW86QIQnUOG8newAAABAAAAABAAAAAwAAAA8AAAAFQmF0Y2gAAAAAAAANAAAAIBuhc6OUVkJXp56Ounb513tgnwrIK2e020NycVRI72RPAAAAAwAAAAAAAAAB"
+      }
+    ]
+  }
+}

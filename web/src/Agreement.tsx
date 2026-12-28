@@ -32,6 +32,8 @@ import {
 } from "./domain/settlementV2";
 import { withReadTimeout } from "./domain/readTimeout";
 import { ReceiptChecklist } from "./components/ReceiptChecklist";
+import { CopyButton } from "./components/CopyButton";
+import { formatDuration } from "./domain/time";
 import { Pagination, pageSize } from "./components/Pagination";
 import { saveVerifiedOrders } from "./domain/savedOrders";
 import { loadPage } from "./navigation";
@@ -254,7 +256,7 @@ export function NewAgreement({
       fallback_supplier_bps,
     };
     return {
-      review: `Fund ${formatAmount(total)} testnet USDC for ${quantity} units at ${formatAmount(unit_price)} USDC each.\nBuyer: ${wallet}\nSupplier: ${supplier}\nArbitrator: ${arbitrator}\nSupplier accepts before: ${utc(accept_by)}\nShipment deadline: ${utc(ship_by)}\nInspection: ${inspection_seconds / 3600n} hours after each supplier delivery declaration. Arbitration: ${arbitration_seconds / 3600n} additional hours.\nFallback supplier share: ${fallback_supplier_bps / 100}%; buyer receives the remainder. This applies only to unresolved disputed funds after the deadline.\nOrder ID: ${id}\nTerms are immutable. Funds are deposited now; supplier agreement is a separate signature. No automatic physical verification or scheduled payment.`,
+      review: `Fund ${formatAmount(total)} testnet USDC for ${quantity} units at ${formatAmount(unit_price)} USDC each.\nBuyer: ${wallet}\nSupplier: ${supplier}\nArbitrator: ${arbitrator}\nSupplier accepts before: ${utc(accept_by)}\nShipment deadline: ${utc(ship_by)}\nInspection: ${formatDuration(inspection_seconds)} after each supplier delivery declaration. Arbitration: ${formatDuration(arbitration_seconds)} additional time.\nFallback supplier share: ${fallback_supplier_bps / 100}%; buyer receives the remainder. This applies only to unresolved disputed funds after the deadline.\nOrder ID: ${id}\nTerms are immutable. Funds are deposited now; supplier agreement is a separate signature. No automatic physical verification or scheduled payment.`,
       execute: () =>
         send("create", (c) => c.create({ id: hexToBytes(id), terms })),
     };
@@ -576,7 +578,7 @@ export function Agreement({
         </Link>
       </header>
       <p className="wrap-code">
-        Order ID: <code>{id}</code>
+        Order ID: <code>{id}</code> <CopyButton value={id} label="order ID" />
       </p>
       <div className="actions">
         <button
@@ -624,6 +626,9 @@ export function Agreement({
       {notice && (
         <p role="status" className="ledger-notice">
           {notice}
+          {/Confirmed transaction: [a-f0-9]{64}$/.test(notice) && (
+            <> <a href={`https://stellar.expert/explorer/testnet/tx/${notice.slice(-64)}`} target="_blank" rel="noreferrer">View confirmed transaction</a></>
+          )}
         </p>
       )}
       {stale && order && (
@@ -634,8 +639,9 @@ export function Agreement({
       )}
       {order && (
         <>
-          <div className="ledger-metrics">
+          <div className="ledger-metrics settlement-metrics">
             {[
+              ["Deposited", order.deposited],
               ["Held", remaining],
               ["Released to supplier", order.released],
               ["Refunded to buyer", order.refunded],
@@ -664,7 +670,7 @@ export function Agreement({
                   <p key={label} className="wrap-code">
                     <strong>{label}</strong>
                     <br />
-                    <code>{address}</code>
+                    <code>{address}</code> <CopyButton value={address} label={`${label.toLowerCase()} address`} />
                   </p>
                 ))}
               </div>
@@ -681,9 +687,9 @@ export function Agreement({
                 </p>
                 <p>
                   Inspection:{" "}
-                  {(order.terms.inspection_seconds / 3600n).toString()} hours.
+                  {formatDuration(order.terms.inspection_seconds)}.
                   Arbitration:{" "}
-                  {(order.terms.arbitration_seconds / 3600n).toString()} hours
+                  {formatDuration(order.terms.arbitration_seconds)}{" "}
                   after inspection.
                 </p>
                 <p>
@@ -773,7 +779,7 @@ export function Agreement({
                       "Enter a public reference up to 80 UTF-8 bytes and a quantity within unshipped units.",
                     );
                   return {
-                    review: `Record ${quantity} units with reference “${label}”. This permanently allocates units and starts ${order.terms.inspection_seconds / 3600n} hours of inspection from ledger confirmation. The contract assigns one permanent delivery ID. No payment occurs. Do not enter personal or confidential information.`,
+                    review: `Record ${quantity} units with reference “${label}”. This permanently allocates units and starts ${formatDuration(order.terms.inspection_seconds)} of inspection from ledger confirmation. The contract assigns one permanent delivery ID. No payment occurs. Do not enter personal or confidential information.`,
                     execute: () =>
                       send("deliver", (c) =>
                         c.deliver({ ...args, label, quantity }),
@@ -812,7 +818,7 @@ export function Agreement({
                       </span>
                       <h3>{b.label}</h3>
                       <p className="wrap-code">
-                        Fixed delivery ID: <code>{hex(b.delivery_id)}</code>
+                        Fixed delivery ID: <code>{hex(b.delivery_id)}</code> <CopyButton value={hex(b.delivery_id)} label="delivery ID" />
                       </p>
                       <dl className="batch-counts">
                         {[

@@ -15,3 +15,5 @@ Verify the address shown by Fulfill before each signature. Use Varial's account 
 ## Recorded browser result, December 28
 
 A separate smaller fictional case completed on production: 10 units × 0.001 USDC, 25% supplier fallback. Varial signed buyer creation, the 8-usable/2-damaged report (0.008 USDC), and replacement confirmation (0.002 USDC). Supplier acceptance, shipment and replacement declaration used dedicated CLI signing, not the browser. Final chain state: 10 paid, zero damaged, zero held; IDs and deadlines unchanged. All six hashes were independently checked as SUCCESS. See evidence/browser-wallet-settlement.json. This does not mark every role/action in the manual plan above as browser-tested.
+
+Supplier follow-up on release ecd95a1: order `1ba173a394564257a79e8eba76f9d77b609f0ac82b67b4db4372715448ef644f`, 2 × 0.001 testnet USDC. Varial signed agreement, shipment and replacement declaration. The dedicated CLI buyer funded, reported 1 usable/1 damaged, and confirmed the replacement. All six hashes are SUCCESS and final held is zero. The production page rendered 2 paid and Settlement complete. See evidence/supplier-browser-settlement.json.

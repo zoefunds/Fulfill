@@ -1602,3 +1602,10 @@ input:disabled, select:disabled, textarea:disabled { background:#f0f1f4; }
 .demo-grid .panel .button { margin-top:auto; }
 
 .form-card label > input { margin-top:8px; }
+
+.copy-control { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; max-width:100%; margin-top:8px; }
+.copy-control .copy-button { min-height:36px; padding:8px 14px; font-size:13px; }
+.copy-control [role="status"] { color:#343c52; font-size:13px; }
+.settlement-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media(max-width:1000px) { .settlement-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:620px) { .settlement-metrics { grid-template-columns:1fr; } }
