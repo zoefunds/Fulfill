@@ -206,10 +206,11 @@ it("clears the draft total and review when the connected buyer changes", async (
 });
 
 it("refund approval binds the displayed amount and exact revision to counterparty consent", async () => {
-  mock.proposal.mockResolvedValue({ result: { unwrap: () => ({ proposer: "buyer", quantity: 30n, batch: undefined, revision: 0n }) } });
+  mock.proposal.mockResolvedValue({ result: { unwrap: () => ({ proposer: "buyer", quantity: 30n, batch: null, revision: 0n }) } });
   page("supplier");
   fireEvent.click(await screen.findByRole("button", { name: "Review approve mutual refund" }));
-  expect(screen.getByText(/Refund 0.00003 USDC to buyer/)).toBeTruthy();
+  expect(screen.getByText(/Refund 0.00003 USDC to buyer/).textContent).toContain("returns unshipped funds");
+  expect(screen.getByText(/units from unshipped allocation/)).toBeTruthy();
   const sign = screen.getByRole("button", { name: "Sign reviewed action" });
   expect(sign.hasAttribute("disabled")).toBe(true);
   fireEvent.click(screen.getByLabelText(/I approve these exact terms/));

@@ -1,0 +1,33 @@
+{
+  "network": "Stellar testnet",
+  "orderId": "b7a6e3b631a7726e747300cc52099abd38fb89037d9329b3164ddfe5b8965344",
+  "terms": {
+    "accept_by": 1798524222,
+    "ship_by": 1798610622,
+    "inspection_seconds": 86400,
+    "arbitration_seconds": 86400,
+    "arbitrator": "GC7IOCBH2YQJFDEZDA3NINSWOXDXCC3KXMT7BGYI45TVX62FTLK67KP7",
+    "buyer": "GBA5ZPQYNQYVJS7D56MCRZJKMAUXLSGXO2MZMEZNHWWEZWQYGRHH5R3I",
+    "supplier": "GA4B4MIYIDM3D5YYM2O3JHJGKLF32Y6BM7DHOOGRGWAJ4VYGB7QIFBZY",
+    "quantity": 1,
+    "unit_price": "10000",
+    "fallback_supplier_bps": 2500
+  },
+  "transactions": [
+    {
+      "action": "create",
+      "hash": "f14945c72c9a83a8db36de021ce79752a1fc9d4047a275560ce8da06983ef6e3",
+      "status": "SUCCESS",
+      "ledger": 6482834,
+      "signing": "Dedicated buyer CLI signer"
+    },
+    {
+      "action": "propose_refund",
+      "hash": "a731b3d6f1c38cc8763dd361f3b84a26546c551625a480ca4e1d36a1b2b899ca",
+      "status": "SUCCESS",
+      "ledger": 6482837,
+      "signing": "Dedicated buyer CLI signer"
+    }
+  ],
+  "status": "Funded and proposed; supplier browser approval pending. Not a completed refund test."
+}

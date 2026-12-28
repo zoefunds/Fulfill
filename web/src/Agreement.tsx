@@ -735,7 +735,7 @@ export function Agreement({
               <p className="wrap-code">
                 Proposed by {proposal.proposer}. {proposal.quantity.toString()}{" "}
                 units from{" "}
-                {proposal.batch === undefined
+                {proposal.batch == null
                   ? "unshipped allocation"
                   : `delivery ${proposal.batch + 1}`}
                 . Refund:{" "}
@@ -747,7 +747,7 @@ export function Agreement({
                   title="Approve mutual refund"
                   disabled={disabled}
                   prepare={() => ({
-                    review: `Refund ${formatAmount(proposal.quantity * order.terms.unit_price)} USDC to ${order.terms.buyer}. Delivery refunds consume awaiting, then missing, then damaged units and clear unconfirmed replacement declarations. This is irreversible.`,
+                    review: `Refund ${formatAmount(proposal.quantity * order.terms.unit_price)} USDC to ${order.terms.buyer}. ${proposal.batch == null ? "This returns unshipped funds; no shipment allocation is affected." : "Delivery refunds consume awaiting, then missing, then damaged units and clear unconfirmed replacement declarations."} This is irreversible.`,
                     execute: () =>
                       send("approve-refund", (c) => c.approve_refund(args)),
                   })}
