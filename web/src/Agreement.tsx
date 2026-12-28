@@ -882,6 +882,7 @@ export function Agreement({
                         active &&
                         (buyer || now >= b.inspection_end) && (
                           <Action
+                            key={`dispute-${order.revision}-${now >= b.inspection_end}`}
                             title={
                               now >= b.inspection_end
                                 ? "Open inspection-timeout dispute"
@@ -928,6 +929,7 @@ export function Agreement({
                         active &&
                         (arbitrator || now >= b.resolution_end) && (
                           <Action
+                            key={`resolve-${order.revision}-${now >= b.resolution_end}`}
                             title={
                               now >= b.resolution_end
                                 ? "Execute agreed fallback"

@@ -15,22 +15,26 @@ const mock = vi.hoisted(() => ({
   create: vi.fn(),
   submit: vi.fn(),
   get: vi.fn(),
+  proposal: vi.fn(),
+  batch: vi.fn(),
+  ledger: vi.fn(),
+  approve: vi.fn(),
+  propose: vi.fn(),
 }));
 vi.mock("./stellar/settlementV2", () => ({
   V2_CONTRACT: "test-v2",
-  settlementV2Client: () => ({ agree: mock.agree, create: mock.create }),
+  settlementV2Client: () => ({ agree: mock.agree, create: mock.create, approve_refund: mock.approve, propose_refund: mock.propose }),
   verifySettlementV2: async () => ({
     get_order: mock.get,
-    get_proposal: async () => {
-      throw Error("Missing");
-    },
+    get_batch: mock.batch,
+    get_proposal: mock.proposal,
   }),
 }));
 vi.mock("./navigation", () => ({ loadPage: vi.fn() }));
 vi.mock("./stellar/client", () => ({
   CONTRACT: "legacy-contract",
   pending: () => null,
-  server: { getLatestLedger: async () => ({ closeTime: 10 }) },
+  server: { getLatestLedger: mock.ledger },
   submit: mock.submit,
 }));
 const order = {
@@ -57,6 +61,10 @@ const order = {
 beforeEach(() => {
   vi.clearAllMocks();
   mock.get.mockResolvedValue({ result: { unwrap: () => order } });
+  mock.ledger.mockResolvedValue({ closeTime: 10 });
+  mock.proposal.mockRejectedValue(Error("Missing"));
+  mock.approve.mockResolvedValue({});
+  mock.propose.mockResolvedValue({});
   mock.agree.mockResolvedValue({});
   mock.submit.mockResolvedValue("confirmed-test-hash");
 });
@@ -195,4 +203,64 @@ it("clears the draft total and review when the connected buyer changes", async (
   expect((screen.getByLabelText("Total units") as HTMLInputElement).value).toBe(
     "",
   );
+});
+
+it("refund approval binds the displayed amount and exact revision to counterparty consent", async () => {
+  mock.proposal.mockResolvedValue({ result: { unwrap: () => ({ proposer: "buyer", quantity: 30n, batch: undefined, revision: 0n }) } });
+  page("supplier");
+  fireEvent.click(await screen.findByRole("button", { name: "Review approve mutual refund" }));
+  expect(screen.getByText(/Refund 0.00003 USDC to buyer/)).toBeTruthy();
+  const sign = screen.getByRole("button", { name: "Sign reviewed action" });
+  expect(sign.hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getByLabelText(/I approve these exact terms/));
+  fireEvent.click(sign);
+  await waitFor(() => expect(mock.approve).toHaveBeenCalledOnce());
+  expect(mock.approve.mock.calls[0][0].revision).toBe(0n);
+  expect(mock.submit.mock.calls[0][1].kind).toBe("v2:approve-refund");
+});
+it("does not let the proposer approve their own refund or show a stale proposal", async () => {
+  mock.proposal.mockResolvedValue({ result: { unwrap: () => ({ proposer: "buyer", quantity: 30n, revision: 0n }) } });
+  page("buyer");
+  await screen.findByText("Mutual refund awaiting approval");
+  expect(screen.queryByRole("button", { name: "Review approve mutual refund" })).toBeNull();
+  cleanup();
+  mock.proposal.mockResolvedValue({ result: { unwrap: () => ({ proposer: "buyer", quantity: 30n, revision: 1n }) } });
+  page("supplier");
+  await screen.findByText("Awaiting supplier agreement");
+  expect(screen.queryByText("Mutual refund awaiting approval")).toBeNull();
+  expect(mock.approve).not.toHaveBeenCalled();
+});
+it("invalidates a reviewed refund when a refreshed order revision changes", async () => {
+  mock.proposal.mockResolvedValue({ result: { unwrap: () => ({ proposer: "buyer", quantity: 30n, revision: 0n }) } });
+  page("supplier");
+  fireEvent.click(await screen.findByRole("button", { name: "Review approve mutual refund" }));
+  fireEvent.click(screen.getByLabelText(/I approve these exact terms/));
+  mock.get.mockResolvedValue({ result: { unwrap: () => ({ ...order, revision: 1n }) } });
+  fireEvent.click(screen.getByRole("button", { name: "Refresh contract state" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Sign reviewed action" })).toBeNull());
+  expect(mock.approve).not.toHaveBeenCalled();
+});
+
+it("requires a fresh review when an arbitrator award becomes the agreed timeout fallback", async () => {
+  mock.get.mockResolvedValue({ result: { unwrap: () => ({ ...order, agreed: true, batches: 1, unshipped: 0n }) } });
+  mock.batch.mockResolvedValue({ result: { unwrap: () => ({
+    awaiting: 0n, buyer_award: 0n, damaged: 100n, delivery_id: new Uint8Array(32),
+    disputed: 100n, inspection_end: 5n, label: "Fictional dispute test", missing: 0n,
+    paid: 0n, pending: 0n, reason: 1, refunded: 0n, replacement_pending: 0n,
+    replacement_reference: "", resolution_end: 20n, resolved: 0n, revision: 1n,
+    sent: 100n, supplier_award: 0n,
+  }) } });
+  page("arbitrator");
+  fireEvent.change(await screen.findByLabelText("Award to supplier · percent"), { target: { value: "60" } });
+  fireEvent.click(screen.getByRole("button", { name: "Review resolve disputed funds" }));
+  fireEvent.click(screen.getByLabelText(/I approve these exact terms/));
+  expect(screen.getByRole("button", { name: "Sign reviewed action" }).hasAttribute("disabled")).toBe(false);
+  mock.ledger.mockResolvedValue({ closeTime: 20 });
+  fireEvent.click(screen.getByRole("button", { name: "Refresh contract state" }));
+  await screen.findByRole("button", { name: "Review execute agreed fallback" });
+  expect(screen.queryByRole("button", { name: "Sign reviewed action" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Review execute agreed fallback" }));
+  expect(screen.getByText(/Supplier share 25%/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Sign reviewed action" }).hasAttribute("disabled")).toBe(true);
+  expect(mock.submit).not.toHaveBeenCalled();
 });
